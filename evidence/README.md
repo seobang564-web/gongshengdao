@@ -32,3 +32,8 @@
 | course_override/vitest_darwin.txt | 调课三组测试的输出（`npm run evidence:override`，45 个测试通过）：叠加规则与失效、录入检查与撞课警告、003 迁移约束、增删与替换、级联删除、减节数被拦 | SPEC-TM-3、SPEC-0-2 |
 | course_override/smoke_darwin.json、smoke_darwin_*.png | 启动验证（Mac）7 项全过，其中 override 一项在真实应用里经 IPC 加四种调课、核对今天的课、调课页列出 4 条、周视图和今日课程卡标出调课，再逐条撤销恢复原样；调课页、添加对话框、周视图（上下两张）截图 | T-P2-09 |
 | timetable_core/smoke_darwin.json、smoke_darwin_*.png | 启动验证（Mac）6 项全过，其中 timetable 一项从页面经 IPC 设学期、存 11 节作息、录课，周视图画出课程块、今日课程卡列出今天的课；课程表页、录入弹窗、学期与节次页、首页截图 | T-P2-07、T-P2-10 |
+| scheduler/spec_sc1.json | 空闲时段 SPEC-SC-1：开题 4.3 第 8 周周四（课程走 coursesOnDate、默认作息与缓冲），三段与报告一致；逐段列出占用原因（课程 / 作息 / 缓冲 / 太短不用） | SPEC-SC-1 |
+| scheduler/cases.json | 排程固定用例：开题 4.5 按截止优先重算（原样、早上一起排两种都和开题一致；背单词改成 40 分钟时与开题顺序的差别）、4.8 截止风险（gap 40 / shortfall 60）、按天分配量、截止当天、不可分段、每日必做减量与同意后生效、保留的块、等待反馈、可调整活动；每个都过独立校验器 | SPEC-SC-4、T-P1-03、T-P1-05 |
+| scheduler/property_200.json | 200 组随机数据（种子 1–200）：重叠 0、两次运行差异 0、打乱输入顺序差异 0、分段规则违反 0、截止前排不完的作业 79/79 有风险提示；各种情况的覆盖数和每组摘要 | SPEC-SC-2、SC-3、SC-4、SPEC-0-2 |
+| scheduler/vitest_darwin.txt | 排程四组测试的输出（`npm run evidence:scheduler`，251 个测试通过）：空闲时段、固定用例、200 组随机、数据库层 | SPEC-SC-1～4、T-P1-01 |
+| scheduler/smoke_darwin.json、smoke_darwin.png | 启动验证（Mac）8 项全过，其中 schedule 一项在真实的库里加作业和每日必做、按今天 07:00 重排：空闲时段对、库里的块和排程结果一致、校验器 0 违反 | T-P1-01～03 |

@@ -25,11 +25,11 @@
 | 编号 | 任务 | 验证 | 分支 | 状态 |
 |---|---|---|---|---|
 | T-P1-00 | 应用骨架：Electron + Vue 3 + TypeScript、SQLite 迁移、Vitest、日志、Python 子进程骨架、shared 事件与类型 | 能启动；测试通过；主进程与 Python 子进程互通 | 1 app-scaffold | 🟡 Mac 上三项都通过（`evidence/app_scaffold/`）；Windows 上待跑一次 `npm test` 和 `npm run smoke` |
-| T-P1-01 | 任务数据模型与 SQLite 表（task、routine、schedule_block） | 建表脚本 + 读写单测 | 4 scheduler | ⬜ |
-| T-P1-02 | 空闲时段计算（作息窗口 − 课程 − 固定项 − 缓冲） | SPEC-SC-1 示例对拍 | 4 scheduler | ⬜ |
-| T-P1-03 | 三轮排程（截止优先 → 每日必做 → 可调整活动），分段规则 | SPEC-SC-4 | 4 scheduler | ⬜ |
-| T-P1-04 | 随机数据生成器 + 200 组无重叠 / 确定性测试 | SPEC-SC-2/3 | 4 scheduler | ⬜ |
-| T-P1-05 | 截止风险判断 | SPEC-SC-4 | 4 scheduler | ⬜ |
+| T-P1-01 | 任务数据模型与 SQLite 表（task、routine、schedule_block，另加 daily_reduction 存已同意的每日必做减量） | 建表脚本 + 读写单测 | 4 scheduler | ✅ Mac 上通过：迁移 004（四张表 + 开题 4.3 的默认作息四项）、排程设置存 settings 的 `schedule.config`、数据接口 `app/main/db/schedule.ts`（含 `replan` 写库）；13 个数据库测试（`tests/schedule-db.test.ts`）。**Windows 上还没跑过** |
+| T-P1-02 | 空闲时段计算（作息窗口 − 课程 − 固定项 − 缓冲） | SPEC-SC-1 示例对拍 | 4 scheduler | ✅ 开题 4.3 第 8 周周四三段与报告一致，带逐段计算过程（`evidence/scheduler/spec_sc1.json`）；`app/shared/schedule/free.ts` |
+| T-P1-03 | 三轮排程（课程作业按截止时间从早到晚 → 每日必做 → 可调整活动）；单段 30–60 分钟、同一作业两段隔 20 分钟、按天分配量；只排当前时刻之后；放不下的标出来、每日必做给减量建议 | SPEC-SC-4 | 4 scheduler | ✅ `app/shared/schedule/plan.ts`（纯函数）；开题 4.5 按截止优先重算并与原顺序对比、分配量、分段、减量、保留块等固定用例（`evidence/scheduler/cases.json`）；200 组分段规则 0 违反 |
+| T-P1-04 | 随机数据生成器 + 200 组无重叠 / 确定性测试 | SPEC-SC-2/3 | 4 scheduler | ✅ `tests/helpers/schedule-gen.ts` + 独立逐分钟校验器 `app/shared/schedule/check.ts`：200 组 0 重叠、两次运行 0 差异、打乱输入顺序 0 差异（`evidence/scheduler/property_200.json`） |
+| T-P1-05 | 截止风险判断 | SPEC-SC-4 | 4 scheduler | ✅ `app/shared/schedule/risk.ts`：shortfall（按排程实际还差的，> 0 即风险）+ gap（开题 4.8 公式）；200 组里截止前排不完的作业 79/79 有风险提示，开题 4.8 例子 gap 40 |
 | T-P1-06 | 待办卡界面（勾选、进度）、表单录入任务、作息设置页 | 手动演示 | 5 todo | ⬜ |
 | T-P1-07 | 临时活动与重排确认（三行卡片，确认才生效） | SPEC-SC-6 | 6 reschedule-confirm | ⬜ |
 | T-P1-08 | 提醒定时器：开始提醒、进度询问、截止风险动态间隔、系统通知、向桌面发事件 | 手动演示 | 7 reminders | ⬜ |

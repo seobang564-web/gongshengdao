@@ -9,6 +9,8 @@
  *   timetable     从页面经 IPC 设学期、存节次（用户学校的 11 节）、录几门课，课程表页画出课程块，今日课程卡列出今天的课
  *   override      今天停课、改时间、改教室、补课各一条（经 IPC），今天的课对；调课页列出 4 条，周视图和今日课程卡标出来；
  *                 再逐条撤销，今天的课恢复原样（3 号分支，SPEC-TM-3 在真实应用里走一遍）
+ *   schedule      在真实的库里（今天的课是 timetable 一项录的）加一个作业和一个每日必做，按今天 07:00 重排：
+ *                 空闲时段对、写进库的块和排程结果一致、独立校验器 0 违反，再删掉这两个任务（4 号分支）
  *   event         主进程发的事件，页面收到了（走 preload 的 onEvent）
  *   log           日志文件写出来了
  *
@@ -25,7 +27,10 @@ import { join } from 'node:path'
 import type { ScheduleStateEvent } from '@shared/events'
 import type { Db } from './db'
 import { MIGRATIONS } from './db'
+import { buildPlanInput, deleteTask, listBlocks, replan, saveTask } from './db/schedule'
 import { getSetting, setSetting } from './db/settings'
+import { checkPlan, spanText } from '@shared/schedule'
+import { addDays, todayOf } from '@shared/timetable'
 import type { EventBus } from './events'
 import type { Logger } from './log/logger'
 import type { OcrBridge } from './ocr-bridge'
@@ -294,6 +299,35 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
       throw new Error(`撤销以后没有恢复原样：${JSON.stringify(undone)}`)
     }
     return { after: added.after, removed: added.removed, listed, marked, undo: undone.steps, restored: true }
+  })
+
+  await check('schedule', async () => {
+    // 今天的课（timetable 一项录的，调课已撤销）：08:30–10:10 高数、10:30–12:10 计网、14:00–15:40 物理实验
+    const today = todayOf(new Date())
+    const now = { date: today, minute: 7 * 60 }
+    const hw = saveTask(db, { title: '实验报告', kind: 'homework', deadline: { date: addDays(today, 1), time: '18:00' }, estimateMin: 120 })
+    const daily = saveTask(db, { title: '背单词', kind: 'daily', estimateMin: 25 })
+    try {
+      const input = buildPlanInput(db, now)
+      const result = replan(db, now)
+      const report = checkPlan(input, result)
+      if (!report.ok) throw new Error(`校验器报了 ${report.violations.length} 条：${report.violations.slice(0, 3).join('；')}`)
+      const free = result.free[0].slots.map(spanText)
+      const expectFree = ['07:10–07:35', '16:15–17:30', '19:30–23:00']
+      if (JSON.stringify(free) !== JSON.stringify(expectFree)) throw new Error(`今天的空闲时段不对：${JSON.stringify(free)}`)
+      const line = (b: { taskId: number; date: string; startMin: number; endMin: number }) =>
+        `${b.date} ${spanText([b.startMin, b.endMin])} ${b.taskId === hw.id ? '实验报告' : '背单词'}`
+      const stored = listBlocks(db).filter((b) => b.taskId === hw.id || b.taskId === daily.id).map(line)
+      const planned = result.blocks.map(line)
+      if (JSON.stringify(stored) !== JSON.stringify(planned)) throw new Error(`库里的块和排程结果不一致：${JSON.stringify(stored)}`)
+      const todayBlocks = planned.filter((x) => x.startsWith(today)).map((x) => x.slice(11))
+      const expectToday = ['07:10–07:35 背单词', '16:15–17:15 实验报告', '19:30–20:30 实验报告']
+      if (JSON.stringify(todayBlocks) !== JSON.stringify(expectToday)) throw new Error(`今天的安排不对：${JSON.stringify(todayBlocks)}`)
+      return { free, today: todayBlocks, blocks: planned.length, risks: result.risks.length, violations: 0 }
+    } finally {
+      deleteTask(db, hw.id)
+      deleteTask(db, daily.id)
+    }
   })
 
   await check('event', async () => {

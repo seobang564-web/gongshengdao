@@ -12,7 +12,8 @@
     "test": "vitest run",
     "smoke": "electron-vite build && node scripts/smoke.mjs",
     "evidence:timetable": "node scripts/timetable-evidence.mjs",
-    "evidence:override": "node scripts/override-evidence.mjs"
+    "evidence:override": "node scripts/override-evidence.mjs",
+    "evidence:scheduler": "node scripts/scheduler-evidence.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
