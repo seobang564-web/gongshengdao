@@ -1,0 +1,50 @@
+RUN  v5.1.2 <仓库>
+
+ ✓ tests/override-apply.test.ts > 叠加：四种动作 > 没有调课：和原课表一样，removed 为空
+ ✓ tests/override-apply.test.ts > 叠加：四种动作 > 停课：从当天的课里拿掉，放进 removed，时间教室是原来的
+ ✓ tests/override-apply.test.ts > 叠加：四种动作 > 改时间（同一天）：原来那项进 removed 带去向，新时间加一项带来处
+ ✓ tests/override-apply.test.ts > 叠加：四种动作 > 改时间（跨天、顺带改教室）：周四划掉，周六多一节
+ ✓ tests/override-apply.test.ts > 叠加：四种动作 > 改时间不填新教室：沿用原教室
+ ✓ tests/override-apply.test.ts > 叠加：四种动作 > 改教室：只换教室，from 是原来的教室
+ ✓ tests/override-apply.test.ts > 叠加：四种动作 > 补课：加一项，slotId 是 null；不填教室就是空
+ ✓ tests/override-apply.test.ts > 叠加：四种动作 > 补课和按课表的同一门课同一天并存（第 9 周周四线代本来就有）
+ ✓ tests/override-apply.test.ts > 叠加：四种动作 > 从上周调来的和本周原有的同一时段并存；本周的停课只停原有的那节
+ ✓ tests/override-apply.test.ts > 叠加：四种动作 > 同一天几条记录按 id 叠加，和传进来的顺序无关
+ ✓ tests/override-apply.test.ts > 失效的记录不叠加 > 原课表那天没有这节课（计网第 9 周不上）
+ ✓ tests/override-apply.test.ts > 失效的记录不叠加 > 调到学期外：两头都不动
+ ✓ tests/override-apply.test.ts > 失效的记录不叠加 > 节次超出现在的节数、课已删、时段已删、没设学期
+ ✓ tests/override-apply.test.ts > planOverride：录入检查与前后对比 > 停课：draft 正确，前后对比只有那一天
+ ✓ tests/override-apply.test.ts > planOverride：录入检查与前后对比 > 改时间跨天：前后对比有两天；新教室和原来一样就当没改
+ ✓ tests/override-apply.test.ts > planOverride：录入检查与前后对比 > 撞课只警告：补课撞上计网、改时间撞上物理实验
+ ✓ tests/override-apply.test.ts > planOverride：录入检查与前后对比 > 格式错误
+ ✓ tests/override-apply.test.ts > planOverride：录入检查与前后对比 > 和课表对不上
+ ✓ tests/override-apply.test.ts > planOverride：录入检查与前后对比 > 没有变化的调课不让存
+ ✓ tests/override-apply.test.ts > planOverride：录入检查与前后对比 > 一节课一天只能有一条；带 replace 就替换
+ ✓ tests/override-apply.test.ts > 描述、撞课、列表 > 四种动作的一句话描述
+ ✓ tests/override-apply.test.ts > 描述、撞课、列表 > findClashes：首尾相接不算撞
+ ✓ tests/override-apply.test.ts > 描述、撞课、列表 > 列表：按原来那天排，带课程名、描述、失效原因、最晚那天
+ ✓ tests/spec-tm-3.test.ts > SPEC-TM-3 调课覆盖：四种各一次，再逐条撤销 > 0. 原课表
+ ✓ tests/spec-tm-3.test.ts > SPEC-TM-3 调课覆盖：四种各一次，再逐条撤销 > 1. 停课：物理实验这周四停
+ ✓ tests/spec-tm-3.test.ts > SPEC-TM-3 调课覆盖：四种各一次，再逐条撤销 > 2. 改时间：高数从周四 1-2 节调到周六 3-4 节、B201
+ ✓ tests/spec-tm-3.test.ts > SPEC-TM-3 调课覆盖：四种各一次，再逐条撤销 > 3. 改教室：计网这周四改到 C305
+ ✓ tests/spec-tm-3.test.ts > SPEC-TM-3 调课覆盖：四种各一次，再逐条撤销 > 4. 补课：线代（单周课，本周不上）周四 7-8 节补一次
+ ✓ tests/spec-tm-3.test.ts > SPEC-TM-3 调课覆盖：四种各一次，再逐条撤销 > 5. 撤销改教室：计网回到 B305，其余不动
+ ✓ tests/spec-tm-3.test.ts > SPEC-TM-3 调课覆盖：四种各一次，再逐条撤销 > 6. 撤销停课：物理实验回来
+ ✓ tests/spec-tm-3.test.ts > SPEC-TM-3 调课覆盖：四种各一次，再逐条撤销 > 7. 撤销补课：线代消失
+ ✓ tests/spec-tm-3.test.ts > SPEC-TM-3 调课覆盖：四种各一次，再逐条撤销 > 8. 撤销改时间：高数回到周四，周六空了 → 和原课表完全一样
+ ✓ tests/spec-tm-3.test.ts > SPEC-TM-3 调课覆盖：四种各一次，再逐条撤销 > 整个过程原课表（course、course_slot）一次都没变
+ ✓ tests/override-db.test.ts > 003 迁移 > 建了 course_override 表，版本号是 3
+ ✓ tests/override-db.test.ts > 003 迁移 > 约束挡住每种动作的坏数据，一节课一天只能一条
+ ✓ tests/override-db.test.ts > 加、列、撤销 > 四种动作都能存，读回来字段对；撤销返回被删的那条，再撤销是 null
+ ✓ tests/override-db.test.ts > 加、列、撤销 > 录入不对：抛 TimetableInputError（带逐项错误），不写库
+ ✓ tests/override-db.test.ts > 加、列、撤销 > 同一节同一天第二条：不带 replace 报错，带了就在一个事务里替换
+ ✓ tests/override-db.test.ts > 加、列、撤销 > 撞课不拦，结果里带警告
+ ✓ tests/override-db.test.ts > 加、列、撤销 > 预览不写库
+ ✓ tests/override-db.test.ts > 加、列、撤销 > listOverrides 按日期范围筛：原来那天或调到那天落在范围里都算
+ ✓ tests/override-db.test.ts > 和课表的联动 > getDay 默认叠加调课；withOverrides: false 是原课表
+ ✓ tests/override-db.test.ts > 和课表的联动 > 删课、或编辑时去掉那个上课时间：它的调课记录跟着删
+ ✓ tests/override-db.test.ts > 和课表的联动 > 还有调课用到第 11 节时，不能把节数减到 10
+ ✓ tests/override-db.test.ts > 和课表的联动 > 改了周次以后原来那天没这节课了：记录还在、标失效、不叠加
+
+ Test Files  3 passed (3)
+      Tests  45 passed (45)

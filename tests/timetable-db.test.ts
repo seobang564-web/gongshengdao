@@ -261,14 +261,13 @@ describe('按天查课', () => {
     expect(getDay(db, '2027-01-21')).toMatchObject({ status: 'after_term', courses: [] })
   })
 
-  it('调课的口子：applyOverrides 拿到按课表算的课，返回值就是结果（再排一次序）', () => {
+  it('没有调课时：removed 是空的，每节课 override 是 null（叠加调课见 override-*.test.ts）', () => {
     const db = fresh()
     seedExample(db)
-    const day = getDay(db, '2026-10-22', (_date, base) => [
-      ...base.filter((c) => c.name !== '高等数学'),
-      { ...base[0], slotId: -1, name: '补课', start: '07:00', end: '07:45', startMin: 420, endMin: 465, source: 'override' },
-    ])
-    expect(day.courses.map((c) => c.name)).toEqual(['补课', '计算机网络', '大学物理实验'])
+    const day = getDay(db, '2026-10-22')
+    expect(day.removed).toEqual([])
+    expect(day.courses.every((c) => c.override === null && c.source === 'timetable')).toBe(true)
+    expect(getDay(db, '2026-10-22', { withOverrides: false })).toEqual(day)
   })
 
   it('日期不对：报错', () => {

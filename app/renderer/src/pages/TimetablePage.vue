@@ -6,25 +6,43 @@
  * - 点空格新建一门课（星期、节次预填好），点课程修改。
  * - 周六、周日整个学期都没课时收窄。
  * - 没设学期时不知道是第几周：所有课都画出来，顶上提示去设置。
+ * - 调课（3 号分支）：这周被停课、调走的课虚线划掉，改了教室的显示新教室，调来的课和补课单独画一块，都带标签；
+ *   调课在页面里用 coursesOnDate 叠加（和主进程同一套），点调来的 / 补课的块去「设置 → 调课」。
  * 「导入课表」（识别 + 核对页）是 8–10 号分支的事，按钮先放着、点不了。
  */
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   TERM_WEEKS,
   WEEKDAY_SHORT,
   breakBefore,
+  coursesOnDate,
   dateOfWeek,
+  dayText,
   hasWeek,
   periodLabel,
   shortDate,
+  weekdayOf,
   type Course,
-  type Slot,
+  type DayCourse,
+  type DayInfo,
+  type LessonPlace,
+  type OverrideAction,
 } from '@shared/timetable'
 import AppIcon from '../components/AppIcon.vue'
 import CourseEditor from '../components/CourseEditor.vue'
 import LeafSprig from '../components/LeafSprig.vue'
 import TodayCourses from '../components/TodayCourses.vue'
-import { courseTone, currentWeek, ensureTimetable, reloadTimetable, timetable, timetableError, today } from '../timetable'
+import {
+  courseTone,
+  currentWeek,
+  ensureTimetable,
+  reloadTimetable,
+  timetable,
+  timetableError,
+  timetableSource,
+  today,
+} from '../timetable'
 
 onMounted(ensureTimetable)
 
@@ -55,11 +73,25 @@ const subtitle = computed(() => {
   return `${date} · 第 ${w.week} 周 · ${w.parity === 'odd' ? '单周' : '双周'}`
 })
 
-// —— 列：周一到周日，周末整个学期没课就收窄 ——
+// —— 这周每天叠加调课以后的课（没设学期时是 null） ——
+const weekDates = computed(() =>
+  [1, 2, 3, 4, 5, 6, 7].map((d) =>
+    week1Monday.value && viewWeek.value !== null ? dateOfWeek(week1Monday.value, viewWeek.value, d) : null,
+  ),
+)
+const days = computed<(DayInfo | null)[]>(() =>
+  weekDates.value.map((date) => (date && timetableSource.value ? coursesOnDate(date, timetableSource.value) : null)),
+)
+/** 这天多出来的课：从别处调来的、补课 */
+function addedOn(day: DayInfo | null): DayCourse[] {
+  return (day?.courses ?? []).filter((c) => c.override?.action === 'makeup' || (c.override?.action === 'move' && c.override.from))
+}
+
+// —— 列：周一到周日，周末整个学期没课（这周也没调来 / 补课）就收窄 ——
 const columns = computed(() =>
   [1, 2, 3, 4, 5, 6, 7].map((d) => {
-    const date = week1Monday.value && viewWeek.value !== null ? dateOfWeek(week1Monday.value, viewWeek.value, d) : null
-    const used = courses.value.some((c) => c.slots.some((s) => s.weekday === d))
+    const date = weekDates.value[d - 1]
+    const used = courses.value.some((c) => c.slots.some((s) => s.weekday === d)) || addedOn(days.value[d - 1]).length > 0
     return {
       weekday: d,
       date,
@@ -74,13 +106,30 @@ const gridColumns = computed(() =>
 )
 
 // —— 课程块 ——
+/** normal 照常；off 这周不上；gone 这周停课或调走；room 这周改了教室；added 调来的或补课 */
+type BlockKind = 'normal' | 'off' | 'gone' | 'room' | 'added'
 interface Block {
+  key: string
   course: Course
-  slot: Slot
-  /** 这一周上不上（只有勾了「显示不在这周的课」时才会画出不上的） */
-  active: boolean
+  weekday: number
+  startPeriod: number
+  endPeriod: number
+  room: string
+  /** 块里第三行小字：周次，或调课的说明 */
+  sub: string
+  kind: BlockKind
+  /** 调课标签 */
+  badge: { action: OverrideAction; text: string } | null
+  /** 给读屏和悬停提示的完整说明 */
+  label: string
   lane: number
   lanes: number
+}
+
+/** 「周六 3-4节」；不在这周就带上日期 */
+function placeText(p: LessonPlace): string {
+  const inWeek = weekDates.value.includes(p.date)
+  return `${inWeek ? WEEKDAY_SHORT[weekdayOf(p.date)] : dayText(p.date)} ${periodLabel(p.startPeriod, p.endPeriod)}`
 }
 
 const blocks = computed<Block[]>(() => {
@@ -89,43 +138,104 @@ const blocks = computed<Block[]>(() => {
     for (const slot of course.slots) {
       const active = viewWeek.value === null || hasWeek(slot.weeks, viewWeek.value)
       if (!active && !showAll.value) continue
-      list.push({ course, slot, active, lane: 0, lanes: 1 })
+      const day = active ? days.value[slot.weekday - 1] : null
+      const gone = day?.removed.find((r) => r.slotId === slot.id)
+      const roomed = day?.courses.find((c) => c.slotId === slot.id && c.override?.action === 'room')
+      const when = `${WEEKDAY_SHORT[slot.weekday]} ${periodLabel(slot.startPeriod, slot.endPeriod)}`
+      const b: Block = {
+        key: `s${slot.id}`,
+        course,
+        weekday: slot.weekday,
+        startPeriod: slot.startPeriod,
+        endPeriod: slot.endPeriod,
+        room: slot.room,
+        sub: slot.weeksText,
+        kind: active ? 'normal' : 'off',
+        badge: null,
+        label: [course.name, when, slot.room, slot.weeksText, active ? '' : '这周不上'].filter(Boolean).join('，'),
+        lane: 0,
+        lanes: 1,
+      }
+      if (gone?.override) {
+        const to = gone.override.to
+        b.kind = 'gone'
+        b.badge = to ? { action: 'move', text: '调走' } : { action: 'cancel', text: '停课' }
+        b.sub = to ? `→ ${placeText(to)}` : slot.weeksText
+        b.label = [course.name, when, to ? `这周调到${placeText(to)}${to.room !== slot.room ? '，' + to.room : ''}` : '这周停课'].join('，')
+      } else if (roomed?.override) {
+        b.kind = 'room'
+        b.room = roomed.room
+        b.badge = { action: 'room', text: '改教室' }
+        b.sub = `原 ${roomed.override.from?.room || '没写'}`
+        b.label = [course.name, when, `这周教室改到 ${roomed.room}`, `原来 ${roomed.override.from?.room || '没写'}`].join('，')
+      }
+      list.push(b)
     }
   }
+  // 调来的课、补课
+  days.value.forEach((day, i) => {
+    for (const c of addedOn(day)) {
+      const course = courses.value.find((x) => x.id === c.courseId)
+      if (!course || !c.override) continue
+      const from = c.override.from
+      const isMove = c.override.action === 'move'
+      list.push({
+        key: `o${c.override.id}`,
+        course,
+        weekday: i + 1,
+        startPeriod: c.startPeriod,
+        endPeriod: c.endPeriod,
+        room: c.room,
+        sub: isMove && from ? `原 ${placeText(from)}` : '',
+        kind: 'added',
+        badge: { action: c.override.action, text: isMove ? '调课' : '补课' },
+        label: [
+          course.name,
+          `${WEEKDAY_SHORT[i + 1]} ${periodLabel(c.startPeriod, c.endPeriod)}`,
+          c.room,
+          isMove && from ? `从${placeText(from)}调来` : '补课',
+          '点开去调课设置',
+        ]
+          .filter(Boolean)
+          .join('，'),
+        lane: 0,
+        lanes: 1,
+      })
+    }
+  })
   // 同一天时间重叠的（单双周不同的课、录重了的）并排放：按开始节次排序，一串互相重叠的分成几条道
   for (let d = 1; d <= 7; d++) {
+    const rank = (b: Block) => (b.kind === 'off' ? 1 : 0)
     const day = list
-      .filter((b) => b.slot.weekday === d)
-      .sort((a, b) => a.slot.startPeriod - b.slot.startPeriod || Number(b.active) - Number(a.active) || a.slot.id - b.slot.id)
+      .filter((b) => b.weekday === d)
+      .sort((a, b) => a.startPeriod - b.startPeriod || rank(a) - rank(b) || a.key.localeCompare(b.key))
     let cluster: Block[] = []
     let clusterEnd = 0
     const flush = () => {
       const laneEnds: number[] = []
       for (const b of cluster) {
-        let lane = laneEnds.findIndex((end) => end < b.slot.startPeriod)
+        let lane = laneEnds.findIndex((end) => end < b.startPeriod)
         if (lane === -1) lane = laneEnds.length
-        laneEnds[lane] = b.slot.endPeriod
+        laneEnds[lane] = b.endPeriod
         b.lane = lane
       }
       for (const b of cluster) b.lanes = laneEnds.length
       cluster = []
     }
     for (const b of day) {
-      if (cluster.length && b.slot.startPeriod > clusterEnd) flush()
+      if (cluster.length && b.startPeriod > clusterEnd) flush()
       cluster.push(b)
-      clusterEnd = Math.max(clusterEnd, b.slot.endPeriod)
+      clusterEnd = Math.max(clusterEnd, b.endPeriod)
     }
     if (cluster.length) flush()
   }
   return list
 })
 
-function blockLabel(b: Block): string {
-  const parts = [b.course.name, `${WEEKDAY_SHORT[b.slot.weekday]} ${periodLabel(b.slot.startPeriod, b.slot.endPeriod)}`]
-  if (b.slot.room) parts.push(b.slot.room)
-  parts.push(b.slot.weeksText)
-  if (!b.active) parts.push('这周不上')
-  return parts.join('，')
+const router = useRouter()
+function openBlock(b: Block) {
+  if (b.kind === 'added') void router.push('/settings/override')
+  else openEdit(b.course)
 }
 
 // —— 录入 ——
@@ -180,6 +290,7 @@ async function afterChange() {
       <label v-if="viewWeek !== null" class="toggle">
         <input v-model="showAll" type="checkbox" />显示不在这周的课
       </label>
+      <RouterLink v-if="viewWeek !== null" class="btn small" to="/settings/override">调课</RouterLink>
       <button type="button" class="btn leaf small" @click="openNew()"><AppIcon name="plus" />添加课程</button>
     </div>
 
@@ -228,26 +339,27 @@ async function afterChange() {
 
       <button
         v-for="b in blocks"
-        :key="`b${b.slot.id}`"
+        :key="b.key"
         type="button"
         class="block"
-        :class="{ off: !b.active }"
+        :class="b.kind"
         :style="{
-          gridRow: `${b.slot.startPeriod + 1} / ${b.slot.endPeriod + 2}`,
-          gridColumn: b.slot.weekday + 1,
+          gridRow: `${b.startPeriod + 1} / ${b.endPeriod + 2}`,
+          gridColumn: b.weekday + 1,
           '--lane': b.lane,
           '--lanes': b.lanes,
           '--tint': `var(--course-${courseTone(b.course.id)})`,
           '--edge': `var(--course-${courseTone(b.course.id)}-edge)`,
         }"
-        :aria-label="blockLabel(b)"
-        :title="blockLabel(b)"
-        data-smoke="course-block"
-        @click="openEdit(b.course)"
+        :aria-label="b.label"
+        :title="b.label"
+        :data-smoke="b.badge ? 'override-block' : 'course-block'"
+        @click="openBlock(b)"
       >
+        <span v-if="b.badge" class="badge" :class="b.badge.action">{{ b.badge.text }}</span>
         <strong>{{ b.course.name }}</strong>
-        <span v-if="b.slot.room">{{ b.slot.room }}</span>
-        <small>{{ b.slot.weeksText }}</small>
+        <span v-if="b.room">{{ b.room }}</span>
+        <small v-if="b.sub">{{ b.sub }}</small>
       </button>
     </div>
 
@@ -454,6 +566,28 @@ async function afterChange() {
 .block.off {
   opacity: 0.45;
   border-left-style: dashed;
+}
+/* 调课：停课 / 调走的划掉；调来的、补课的虚线框 */
+.block .badge {
+  align-self: flex-start;
+  margin-bottom: 1px;
+  font-size: 11px;
+  padding: 0 6px;
+  background: var(--card);
+}
+.block.gone {
+  background: none;
+  border: 1.5px dashed var(--edge);
+  border-left-width: 4px;
+  opacity: 0.75;
+}
+.block.gone strong {
+  text-decoration: line-through;
+  color: var(--ink-2);
+}
+.block.added {
+  outline: 1.5px dashed var(--edge);
+  outline-offset: -1.5px;
 }
 .hint {
   color: var(--ink-2);

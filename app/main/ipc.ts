@@ -8,6 +8,7 @@ import type { IpcChannel, IpcInvokeMap } from '@shared/ipc'
 import type { Db } from './db'
 import { getSetting, setSetting } from './db/settings'
 import { deleteCourse, getDay, getTimetable, saveCourse, setPeriods, setTerm } from './db/timetable'
+import { addOverride, removeOverride } from './db/overrides'
 import type { Logger } from './log/logger'
 import type { OcrBridge } from './ocr-bridge'
 
@@ -122,6 +123,19 @@ export function registerIpc(ctx: IpcContext): void {
     const rows = setPeriods(ctx.db, input)
     ctx.log.info('timetable', '节次已保存', { count: rows.length })
     return rows
+  })
+
+  // —— 调课（3 号分支）。同样只记动作和 id，不记课程名、教室、备注 ——
+  handle('override:add', (input) => {
+    const { override, plan } = addOverride(ctx.db, input, { origin: 'manual' })
+    ctx.log.info('override', '加了一条调课', { id: override.id, action: override.action, clashes: plan.clashes.length })
+    return { override, clashes: plan.clashes }
+  })
+
+  handle('override:remove', (id) => {
+    const removed = removeOverride(ctx.db, id)
+    ctx.log.info('override', removed ? '撤销了一条调课' : '要撤销的调课已经不在了', { id })
+    return removed
   })
 }
 

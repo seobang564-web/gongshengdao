@@ -43,9 +43,9 @@
 | T-P2-04 | 字段解析（课程名 / 教师 / 周次 / 教室） | SPEC-TT-2 | 9 timetable-parse | ⬜ |
 | T-P2-05 | 兜底：坐标聚类、多模态模型 | SPEC-TT-4 | 11 ocr-fallback | ⬜ |
 | T-P2-06 | 核对页（标黄规则） | SPEC-TT-5/6 | 10 timetable-review | ⬜ |
-| T-P2-07 | 课表数据表、教学周与节次换算、按天查课 | SPEC-TM-1/2 | 2 timetable-core | ✅ 迁移 002、`app/shared/timetable/`、`app/main/db/timetable.ts`；调课口子 `applyOverrides` 留给 3 号（`evidence/timetable_core/`） |
+| T-P2-07 | 课表数据表、教学周与节次换算、按天查课 | SPEC-TM-1/2 | 2 timetable-core | ✅ 迁移 002、`app/shared/timetable/`、`app/main/db/timetable.ts`；调课由 3 号接上（`evidence/timetable_core/`） |
 | T-P2-08 | 周次位图解析（从 T-P2-04 拆出） | SPEC-TT-3 | 2 timetable-core | ✅ `app/shared/timetable/weeks.ts`，45/45 |
-| T-P2-09 | 调课覆盖（从 T-P2-07 拆出） | SPEC-TM-3 | 3 course-override | ⬜ |
+| T-P2-09 | 调课覆盖（从 T-P2-07 拆出） | SPEC-TM-3 | 3 course-override | ✅ Mac 上通过：迁移 003（course_override）、叠加规则 `app/shared/timetable/day.ts`、录入检查与描述 `override.ts`、数据接口 `app/main/db/overrides.ts`（14、6 号复用）；设置 → 调课页，周视图和今日课程卡标出调课；SPEC-TM-3 逐步核对 9/9（`evidence/course_override/`）。**Windows 上还没跑过** |
 | T-P2-10 | 课表周视图、手动录入、今日课程卡组件 | 手动演示 | 2 timetable-core | ✅ Mac 上 `npm run smoke` 的 timetable 检查走通 + 截图（`evidence/timetable_core/smoke_darwin_*.png`）；Windows 上还没跑过 |
 
 ## 4. P3 AI 聊天

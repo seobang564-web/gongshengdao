@@ -1,7 +1,7 @@
 # 共生岛 · 功能开发说明
 
 > 给做**功能开发**（课表、排程、聊天、桌面播放器）的对话看。美术（建模、动画、渲染）另有交接文档 `docs/04_Harness/交接文档_claude.md`，两边讲的不一样时，**功能开发以本文为准**。
-> 更新：2026-12-01（2 号分支 `feat/timetable-core`：课表数据与时间换算）。
+> 更新：2026-12-01（3 号分支 `feat/course-override`：调课覆盖）。
 
 ## 1. 先读什么
 | 要做的事 | 读 |
@@ -24,8 +24,9 @@
 npm run dev         # 开发：热更新
 npm test            # Vitest 全部测试
 npm run typecheck   # 主进程 + 渲染进程类型检查
-npm run smoke       # 构建后真的启动一遍，检查窗口 / 数据库 / Python 互通 / 课表 / 事件 / 日志
+npm run smoke       # 构建后真的启动一遍，检查窗口 / 数据库 / Python 互通 / 课表 / 调课 / 事件 / 日志
 npm run evidence:timetable   # 课表测试 + 逐条结果写进 evidence/timetable_core/
+npm run evidence:override    # 调课测试 + SPEC-TM-3 逐步结果写进 evidence/course_override/
 ```
 - `npm run smoke` 默认把结果写进 `evidence/app_scaffold/`；设 `GSD_SMOKE_OUT=evidence/<目录>` 改地方，`GSD_SMOKE_SHOTS=/,/timetable,/settings/term` 另外截这些页。
 - Node 24；Python 3.9 以上（现在的识别服务只用标准库）。
@@ -41,7 +42,7 @@ app/renderer/    Vue 3 页面，一个主窗口：左边栏（我的岛屿 / 今
                  src/components/ 标志、图标、小枝、草丛、聊天面板；src/sample.ts 示例数据（接上真数据后删掉）
                  public/local/ 只放本机的素材（头像），不进仓库
 app/shared/      主进程、页面、测试共用：events.ts 事件，ipc.ts 通道和类型；
-                 timetable/ 课表的纯逻辑（周次位图、教学周、节次、按天查课、录入检查）
+                 timetable/ 课表的纯逻辑（周次位图、教学周、节次、按天查课、调课叠加与检查、录入检查）
 services/ocr/    Python 识别服务。rpc.py 通信层；main.py 登记方法
 tests/           Vitest；fixtures/ 放测试数据和假服务
 scripts/         开发辅助脚本
@@ -73,7 +74,14 @@ blender/         美术流水线（功能开发不动）
 - 周次位图：第 n 周 ⇔ 第 n−1 位（第 1 周是最低位），共 20 位。解析、格式化、判断都用 `@shared/timetable` 的 `parseWeeks` / `formatWeeks` / `hasWeek`，别自己写；解析失败（`ok: false`）就是核对页要标黄的「周次解析失败」。
 - 一天几节不固定（4–14，默认 10，用户学校 11 节），节次表的行数就是节数；别写死 10。
 - 编辑课程时已有的上课时段保留原 id（调课记录指向 `course_slot.id`）。
-- 查某天的课只走 `getDay(db, 日期, applyOverrides?)` / `timetable:day`；3 号分支实现 `applyOverrides`（类型 `ApplyOverrides`，在 `app/shared/timetable/day.ts`），不用改按课表算的那部分。
+- 查某天的课只走 `getDay(db, 日期)` / `timetable:day`，结果已经叠加了调课；`getDay(db, 日期, { withOverrides: false })` 是原课表。页面里要算别的日子用 `coursesOnDate(日期, timetableSource)`（`timetable.ts` 里的 `timetableSource` 带着全部调课记录），和主进程同一套。
+- `DayInfo.courses` 是这天实际要上的课（排程、冲突检测只看它）；`DayInfo.removed` 是本来有、被停课或调走的课（只给界面划掉显示）。`DayCourse.override` 说明被哪条调课动过（`from` 调之前、`to` 调到哪）；补课的 `slotId` 是 `null`。
+
+### 调课（3 号分支定的）
+- 表 `course_override`（迁移 003）。不改原课表，查某天时按 id 顺序叠加：停课、改时间（可跨天、可顺带改教室）、改教室、补课。撤销 = 删掉这条记录。
+- 一节课一天只能有一条（唯一索引 `slot_id, date`）；新时间存节次，不存钟点。课表改了周次或学期后对不上的记录标「已失效」、不叠加；删课 / 删时段时记录跟着删；有调课用到的节次不能被减掉。
+- 增删只走 `app/main/db/overrides.ts`：`previewOverride`（检查 + 前后对比 + 撞课警告，不写库，给 14 号的待确认卡片）、`addOverride(db, 输入, { replace?, origin: 'chat' })`、`removeOverride`（返回被删的那条）、`listOverrides`。纯逻辑（`planOverride`、`describeOverride`、`findClashes`、`overrideProblem`）在 `@shared/timetable`，6 号检测调课冲突用 `findClashes`。
+- 改了调课以后页面调 `reloadTimetable()`；调课页每次打开都重读。14 号在主进程里加调课时，页面还不会自己刷新，到时候要发个通知。
 - 页面这头的课表状态在 `app/renderer/src/timetable.ts`：改了课、学期、节次以后调 `reloadTimetable()`，自己查某一天的组件看 `timetableVersion` 重查。
 
 ### 识别服务
@@ -101,4 +109,5 @@ blender/         美术流水线（功能开发不动）
 |---|---|
 | 1 `feat/app-scaffold` | Mac 上完成：65 个测试通过，`npm run smoke` 5 项全过（`evidence/app_scaffold/`）；主窗口界面按设计稿做好（今日安排、聊天是示例数据）。**Windows 上还没跑过** |
 | 2 `feat/timetable-core` | Mac 上完成：迁移 002（term、period_config、course、course_slot）；周次 45/45、教学周 30/30、节次 3 组全对（`evidence/timetable_core/`）；课程表周视图、手动录入、今日课程卡、学期与节次设置页；210 个测试通过，`npm run smoke` 6 项全过。**Windows 上还没跑过** |
-| 3–26 | 未开始 |
+| 3 `feat/course-override` | Mac 上完成：迁移 003（course_override）；四种调课按天叠加、可单独撤销；设置 → 调课页，周视图和今日课程卡标出调课；SPEC-TM-3 9/9（`evidence/course_override/`）；255 个测试通过，`npm run smoke` 7 项全过。**Windows 上还没跑过** |
+| 4–26 | 未开始 |

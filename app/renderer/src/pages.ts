@@ -67,8 +67,7 @@ export const SETTINGS_PAGES: SettingsPage[] = [
     path: 'override',
     title: '调课',
     summary: '停课、改时间、改教室、补课的记录，每条可以单独撤销。',
-    branch: '3 号 feat/course-override',
-    todo: ['调课记录列表', '撤销单条记录'],
+    component: () => import('./settings/OverridePage.vue'),
   },
   {
     path: 'routine',

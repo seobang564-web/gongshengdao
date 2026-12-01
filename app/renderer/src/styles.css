@@ -274,6 +274,32 @@ figure {
   color: var(--ink-2);
   margin-bottom: 10px;
 }
+/* —— 调课标签（停课 / 改时间 / 改教室 / 补课）：调课页、周视图、今日课程卡共用 —— */
+.badge {
+  flex: none;
+  display: inline-block;
+  padding: 0 7px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+  color: var(--badge, var(--ink-2));
+  border: 1px solid currentColor;
+  border-radius: 99px;
+}
+.badge.cancel {
+  --badge: var(--bad);
+}
+.badge.move {
+  --badge: var(--warn);
+}
+.badge.room {
+  --badge: var(--course-4-edge);
+}
+.badge.makeup {
+  --badge: var(--ok);
+}
+
 /* 进场：一张一张浮上来，后面的比前面的晚一点 */
 .rise {
   animation: rise 0.5s var(--ease-out) both;

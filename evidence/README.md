@@ -28,4 +28,7 @@
 | timetable_core/teaching_weeks.json | 由「今天是第几周」推教学周：3 个学期锚点、20 个随机日期 + 10 个边界日期（跨年、闰日、学期首尾），对照人工推算并与逐天数周交叉核对，全部一致 | SPEC-TM-1 |
 | timetable_core/period_schedules.json | 节次换算：开题 3.5 示例、用户学校（11 节）、一组 12 节作息，逐行一致 | SPEC-TM-2 |
 | timetable_core/vitest_darwin.txt | 课表四组测试的输出（`npm run evidence:timetable`，145 个测试通过） | SPEC-TT-3、TM-1、TM-2、SPEC-0-2 |
+| course_override/spec_tm3.json | 调课 SPEC-TM-3：停课、改时间（跨天 + 改教室）、改教室、补课各 1 次，再逐条撤销；9 步的期望、实际、原课表是否未变，全部通过 | SPEC-TM-3 |
+| course_override/vitest_darwin.txt | 调课三组测试的输出（`npm run evidence:override`，45 个测试通过）：叠加规则与失效、录入检查与撞课警告、003 迁移约束、增删与替换、级联删除、减节数被拦 | SPEC-TM-3、SPEC-0-2 |
+| course_override/smoke_darwin.json、smoke_darwin_*.png | 启动验证（Mac）7 项全过，其中 override 一项在真实应用里经 IPC 加四种调课、核对今天的课、调课页列出 4 条、周视图和今日课程卡标出调课，再逐条撤销恢复原样；调课页、添加对话框、周视图（上下两张）截图 | T-P2-09 |
 | timetable_core/smoke_darwin.json、smoke_darwin_*.png | 启动验证（Mac）6 项全过，其中 timetable 一项从页面经 IPC 设学期、存 11 节作息、录课，周视图画出课程块、今日课程卡列出今天的课；课程表页、录入弹窗、学期与节次页、首页截图 | T-P2-07、T-P2-10 |

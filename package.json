@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit --composite false -p tsconfig.node.json && vue-tsc --noEmit --composite false -p tsconfig.web.json",
     "test": "vitest run",
     "smoke": "electron-vite build && node scripts/smoke.mjs",
-    "evidence:timetable": "node scripts/timetable-evidence.mjs"
+    "evidence:timetable": "node scripts/timetable-evidence.mjs",
+    "evidence:override": "node scripts/override-evidence.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
