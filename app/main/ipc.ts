@@ -7,6 +7,7 @@ import { APPEARANCE_KEY, normalizeAppearance } from '@shared/appearance'
 import type { IpcChannel, IpcInvokeMap } from '@shared/ipc'
 import type { Db } from './db'
 import { getSetting, setSetting } from './db/settings'
+import { deleteCourse, getDay, getTimetable, saveCourse, setPeriods, setTerm } from './db/timetable'
 import type { Logger } from './log/logger'
 import type { OcrBridge } from './ocr-bridge'
 
@@ -90,6 +91,37 @@ export function registerIpc(ctx: IpcContext): void {
     // 系统画的部分（标题栏、右键菜单、原生控件）跟着换
     nativeTheme.themeSource = appearance.theme
     return appearance
+  })
+
+  // —— 课表（2 号分支）。只记做了什么和条数，课程名、教室这些不进日志 ——
+  handle('timetable:get', () => getTimetable(ctx.db))
+
+  handle('timetable:saveCourse', (input) => {
+    const course = saveCourse(ctx.db, input)
+    ctx.log.info('timetable', input.id === undefined ? '新建了一门课' : '改了一门课', {
+      id: course.id,
+      slots: course.slots.length,
+    })
+    return course
+  })
+
+  handle('timetable:deleteCourse', (id) => {
+    const removed = deleteCourse(ctx.db, id)
+    ctx.log.info('timetable', removed ? '删了一门课' : '要删的课已经不在了', { id })
+  })
+
+  handle('timetable:day', (date) => getDay(ctx.db, date))
+
+  handle('term:set', (input) => {
+    const monday = setTerm(ctx.db, input)
+    ctx.log.info('timetable', '学期已设置', { week1Monday: monday })
+    return monday
+  })
+
+  handle('periods:set', (input) => {
+    const rows = setPeriods(ctx.db, input)
+    ctx.log.info('timetable', '节次已保存', { count: rows.length })
+    return rows
   })
 }
 

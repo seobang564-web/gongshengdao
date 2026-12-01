@@ -54,6 +54,20 @@
   --dot-homework: light-dark(#947c9b, #b6a0c5);
   --timeline: light-dark(#d8d1c3, #4a564b);
 
+  /* —— 课表里的课程块：6 种淡色轮换（底色 + 左边的色条），和纸色、草绿协调 —— */
+  --course-1: light-dark(#e6ecd0, #2f4029);
+  --course-1-edge: light-dark(#a3b46f, #7d9a55);
+  --course-2: light-dark(#f6e4cc, #4a3a24);
+  --course-2-edge: light-dark(#dba86a, #c08f50);
+  --course-3: light-dark(#e9e0ee, #3b3243);
+  --course-3-edge: light-dark(#b39bbf, #9a83ab);
+  --course-4: light-dark(#dceaec, #24393d);
+  --course-4-edge: light-dark(#8fb3ba, #6a9ea6);
+  --course-5: light-dark(#f0e8cc, #423d27);
+  --course-5-edge: light-dark(#c9b46e, #b3a160);
+  --course-6: light-dark(#f3dfd9, #48302c);
+  --course-6-edge: light-dark(#d39a8e, #b97c70);
+
   /* —— 状态 —— */
   --ok: light-dark(#5d7a2a, #a4c456);
   --warn: light-dark(#a86f22, #e8b34d);

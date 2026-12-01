@@ -2,15 +2,16 @@
 /**
  * 「我的岛屿」：今天的日期、岛屿画面、今日安排。
  *
- * 现在接上的：日期（跨天自动变）、岛屿画面全屏、两个按钮的跳转。
- * 还是示例的：今日安排的内容（sample.ts）——排程是 4、5 号分支。
+ * 现在接上的：日期（跨天自动变）、岛屿画面全屏、两个按钮的跳转、今日安排里的课（课表，2 号分支）。
+ * 还是示例的：今日安排里的任务（sample.ts）——排程是 4、5 号分支。
  * 岛屿画面现在是一张夜景静帧；20 号分支（播放器）做完后换成按时段播放的视频。
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import islandNight from '../assets/island_night.jpg'
 import AppIcon from '../components/AppIcon.vue'
 import LeafSprig from '../components/LeafSprig.vue'
-import { SAMPLE_AGENDA } from '../sample'
+import { SAMPLE_AGENDA, type AgendaItem } from '../sample'
+import { timetableVersion, today as todayStr } from '../timetable'
 
 const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
 
@@ -25,6 +26,22 @@ onMounted(() => {
   }, 60_000)
 })
 onBeforeUnmount(() => window.clearInterval(timer))
+
+// 今日安排：课是真的（按课表和周次算，见 timetable:day），任务还是示例
+const classes = ref<AgendaItem[]>([])
+watch(
+  [todayStr, timetableVersion],
+  async () => {
+    try {
+      const day = await window.gsd.invoke('timetable:day', todayStr.value)
+      classes.value = day.courses.map((c) => ({ time: c.start, title: c.name, kind: 'class' }))
+    } catch {
+      classes.value = []
+    }
+  },
+  { immediate: true },
+)
+const agenda = computed(() => [...classes.value, ...SAMPLE_AGENDA].sort((a, b) => a.time.localeCompare(b.time)))
 
 const scene = ref<HTMLElement | null>(null)
 const isFullscreen = ref(false)
@@ -68,9 +85,9 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
       <RouterLink class="btn leaf" to="/todo"><AppIcon name="plus" />添加任务</RouterLink>
     </div>
 
-    <!-- 内容是示例数据，见 sample.ts -->
-    <ol class="agenda card" title="示例数据：排程功能做好以后，这里显示真的安排">
-      <li v-for="item in SAMPLE_AGENDA" :key="item.time" :class="item.kind">
+    <!-- 课来自课表；任务是示例数据，见 sample.ts -->
+    <ol class="agenda card" title="课来自课表；任务是示例数据，排程功能做好以后显示真的安排">
+      <li v-for="(item, i) in agenda" :key="`${i}-${item.time}-${item.title}`" :class="item.kind">
         <span class="dot" aria-hidden="true"></span>
         <time>{{ item.time }}</time>
         <span class="what">{{ item.title }}</span>

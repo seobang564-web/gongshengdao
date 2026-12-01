@@ -5,6 +5,7 @@
  */
 import type { Appearance } from './appearance'
 import type { AppEvent } from './events'
+import type { Course, CourseInput, DateStr, DayInfo, PeriodTime, PeriodsInput, TermInput, TimetableData } from './timetable'
 
 /** 主进程把事件广播给所有窗口用的通道 */
 export const EVENT_CHANNEL = 'gsd:event'
@@ -54,6 +55,17 @@ export interface IpcInvokeMap {
   'settings:set': { args: [key: string, value: unknown]; result: void }
   /** 保存外观设置，并让系统标题栏跟着换浅色 / 深色；返回整理后实际存下的值 */
   'appearance:set': { args: [appearance: Appearance]; result: Appearance }
+  /** 课表页、设置页要的全部：学期、节次、节次设置、课程 */
+  'timetable:get': { args: []; result: TimetableData }
+  /** 新建或修改一门课（连同全部上课时段）；返回存好的课 */
+  'timetable:saveCourse': { args: [input: CourseInput]; result: Course }
+  'timetable:deleteCourse': { args: [id: number]; result: void }
+  /** 某一天的课（日期是页面按本地时间取的 YYYY-MM-DD） */
+  'timetable:day': { args: [date: DateStr]; result: DayInfo }
+  /** 设学期：「这天是第几周」；返回推出的第 1 周周一 */
+  'term:set': { args: [input: TermInput]; result: DateStr }
+  /** 存节次；返回存好的各节起止 */
+  'periods:set': { args: [input: PeriodsInput]; result: PeriodTime[] }
 }
 
 export type IpcChannel = keyof IpcInvokeMap
@@ -63,6 +75,12 @@ export const IPC_CHANNELS = [
   'settings:get',
   'settings:set',
   'appearance:set',
+  'timetable:get',
+  'timetable:saveCourse',
+  'timetable:deleteCourse',
+  'timetable:day',
+  'term:set',
+  'periods:set',
 ] as const satisfies readonly IpcChannel[]
 
 /** preload 暴露给页面的接口（window.gsd） */
