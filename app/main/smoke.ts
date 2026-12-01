@@ -6,6 +6,7 @@
  *   window        主窗口加载完成，页面里的 Vue 应用挂上了
  *   db            数据库迁移到了最新版，设置能写进去再读出来
  *   ocr_ping      主进程 → Python → 主进程 走通一个来回，中文没乱码
+ *   timetable     从页面经 IPC 设学期、存节次（用户学校的 11 节）、录几门课，课程表页画出课程块，今日课程卡列出今天的课
  *   event         主进程发的事件，页面收到了（走 preload 的 onEvent）
  *   log           日志文件写出来了
  *
@@ -134,6 +135,66 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
     return { roundTripMs, service: s.version, python: s.python, restarts: s.restarts }
   })
 
+  // 要在 event 之前：event 会切到诊断页，后面的截图要等诊断页的 ping 结果
+  await check('timetable', async () => {
+    // 在页面里跑：走一遍 preload → IPC → 数据库 的真实路径。今天的星期几放三门课，今日课程卡才有东西
+    const seeded = await win.webContents.executeJavaScript(
+      `(async () => {
+        const p = (n) => String(n).padStart(2, '0')
+        const d = new Date()
+        const today = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())
+        const wd = d.getDay() || 7
+        const other = (wd % 5) + 1
+        const rule = { count: 11, firstStart: '08:30', length: 45, shortBreak: 10, longBreak: 20, p5Start: '14:00', p9Start: '19:00' }
+        const rows = [['08:30','09:15'],['09:25','10:10'],['10:30','11:15'],['11:25','12:10'],['14:00','14:45'],['14:55','15:40'],
+          ['16:00','16:45'],['16:55','17:40'],['19:00','19:45'],['19:55','20:40'],['20:50','21:35']]
+          .map(([start, end], i) => ({ period: i + 1, start, end }))
+        const monday = await window.gsd.invoke('term:set', { date: today, week: 8 })
+        await window.gsd.invoke('periods:set', { rule, rows })
+        const s = (weekday, a, b, weeksText, room) => ({ weekday, startPeriod: a, endPeriod: b, weeksText, room })
+        const list = [
+          { name: '高等数学', teacher: '王老师', slots: [s(wd, 1, 2, '1-16周', 'A203'), s(other, 3, 4, '1-16周', 'A203')] },
+          { name: '计算机网络', teacher: '李老师', slots: [s(wd, 3, 4, '2-16周(双)', 'B305')] },
+          { name: '大学物理实验', teacher: '', slots: [s(wd, 5, 6, '1-8,10-16周', '实验楼402')] },
+          { name: '线性代数', teacher: '', slots: [s(wd, 5, 6, '1-15周(单)', 'C101'), s(other, 1, 2, '1-16周', 'C101')] },
+          { name: '数据库原理', teacher: '', slots: [s(other, 5, 7, '1-12周', '信息楼301')] },
+          { name: '形势与政策', teacher: '', slots: [s(other, 9, 11, '第8周', 'D501')] },
+        ]
+        for (const c of list) await window.gsd.invoke('timetable:saveCourse', c)
+        const day = await window.gsd.invoke('timetable:day', today)
+        location.hash = '#/timetable'
+        return { today, week1Monday: monday, courses: list.length, todayCourses: day.courses.map((c) => c.start + '-' + c.end + ' ' + c.name) }
+      })()`,
+      true,
+    )
+    // 本周第 8 周（双周）：线性代数是单周不画，其余 6 个时段都画出来
+    const shown = await waitInPage(
+      win,
+      `(() => { const n = document.querySelectorAll('[data-smoke="course-block"]').length; return n >= 6 ? n : 0 })()`,
+      5_000,
+    )
+    const todayCard = await waitInPage(
+      win,
+      `(() => { const n = document.querySelectorAll('[data-smoke="today-course"]').length; return n >= 3 ? n : 0 })()`,
+      5_000,
+    )
+    const expectToday = ['08:30-10:10 高等数学', '10:30-12:10 计算机网络', '14:00-15:40 大学物理实验']
+    if (JSON.stringify(seeded.todayCourses) !== JSON.stringify(expectToday)) {
+      throw new Error(`今天的课不对：${JSON.stringify(seeded.todayCourses)}`)
+    }
+    if ((process.env.GSD_SMOKE_SHOTS ?? '').split(',').includes('/timetable')) {
+      // 顺手截一张录入弹窗：点第一个课程块
+      await sleep(900)
+      mkdirSync(outDir, { recursive: true })
+      writeFileSync(join(outDir, `smoke_${tag}_timetable.png`), (await win.webContents.capturePage()).toPNG())
+      await win.webContents.executeJavaScript(`document.querySelector('[data-smoke="course-block"]').click()`, true)
+      await sleep(700)
+      writeFileSync(join(outDir, `smoke_${tag}_timetable_editor.png`), (await win.webContents.capturePage()).toPNG())
+      await win.webContents.executeJavaScript(`document.querySelector('dialog[open]')?.close()`, true)
+    }
+    return { ...seeded, blocks: shown, todayCard }
+  })
+
   await check('event', async () => {
     await win.webContents.executeJavaScript(`location.hash = '#/settings/diag'`, true)
     await waitInPage(win, `!!document.querySelector('[data-smoke="last-event"]')`, 5_000)
@@ -161,7 +222,8 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
     const image = await win.webContents.capturePage()
     mkdirSync(outDir, { recursive: true })
     writeFileSync(join(outDir, `smoke_${tag}.png`), image.toPNG())
-    for (const route of (process.env.GSD_SMOKE_SHOTS ?? '').split(',').filter((r) => /^\/[a-z/-]*$/.test(r))) {
+    const shots = (process.env.GSD_SMOKE_SHOTS ?? '').split(',').filter((r) => /^\/[a-z/-]*$/.test(r) && r !== '/timetable')
+    for (const route of shots) {
       await win.webContents.executeJavaScript(`location.hash = '#${route}'`, true)
       // 等换页过渡和卡片进场的动画走完
       await sleep(1200)

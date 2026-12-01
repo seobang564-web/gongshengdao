@@ -1,0 +1,150 @@
+RUN  v5.1.2 <仓库>
+
+ ✓ tests/timetable-periods.test.ts > 三组作息 > 开题报告 3.5 示例
+ ✓ tests/timetable-periods.test.ts > 三组作息 > 用户学校（11 节）
+ ✓ tests/timetable-periods.test.ts > 三组作息 > 40 分钟一节（12 节）
+ ✓ tests/timetable-periods.test.ts > 三组作息 > 默认值就是开题 3.5 的例子
+ ✓ tests/timetable-periods.test.ts > 三组作息 > 「1-2节」取第 1 节开始、第 2 节结束：08:00–09:35
+ ✓ tests/timetable-periods.test.ts > 休息的规律 > 1→2、3→4… 短休，2→3、6→7 长休，5、9 单独填，10 以后都是短休
+ ✓ tests/timetable-periods.test.ts > 休息的规律 > 节数少于 9 时不用第 9 节的时间
+ ✓ tests/timetable-periods.test.ts > 设置有问题时报错 > 第 5 节早于第 4 节下课
+ ✓ tests/timetable-periods.test.ts > 设置有问题时报错 > 第 9 节早于第 8 节下课
+ ✓ tests/timetable-periods.test.ts > 设置有问题时报错 > 推到午夜以后
+ ✓ tests/timetable-periods.test.ts > 设置有问题时报错 > 节数太多
+ ✓ tests/timetable-periods.test.ts > 设置有问题时报错 > 节数太少
+ ✓ tests/timetable-periods.test.ts > 设置有问题时报错 > 课时为 0
+ ✓ tests/timetable-periods.test.ts > 设置有问题时报错 > 休息为负
+ ✓ tests/timetable-periods.test.ts > 设置有问题时报错 > 钟点写错
+ ✓ tests/timetable-periods.test.ts > 设置有问题时报错 > validateRule 把问题列出来
+ ✓ tests/timetable-periods.test.ts > 设置有问题时报错 > 手改的节次：重叠、倒着、不连续都查得出来
+ ✓ tests/timetable-periods.test.ts > 钟点工具 > 互相转换
+ ✓ tests/timetable-periods.test.ts > 钟点工具 > 节次写法
+ ✓ tests/timetable-term.test.ts > 倒推第 1 周周一 > 2026-10-22 是第 8 周 → 2026-08-31（开题报告 3.5 的例子：第 8 周周四）
+ ✓ tests/timetable-term.test.ts > 倒推第 1 周周一 > 2027-03-18 是第 3 周 → 2027-03-01（春季学期：第 3 周周四）
+ ✓ tests/timetable-term.test.ts > 倒推第 1 周周一 > 2028-03-01 是第 2 周 → 2028-02-21（闰年：第 2 周周三，往前跨过 2 月 29 日）
+ ✓ tests/timetable-term.test.ts > 倒推第 1 周周一 > 开题 3.5 的例子：2026-10-22 第 8 周周四 → 2026-08-31
+ ✓ tests/timetable-term.test.ts > 倒推第 1 周周一 > 不合法的输入报错
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 正好 20 个
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2026-09-15 → 第 3 周 odd
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2026-10-12 → 第 7 周 odd
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2026-09-17 → 第 3 周 odd
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2026-10-08 → 第 6 周 even
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2026-09-28 → 第 5 周 odd
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2026-09-21 → 第 4 周 even
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2026-08-27 → 第 0 周 even
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2026-08-31 → 第 1 周 odd
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2026-10-07 → 第 6 周 even
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2026-09-14 → 第 3 周 odd
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2026-10-31 → 第 9 周 odd
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2026-08-19 → 第 -1 周 odd
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2027-06-04 → 第 14 周 even
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2027-03-24 → 第 4 周 even
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2027-07-17 → 第 20 周 even
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2027-07-27 → 第 22 周 even
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2028-02-24 → 第 1 周 odd
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2028-04-17 → 第 9 周 odd
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2028-03-13 → 第 4 周 even
+ ✓ tests/timetable-term.test.ts > 随机 20 个日期（SPEC-TM-1） > 2028-06-16 → 第 17 周 odd
+ ✓ tests/timetable-term.test.ts > 边界日期 > 2026-08-30（开学前一天（星期日））→ 第 0 周
+ ✓ tests/timetable-term.test.ts > 边界日期 > 2026-09-06（第 1 周星期日）→ 第 1 周
+ ✓ tests/timetable-term.test.ts > 边界日期 > 2026-09-07（第 2 周星期一）→ 第 2 周
+ ✓ tests/timetable-term.test.ts > 边界日期 > 2026-10-22（开题例子：第 8 周周四（双周））→ 第 8 周
+ ✓ tests/timetable-term.test.ts > 边界日期 > 2027-01-03（跨年：2027 年第一个星期日）→ 第 18 周
+ ✓ tests/timetable-term.test.ts > 边界日期 > 2027-01-04（跨年后第一个星期一）→ 第 19 周
+ ✓ tests/timetable-term.test.ts > 边界日期 > 2027-01-17（第 20 周最后一天）→ 第 20 周
+ ✓ tests/timetable-term.test.ts > 边界日期 > 2027-01-18（学期结束后第一天）→ 第 21 周
+ ✓ tests/timetable-term.test.ts > 边界日期 > 2028-02-29（闰日）→ 第 2 周
+ ✓ tests/timetable-term.test.ts > 边界日期 > 2028-03-05（闰年 3 月的第 2 周星期日）→ 第 2 周
+ ✓ tests/timetable-term.test.ts > 边界日期 > 学期内外
+ ✓ tests/timetable-term.test.ts > 边界日期 > 第 1 周周一必须是星期一
+ ✓ tests/timetable-term.test.ts > 日期工具 > 星期几：1 = 星期一 … 7 = 星期日
+ ✓ tests/timetable-term.test.ts > 日期工具 > 真实存在的日期才算
+ ✓ tests/timetable-term.test.ts > 日期工具 > 加减天数跨月、跨年、跨闰日
+ ✓ tests/timetable-term.test.ts > 日期工具 > 第几周星期几 → 日期，与 teachingWeek 互逆
+ ✓ tests/timetable-term.test.ts > 日期工具 > 今天按本地时间取
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 用例够数：开题 3.3 的 6 种写法（第3周 / 3周 算两条）、至少 10 条边界写法
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-16周 → 连续区间
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-15周(单) → 区间内只取奇数周
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 2-16周(双) → 区间内只取偶数周
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-8,10-16周 → 逗号分隔多个区间，第9周不上
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 第3周 → 只上一周
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 3周 → 只上一周
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 单周 → 没有区间时默认整个学期
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > １－１６周 → 全角数字和连接号
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 >  1 - 16 周  → 夹着空格
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1~16周 → 波浪号
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1至16周 → 「至」
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1—16周 → 破折号
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 第1-16周 → 带「第」
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-16 → 不写「周」
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-15周（单） → 全角括号
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-15(单)周 → 单写在周前面
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-15单周 → 不带括号
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 单1-15周 → 单写在最前面
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > {第1-15周|单周} → 正方教务的写法
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-8周,10-16周 → 每段各自写周
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-8、10-16周 → 顿号分隔
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-8；10-16周 → 分号分隔
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-3,5,7-9周 → 区间和单周混写
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-8,5-12周 → 区间重叠，取并集
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 3-3周 → 起止相同
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 01-08周 → 前导零
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 双周 → 整个学期的偶数周
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 2-16周(单) → 偶数起点取奇数周：3,5,…,15
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-7,9-15周(单) → 前面各段没写周：单作用于整串
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-8周,10-16周(单) → 前面各段写了周：单只管最后一段
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-16周(单),2-16周(双) → 单双两段合起来就是每周
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 20周 → 最后一周
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-20周 → 整个学期
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 >  → 空串
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 >     → 只有空格
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 16-1周 → 区间倒着写
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 0-3周 → 第0周
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-21周 → 超出20周
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > abc → 不是周次
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1- → 区间没写完
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-16周(单双) → 又单又双
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 2-2周(单) → 算下来一周都没有
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-16周,, → 多了逗号
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 1-2节 → 是节次不是周次
+ ✓ tests/timetable-weeks.test.ts > 开题 3.3 的写法和边界写法 > 周 → 只有一个周字
+ ✓ tests/timetable-weeks.test.ts > 位图 > 第 n 周 ⇔ 第 n−1 位
+ ✓ tests/timetable-weeks.test.ts > 位图 > 合法位图是 1 … 2^20−1 的整数
+ ✓ tests/timetable-weeks.test.ts > 位图 > bitsOf 拒绝超出 1–20 的周次
+ ✓ tests/timetable-weeks.test.ts > 规范写法 > [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16] → 1-16周
+ ✓ tests/timetable-weeks.test.ts > 规范写法 > [1,3,5,7,9,11,13,15] → 1-15周(单)
+ ✓ tests/timetable-weeks.test.ts > 规范写法 > [2,4,6,8,10,12,14,16] → 2-16周(双)
+ ✓ tests/timetable-weeks.test.ts > 规范写法 > [1,2,3,4,5,6,7,8,10,11,12,13,14,15,16] → 1-8,10-16周
+ ✓ tests/timetable-weeks.test.ts > 规范写法 > [3] → 3周
+ ✓ tests/timetable-weeks.test.ts > 规范写法 > [1,3,5,7,9,11,13,15,17,19] → 单周
+ ✓ tests/timetable-weeks.test.ts > 规范写法 > [2,4,6,8,10,12,14,16,18,20] → 双周
+ ✓ tests/timetable-weeks.test.ts > 规范写法 > [1,3] → 1,3周
+ ✓ tests/timetable-weeks.test.ts > 规范写法 > [1,2,3,4,5,6,7,8,11,13,15] → 1-8周,11-15周(单)
+ ✓ tests/timetable-weeks.test.ts > 规范写法 > 不合法的位图写成空串
+ ✓ tests/timetable-weeks.test.ts > 规范写法 > 随机 1000 个位图：parseWeeks(formatWeeks(x)) 还原成 x
+ ✓ tests/timetable-weeks.test.ts > 确定性（SPEC-0-2） > 同一写法解析两次结果一样
+ ✓ tests/timetable-db.test.ts > 002 迁移 > 建了四张表，默认节次是开题 3.5 的 10 节
+ ✓ tests/timetable-db.test.ts > 002 迁移 > 约束挡住坏数据
+ ✓ tests/timetable-db.test.ts > 学期 > 「2026-10-22 是第 8 周」→ 第 1 周周一 2026-08-31；再设一次就覆盖
+ ✓ tests/timetable-db.test.ts > 学期 > 不合法的输入不写库
+ ✓ tests/timetable-db.test.ts > 节次 > 存 11 节，读回来一样，设置也记住了
+ ✓ tests/timetable-db.test.ts > 节次 > 手改过的行照样能存
+ ✓ tests/timetable-db.test.ts > 节次 > 行数和节数对不上、行有重叠：不让存，原来的不动
+ ✓ tests/timetable-db.test.ts > 节次 > 还有课排在第 11 节时，不能把节数减到 10
+ ✓ tests/timetable-db.test.ts > 课程读写 > 新建一门课，周次存成位图，原写法也留着
+ ✓ tests/timetable-db.test.ts > 课程读写 > 修改时带 id 的时段原地改（id 不变），没列出来的删掉，新的加上
+ ✓ tests/timetable-db.test.ts > 课程读写 > 录入有错：整门课都不存（事务）
+ ✓ tests/timetable-db.test.ts > 课程读写 > 各种不合法的录入都被拒，并指出是哪个格子
+ ✓ tests/timetable-db.test.ts > 课程读写 > 改别的课的时段、改不存在的课：拒绝
+ ✓ tests/timetable-db.test.ts > 课程读写 > 删课时它的时段一起删
+ ✓ tests/timetable-db.test.ts > 按天查课 > 开题 4.3：第 8 周周四（双周）= 高等数学 1-2 节、计算机网络 3-4 节、大学物理实验 5-6 节
+ ✓ tests/timetable-db.test.ts > 按天查课 > 第 9 周周四（单周）：物理实验停一周，网络不上，线性代数上
+ ✓ tests/timetable-db.test.ts > 按天查课 > 第 3 周周四：只上一周的形势与政策出现
+ ✓ tests/timetable-db.test.ts > 按天查课 > 换成用户学校的作息，钟点跟着变
+ ✓ tests/timetable-db.test.ts > 按天查课 > 没设学期、学期前、学期后
+ ✓ tests/timetable-db.test.ts > 按天查课 > 调课的口子：applyOverrides 拿到按课表算的课，返回值就是结果（再排一次序）
+ ✓ tests/timetable-db.test.ts > 按天查课 > 日期不对：报错
+ ✓ tests/timetable-db.test.ts > 按天查课 > 确定性：同样的库查两次结果一样（SPEC-0-2）
+
+ Test Files  4 passed (4)
+      Tests  145 passed (145)

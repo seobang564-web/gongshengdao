@@ -1,0 +1,78 @@
+{
+  "ok": true,
+  "timedOut": false,
+  "at": "2026-12-01T06:30:04.652Z",
+  "app": "0.1.0",
+  "electron": "45.5.0",
+  "chrome": "156.0.8078.109",
+  "node": "24.22.3",
+  "platform": "darwin arm64",
+  "checks": [
+    {
+      "name": "window",
+      "ok": true,
+      "ms": 156,
+      "detail": {
+        "title": "共生岛",
+        "url": "out/renderer/index.html#/"
+      }
+    },
+    {
+      "name": "db",
+      "ok": true,
+      "ms": 0,
+      "detail": {
+        "version": 2,
+        "migrations": [
+          "001_init",
+          "002_timetable"
+        ]
+      }
+    },
+    {
+      "name": "ocr_ping",
+      "ok": true,
+      "ms": 1,
+      "detail": {
+        "roundTripMs": 1,
+        "service": "0.1.0",
+        "python": "3.13.9",
+        "restarts": 0
+      }
+    },
+    {
+      "name": "timetable",
+      "ok": true,
+      "ms": 1895,
+      "detail": {
+        "today": "2026-12-01",
+        "week1Monday": "2026-10-12",
+        "courses": 6,
+        "todayCourses": [
+          "08:30-10:10 高等数学",
+          "10:30-12:10 计算机网络",
+          "14:00-15:40 大学物理实验"
+        ],
+        "blocks": 7,
+        "todayCard": 3
+      }
+    },
+    {
+      "name": "event",
+      "ok": true,
+      "ms": 310,
+      "detail": {
+        "sent": "schedule_state",
+        "pageShows": "schedule_state（15:30:00，共 1 条）"
+      }
+    },
+    {
+      "name": "log",
+      "ok": true,
+      "ms": 0,
+      "detail": {
+        "file": "<数据目录>/logs/main-2026-12-01.log"
+      }
+    }
+  ]
+}

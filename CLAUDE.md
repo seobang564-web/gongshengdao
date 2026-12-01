@@ -1,7 +1,7 @@
 # 共生岛 · 功能开发说明
 
 > 给做**功能开发**（课表、排程、聊天、桌面播放器）的对话看。美术（建模、动画、渲染）另有交接文档 `docs/04_Harness/交接文档_claude.md`，两边讲的不一样时，**功能开发以本文为准**。
-> 更新：2026-12-01（1 号分支 `feat/app-scaffold`，含主窗口界面）。
+> 更新：2026-12-01（2 号分支 `feat/timetable-core`：课表数据与时间换算）。
 
 ## 1. 先读什么
 | 要做的事 | 读 |
@@ -24,8 +24,10 @@
 npm run dev         # 开发：热更新
 npm test            # Vitest 全部测试
 npm run typecheck   # 主进程 + 渲染进程类型检查
-npm run smoke       # 构建后真的启动一遍，检查窗口 / 数据库 / Python 互通 / 事件 / 日志
+npm run smoke       # 构建后真的启动一遍，检查窗口 / 数据库 / Python 互通 / 课表 / 事件 / 日志
+npm run evidence:timetable   # 课表测试 + 逐条结果写进 evidence/timetable_core/
 ```
+- `npm run smoke` 默认把结果写进 `evidence/app_scaffold/`；设 `GSD_SMOKE_OUT=evidence/<目录>` 改地方，`GSD_SMOKE_SHOTS=/,/timetable,/settings/term` 另外截这些页。
 - Node 24；Python 3.9 以上（现在的识别服务只用标准库）。
 - 环境变量：`GSD_PYTHON` 指定 Python 解释器；`GSD_USER_DATA` 指定数据目录（数据库和日志），调试时用它避开正式数据。
 
@@ -38,7 +40,8 @@ app/renderer/    Vue 3 页面，一个主窗口：左边栏（我的岛屿 / 今
                  src/pages.ts 页面表；src/pages/ 大栏目的页；src/settings/ 设置里的分页；
                  src/components/ 标志、图标、小枝、草丛、聊天面板；src/sample.ts 示例数据（接上真数据后删掉）
                  public/local/ 只放本机的素材（头像），不进仓库
-app/shared/      主进程、页面、测试共用：events.ts 事件，ipc.ts 通道和类型
+app/shared/      主进程、页面、测试共用：events.ts 事件，ipc.ts 通道和类型；
+                 timetable/ 课表的纯逻辑（周次位图、教学周、节次、按天查课、录入检查）
 services/ocr/    Python 识别服务。rpc.py 通信层；main.py 登记方法
 tests/           Vitest；fixtures/ 放测试数据和假服务
 scripts/         开发辅助脚本
@@ -65,6 +68,14 @@ blender/         美术流水线（功能开发不动）
 ### IPC
 - 页面里没有 Node。要让页面调主进程：在 `app/shared/ipc.ts` 的 `IpcInvokeMap` 和 `IPC_CHANNELS` 各加一行，再到 `app/main/ipc.ts` 注册处理函数。
 
+### 课表（2 号分支定的）
+- 日期是当地日历上的 `'YYYY-MM-DD'`，钟点是 `'HH:MM'`，都不是时刻、不存毫秒时间戳；「今天」用 `todayOf(new Date())` 在调用方取。和事件里的毫秒时间戳是两回事。
+- 周次位图：第 n 周 ⇔ 第 n−1 位（第 1 周是最低位），共 20 位。解析、格式化、判断都用 `@shared/timetable` 的 `parseWeeks` / `formatWeeks` / `hasWeek`，别自己写；解析失败（`ok: false`）就是核对页要标黄的「周次解析失败」。
+- 一天几节不固定（4–14，默认 10，用户学校 11 节），节次表的行数就是节数；别写死 10。
+- 编辑课程时已有的上课时段保留原 id（调课记录指向 `course_slot.id`）。
+- 查某天的课只走 `getDay(db, 日期, applyOverrides?)` / `timetable:day`；3 号分支实现 `applyOverrides`（类型 `ApplyOverrides`，在 `app/shared/timetable/day.ts`），不用改按课表算的那部分。
+- 页面这头的课表状态在 `app/renderer/src/timetable.ts`：改了课、学期、节次以后调 `reloadTimetable()`，自己查某一天的组件看 `timetableVersion` 重查。
+
 ### 识别服务
 - 协议是标准输入输出上的 JSON Lines，见 `services/ocr/rpc.py` 开头。加方法：在 Python 里 `@method("名字")`，主进程用 `ocr.request('名字', 参数)`。
 - 标准输出只走协议，Python 里的 `print` 和第三方库的输出都会进日志，不会搞乱协议。
@@ -80,7 +91,8 @@ blender/         美术流水线（功能开发不动）
 - 颜色只用 `app/renderer/src/styles.css` 里的变量（`light-dark(浅, 深)`），组件里不直接写颜色值。
 - 现成的样式：`.page` / `.page-head` / `.page-title`（小枝 + 标题 + 副标题）、`.section-head`、`.card`、`.btn`（描边）和 `.btn.leaf`（草绿底）、`.rise`（进场上浮）。图标用 `<AppIcon name="…">`，加图标在 `components/AppIcon.vue` 的表里加一项。
 - 做到某一页时：大栏目（今日待办、课程表）在 `src/router.ts` 里把 `SectionPage` 换成自己的组件；设置里的分页改 `src/pages.ts` 里对应那一项的 `component`。
-- 首页的今日安排和聊天记录现在是 `src/sample.ts` 里的示例数据：5 号分支接今日安排，13 号分支接聊天（`components/ChatPanel.vue` 里的 `send()`）；岛屿画面现在是一张夜景静帧，20 号分支换成视频。
+- 首页今日安排里的课已经是真的（2 号分支，按课表算）；任务和聊天记录还是 `src/sample.ts` 里的示例数据：5 号分支接任务，13 号分支接聊天（`components/ChatPanel.vue` 里的 `send()`）；岛屿画面现在是一张夜景静帧，20 号分支换成视频。
+- 今日课程卡是 `components/TodayCourses.vue`（23 号分支的桌面卡片可以直接用）。
 - 头像图片放 `app/renderer/public/local/avatar.png`（不进仓库，人物形象有版权）；没有这个文件时显示魔女帽剪影。
 - 动画都要在系统开了「减弱动态效果」时停掉（`styles.css` 末尾统一处理了，新加的动画用 `animation` / `transition` 写就会被覆盖到）。
 
@@ -88,4 +100,5 @@ blender/         美术流水线（功能开发不动）
 | 分支 | 状态 |
 |---|---|
 | 1 `feat/app-scaffold` | Mac 上完成：65 个测试通过，`npm run smoke` 5 项全过（`evidence/app_scaffold/`）；主窗口界面按设计稿做好（今日安排、聊天是示例数据）。**Windows 上还没跑过** |
-| 2–26 | 未开始 |
+| 2 `feat/timetable-core` | Mac 上完成：迁移 002（term、period_config、course、course_slot）；周次 45/45、教学周 30/30、节次 3 组全对（`evidence/timetable_core/`）；课程表周视图、手动录入、今日课程卡、学期与节次设置页；210 个测试通过，`npm run smoke` 6 项全过。**Windows 上还没跑过** |
+| 3–26 | 未开始 |

@@ -24,3 +24,8 @@
 | classroom_anim/staff2_sheet.jpg | 教鞭朝向修复后的白模抽帧（走路斜向前下，不穿模） | SPEC-DS-7 |
 | app_scaffold/smoke_darwin.json、smoke_darwin.png | 应用骨架启动验证（`npm run smoke`，Mac）：窗口、数据库迁移、主进程与 Python 互通、事件到页面、日志 5 项全过；诊断页截图 | T-P1-00 |
 | app_scaffold/vitest_darwin.txt | 应用骨架的 Vitest 结果（Mac）：事件、数据库迁移、日志脱敏与滚动、识别服务的桥、外观设置，共 65 个测试通过 | T-P1-00、SPEC-0-1 |
+| timetable_core/weeks_cases.json、weeks_roundtrip.json | 周次写法 → 20 位位图：开题 3.3 的 7 条 + 38 条边界写法逐条的期望与实际（45/45）；1000 个随机位图的规范写法往返（0 失败） | SPEC-TT-3 |
+| timetable_core/teaching_weeks.json | 由「今天是第几周」推教学周：3 个学期锚点、20 个随机日期 + 10 个边界日期（跨年、闰日、学期首尾），对照人工推算并与逐天数周交叉核对，全部一致 | SPEC-TM-1 |
+| timetable_core/period_schedules.json | 节次换算：开题 3.5 示例、用户学校（11 节）、一组 12 节作息，逐行一致 | SPEC-TM-2 |
+| timetable_core/vitest_darwin.txt | 课表四组测试的输出（`npm run evidence:timetable`，145 个测试通过） | SPEC-TT-3、TM-1、TM-2、SPEC-0-2 |
+| timetable_core/smoke_darwin.json、smoke_darwin_*.png | 启动验证（Mac）6 项全过，其中 timetable 一项从页面经 IPC 设学期、存 11 节作息、录课，周视图画出课程块、今日课程卡列出今天的课；课程表页、录入弹窗、学期与节次页、首页截图 | T-P2-07、T-P2-10 |

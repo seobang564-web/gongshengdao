@@ -1,0 +1,456 @@
+{
+  "spec": "SPEC-TM-1",
+  "method": "20 个随机日期对照人工推算；同时与「从第 1 周周一逐天往后数」的另一种算法交叉核对",
+  "total": 33,
+  "passed": 33,
+  "anchors": [
+    {
+      "anchor": "2026-10-22",
+      "anchorWeek": 8,
+      "week1Monday": "2026-08-31",
+      "note": "开题报告 3.5 的例子：第 8 周周四",
+      "actual": "2026-08-31",
+      "pass": true
+    },
+    {
+      "anchor": "2027-03-18",
+      "anchorWeek": 3,
+      "week1Monday": "2027-03-01",
+      "note": "春季学期：第 3 周周四",
+      "actual": "2027-03-01",
+      "pass": true
+    },
+    {
+      "anchor": "2028-03-01",
+      "anchorWeek": 2,
+      "week1Monday": "2028-02-21",
+      "note": "闰年：第 2 周周三，往前跨过 2 月 29 日",
+      "actual": "2028-02-21",
+      "pass": true
+    }
+  ],
+  "random": [
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2026-09-15",
+      "weekday": 2,
+      "week": 3,
+      "parity": "odd",
+      "actual": {
+        "week": 3,
+        "parity": "odd",
+        "weekday": 2
+      },
+      "walked": 3,
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2026-10-12",
+      "weekday": 1,
+      "week": 7,
+      "parity": "odd",
+      "actual": {
+        "week": 7,
+        "parity": "odd",
+        "weekday": 1
+      },
+      "walked": 7,
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2026-09-17",
+      "weekday": 4,
+      "week": 3,
+      "parity": "odd",
+      "actual": {
+        "week": 3,
+        "parity": "odd",
+        "weekday": 4
+      },
+      "walked": 3,
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2026-10-08",
+      "weekday": 4,
+      "week": 6,
+      "parity": "even",
+      "actual": {
+        "week": 6,
+        "parity": "even",
+        "weekday": 4
+      },
+      "walked": 6,
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2026-09-28",
+      "weekday": 1,
+      "week": 5,
+      "parity": "odd",
+      "actual": {
+        "week": 5,
+        "parity": "odd",
+        "weekday": 1
+      },
+      "walked": 5,
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2026-09-21",
+      "weekday": 1,
+      "week": 4,
+      "parity": "even",
+      "actual": {
+        "week": 4,
+        "parity": "even",
+        "weekday": 1
+      },
+      "walked": 4,
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2026-08-27",
+      "weekday": 4,
+      "week": 0,
+      "parity": "even",
+      "actual": {
+        "week": 0,
+        "parity": "even",
+        "weekday": 4
+      },
+      "walked": 0,
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2026-08-31",
+      "weekday": 1,
+      "week": 1,
+      "parity": "odd",
+      "actual": {
+        "week": 1,
+        "parity": "odd",
+        "weekday": 1
+      },
+      "walked": 1,
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2026-10-07",
+      "weekday": 3,
+      "week": 6,
+      "parity": "even",
+      "actual": {
+        "week": 6,
+        "parity": "even",
+        "weekday": 3
+      },
+      "walked": 6,
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2026-09-14",
+      "weekday": 1,
+      "week": 3,
+      "parity": "odd",
+      "actual": {
+        "week": 3,
+        "parity": "odd",
+        "weekday": 1
+      },
+      "walked": 3,
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2026-10-31",
+      "weekday": 6,
+      "week": 9,
+      "parity": "odd",
+      "actual": {
+        "week": 9,
+        "parity": "odd",
+        "weekday": 6
+      },
+      "walked": 9,
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2026-08-19",
+      "weekday": 3,
+      "week": -1,
+      "parity": "odd",
+      "actual": {
+        "week": -1,
+        "parity": "odd",
+        "weekday": 3
+      },
+      "walked": -1,
+      "pass": true
+    },
+    {
+      "week1Monday": "2027-03-01",
+      "date": "2027-06-04",
+      "weekday": 5,
+      "week": 14,
+      "parity": "even",
+      "actual": {
+        "week": 14,
+        "parity": "even",
+        "weekday": 5
+      },
+      "walked": 14,
+      "pass": true
+    },
+    {
+      "week1Monday": "2027-03-01",
+      "date": "2027-03-24",
+      "weekday": 3,
+      "week": 4,
+      "parity": "even",
+      "actual": {
+        "week": 4,
+        "parity": "even",
+        "weekday": 3
+      },
+      "walked": 4,
+      "pass": true
+    },
+    {
+      "week1Monday": "2027-03-01",
+      "date": "2027-07-17",
+      "weekday": 6,
+      "week": 20,
+      "parity": "even",
+      "actual": {
+        "week": 20,
+        "parity": "even",
+        "weekday": 6
+      },
+      "walked": 20,
+      "pass": true
+    },
+    {
+      "week1Monday": "2027-03-01",
+      "date": "2027-07-27",
+      "weekday": 2,
+      "week": 22,
+      "parity": "even",
+      "actual": {
+        "week": 22,
+        "parity": "even",
+        "weekday": 2
+      },
+      "walked": 22,
+      "pass": true
+    },
+    {
+      "week1Monday": "2028-02-21",
+      "date": "2028-02-24",
+      "weekday": 4,
+      "week": 1,
+      "parity": "odd",
+      "actual": {
+        "week": 1,
+        "parity": "odd",
+        "weekday": 4
+      },
+      "walked": 1,
+      "pass": true
+    },
+    {
+      "week1Monday": "2028-02-21",
+      "date": "2028-04-17",
+      "weekday": 1,
+      "week": 9,
+      "parity": "odd",
+      "actual": {
+        "week": 9,
+        "parity": "odd",
+        "weekday": 1
+      },
+      "walked": 9,
+      "pass": true
+    },
+    {
+      "week1Monday": "2028-02-21",
+      "date": "2028-03-13",
+      "weekday": 1,
+      "week": 4,
+      "parity": "even",
+      "actual": {
+        "week": 4,
+        "parity": "even",
+        "weekday": 1
+      },
+      "walked": 4,
+      "pass": true
+    },
+    {
+      "week1Monday": "2028-02-21",
+      "date": "2028-06-16",
+      "weekday": 5,
+      "week": 17,
+      "parity": "odd",
+      "actual": {
+        "week": 17,
+        "parity": "odd",
+        "weekday": 5
+      },
+      "walked": 17,
+      "pass": true
+    }
+  ],
+  "boundary": [
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2026-08-30",
+      "weekday": 7,
+      "week": 0,
+      "parity": "even",
+      "note": "开学前一天（星期日）",
+      "actual": {
+        "week": 0,
+        "parity": "even",
+        "weekday": 7
+      },
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2026-09-06",
+      "weekday": 7,
+      "week": 1,
+      "parity": "odd",
+      "note": "第 1 周星期日",
+      "actual": {
+        "week": 1,
+        "parity": "odd",
+        "weekday": 7
+      },
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2026-09-07",
+      "weekday": 1,
+      "week": 2,
+      "parity": "even",
+      "note": "第 2 周星期一",
+      "actual": {
+        "week": 2,
+        "parity": "even",
+        "weekday": 1
+      },
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2026-10-22",
+      "weekday": 4,
+      "week": 8,
+      "parity": "even",
+      "note": "开题例子：第 8 周周四（双周）",
+      "actual": {
+        "week": 8,
+        "parity": "even",
+        "weekday": 4
+      },
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2027-01-03",
+      "weekday": 7,
+      "week": 18,
+      "parity": "even",
+      "note": "跨年：2027 年第一个星期日",
+      "actual": {
+        "week": 18,
+        "parity": "even",
+        "weekday": 7
+      },
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2027-01-04",
+      "weekday": 1,
+      "week": 19,
+      "parity": "odd",
+      "note": "跨年后第一个星期一",
+      "actual": {
+        "week": 19,
+        "parity": "odd",
+        "weekday": 1
+      },
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2027-01-17",
+      "weekday": 7,
+      "week": 20,
+      "parity": "even",
+      "note": "第 20 周最后一天",
+      "actual": {
+        "week": 20,
+        "parity": "even",
+        "weekday": 7
+      },
+      "pass": true
+    },
+    {
+      "week1Monday": "2026-08-31",
+      "date": "2027-01-18",
+      "weekday": 1,
+      "week": 21,
+      "parity": "odd",
+      "note": "学期结束后第一天",
+      "actual": {
+        "week": 21,
+        "parity": "odd",
+        "weekday": 1
+      },
+      "pass": true
+    },
+    {
+      "week1Monday": "2028-02-21",
+      "date": "2028-02-29",
+      "weekday": 2,
+      "week": 2,
+      "parity": "even",
+      "note": "闰日",
+      "actual": {
+        "week": 2,
+        "parity": "even",
+        "weekday": 2
+      },
+      "pass": true
+    },
+    {
+      "week1Monday": "2028-02-21",
+      "date": "2028-03-05",
+      "weekday": 7,
+      "week": 2,
+      "parity": "even",
+      "note": "闰年 3 月的第 2 周星期日",
+      "actual": {
+        "week": 2,
+        "parity": "even",
+        "weekday": 7
+      },
+      "pass": true
+    }
+  ]
+}

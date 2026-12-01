@@ -39,13 +39,6 @@ export const TODO_STUB: Stub = {
   todo: ['录入任务（三类、耗时、能不能分段）', '自动排程，录入或勾选后重排', '勾选完成、截止风险提示'],
 }
 
-export const TIMETABLE_STUB: Stub = {
-  title: '课程表',
-  summary: '一周的课。导入一张课表截图或照片，核对后就能用；也可以手动录入。',
-  branch: '2 号 feat/timetable-core（周视图、手动录入）、8–10 号（识别与核对）',
-  todo: ['课表周视图和手动录入', '导入课表图片 → 识别 → 核对页', '调课记录'],
-}
-
 export interface SettingsPage {
   /** /settings/ 后面的那一段，也是分页的顺序 */
   path: string
@@ -68,8 +61,7 @@ export const SETTINGS_PAGES: SettingsPage[] = [
     path: 'term',
     title: '学期与节次',
     summary: '今天是第几周、每节课几点上，课表靠它换算成具体时间。',
-    branch: '2 号 feat/timetable-core',
-    todo: ['学期起始周：填「今天是第几周星期几」', '10 节课的起止时间（第 5、9 节单独填）'],
+    component: () => import('./settings/TermPage.vue'),
   },
   {
     path: 'override',
