@@ -19,6 +19,7 @@ import { registerIpc } from './ipc'
 import { createLogger, type Logger } from './log/logger'
 import { OcrBridge } from './ocr-bridge'
 import { runSmoke } from './smoke'
+import { TodoService } from './todo'
 
 const SMOKE = process.env.GSD_SMOKE === '1'
 const DEV_URL = process.env.ELECTRON_RENDERER_URL
@@ -34,6 +35,7 @@ let log: Logger | undefined
 let db: Db | undefined
 let ocr: OcrBridge | undefined
 let mainWindow: BrowserWindow | null = null
+let dayTimer: NodeJS.Timeout | undefined
 
 /** 识别服务怎么拉起来：开发时用 Python 跑源码；打包后是安装目录里的可执行文件（25 号分支负责放进去） */
 function ocrCommand(): { command: string; args: string[]; cwd: string } {
@@ -117,10 +119,26 @@ function boot() {
   // 不等它：识别服务起不来，课表、待办照样能用（SPEC-0-4 的思路），原因会显示在诊断页
   ocr.start().catch((e: Error) => mainLog.error('ocr', '识别服务没有启动', { reason: e.message }))
 
-  registerIpc({ db, dbPath, logDir, log, ocr, devUrl: DEV_URL })
+  // 今日待办（5 号分支）：启动时重排一次（只动当前时刻之后）；之后每分钟看一眼，跨天再重排——
+  // 只有每日必做的时候排程只排到今天，不重排第二天就没有它的阶段。全在本机，不联网（SPEC-0-4）
+  const todo = new TodoService({ db, emit: (e) => bus.emit(e), log: mainLog })
+  try {
+    todo.replan('startup')
+  } catch (e) {
+    mainLog.error('todo', '启动时重排失败', { err: e instanceof Error ? e : new Error(String(e)) })
+  }
+  dayTimer = setInterval(() => {
+    try {
+      todo.tick()
+    } catch (e) {
+      mainLog.error('todo', '跨天重排失败', { err: e instanceof Error ? e : new Error(String(e)) })
+    }
+  }, 60_000)
+
+  registerIpc({ db, dbPath, logDir, log, ocr, todo, devUrl: DEV_URL })
   mainWindow = createMainWindow()
 
-  if (SMOKE) void runSmoke({ win: mainWindow, db, bus, ocr, log })
+  if (SMOKE) void runSmoke({ win: mainWindow, db, bus, ocr, log, todo })
 }
 
 // 同一时间只开一个实例：两个实例同时写一个数据库、各拉一个识别服务，都会出问题
@@ -157,6 +175,7 @@ if (!app.requestSingleInstanceLock()) {
     quitting = true
     event.preventDefault()
     log?.info('app', '退出')
+    clearInterval(dayTimer)
     // 先停识别服务再关数据库；停服务最多等 2 秒
     const stopped = ocr ? ocr.stop().catch(() => {}) : Promise.resolve()
     void stopped.then(() => {

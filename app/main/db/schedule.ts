@@ -296,21 +296,35 @@ export function buildPlanInput(db: Db, now: Now): PlanInput {
 }
 
 /**
- * 重排并写库：已勾选的、已经开始的块不动；其余还没开始的 planned 块删掉，换成这次排出来的。
+ * 重排并写库：已勾选的、已经开始的块不动；其余还没开始的 planned 块换成这次排出来的。
  * 只动当前时刻之后（开题 4.4）。返回排程结果，新块带上了库里的 id。
+ * 这次排出来和原来一模一样的块（同任务、同一天、同起止）保留原来的 id，只删真正挪走的、插真正新的——
+ * 勾掉一段以后后面没变的段 id 不变，页面上的行、7 号按块 id 记的提醒都还对得上（5 号分支）。
  */
 export function replan(db: Db, now: Now, ts = Date.now()): PlanResult {
   return db.transaction(() => {
     const input = buildPlanInput(db, now)
     const result = planSchedule(input)
-    db.run(
-      `DELETE FROM schedule_block WHERE status = 'planned' AND (date > ? OR (date = ? AND start_min >= ?))`,
+    const stale = db.all<BlockRow>(
+      `SELECT * FROM schedule_block WHERE status = 'planned' AND (date > ? OR (date = ? AND start_min >= ?)) ORDER BY id`,
       now.date,
       now.date,
       now.minute,
     )
-    for (const b of result.blocks) {
-      if (b.kept) continue
+    const key = (b: { taskId: number; date: string; startMin: number; endMin: number }) => `${b.taskId}|${b.date}|${b.startMin}|${b.endMin}`
+    const pool = new Map<string, number[]>()
+    for (const r of stale) {
+      const k = key(toBlock(r))
+      pool.set(k, [...(pool.get(k) ?? []), r.id])
+    }
+    const fresh = result.blocks.filter((b) => !b.kept)
+    for (const b of fresh) {
+      const same = pool.get(key(b))
+      if (same?.length) b.id = same.shift()!
+    }
+    for (const ids of pool.values()) for (const id of ids) db.run('DELETE FROM schedule_block WHERE id = ?', id)
+    for (const b of fresh) {
+      if (b.id !== null) continue
       b.id = db.run(
         'INSERT INTO schedule_block (task_id, date, start_min, end_min, status, created_at) VALUES (?, ?, ?, ?, ?, ?)',
         b.taskId,

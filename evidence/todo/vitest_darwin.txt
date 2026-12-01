@@ -1,0 +1,82 @@
+RUN  v5.1.2 <仓库>
+
+ ✓ tests/todo-state.test.ts > blockState：一段相对现在 > 15:59 → upcoming
+ ✓ tests/todo-state.test.ts > blockState：一段相对现在 > 16:09 → upcoming
+ ✓ tests/todo-state.test.ts > blockState：一段相对现在 > 16:10 → running
+ ✓ tests/todo-state.test.ts > blockState：一段相对现在 > 17:09 → running
+ ✓ tests/todo-state.test.ts > blockState：一段相对现在 > 17:10 → awaiting
+ ✓ tests/todo-state.test.ts > blockState：一段相对现在 > 23:59 → awaiting
+ ✓ tests/todo-state.test.ts > blockState：一段相对现在 > 昨天的没勾 → 等待反馈；明天的 → 未开始；勾了的不论时间都是已完成
+ ✓ tests/todo-state.test.ts > 截止标注 > 今天 / 明天 / 后天 / 一周内写星期 / 更远写日期
+ ✓ tests/todo-state.test.ts > 截止标注 > 「明天 18:00 截止」；过了写「已截止」
+ ✓ tests/todo-state.test.ts > 截止标注 > 分钟数
+ ✓ tests/todo-state.test.ts > buildTodayView > 今天的段按时间排，带第几段 / 共几段（作业含别的日子的，每日必做只数当天）；截止标注只列今天有段的作业
+ ✓ tests/todo-state.test.ts > buildTodayView > 放不下的只列今天的每日必做和可调整活动（作业看风险）；减量建议只列今天的；完成的任务不列
+ ✓ tests/todo-state.test.ts > buildTodayView > 剩余扣到 0 的作业、可调整活动等着回答「整个写完了吗」；每日必做不问
+ ✓ tests/todo-state.test.ts > summarizeTasks > 勾掉的、排在后面的、等待反馈的分开算；每日必做只算今天；带下一段和风险
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 断网可用 > 网络入口全部堵死时：看课表、录任务、看待办卡、勾选、写完了吗、改作息都正常
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/main/todo.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/main/db/db.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/main/db/index.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/main/db/migrate.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/main/db/overrides.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/main/db/schedule.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/main/db/settings.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/main/db/timetable.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/schedule/check.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/schedule/free.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/schedule/index.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/schedule/interval.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/schedule/plan.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/schedule/risk.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/schedule/types.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/schedule/validate.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/timetable/course.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/timetable/day.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/timetable/index.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/timetable/override.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/timetable/periods.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/timetable/term.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/timetable/weeks.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/todo/index.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/renderer/src/pages/TodoPage.vue
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/renderer/src/pages/TimetablePage.vue
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/renderer/src/todo.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/renderer/src/components/TodoCard.vue
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/renderer/src/components/TaskList.vue
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/renderer/src/components/TaskEditor.vue
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/renderer/src/components/FinishDialog.vue
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/renderer/src/components/TodayCourses.vue
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/renderer/src/settings/RoutinePage.vue
+ ✓ tests/todo-service.test.ts > 录入后自动重排（开题 4.5） > 实验报告排成 16:10–17:10、19:30–20:30 两段，卡片底部标「明天 18:00 截止」
+ ✓ tests/todo-service.test.ts > 录入后自动重排（开题 4.5） > 截止已经过了的作业不让录
+ ✓ tests/todo-service.test.ts > 录入后自动重排（开题 4.5） > 没填的取默认值：作业可分段、单段 30–60
+ ✓ tests/todo-service.test.ts > 勾选扣剩余耗时，发完成事件 > 勾第 1 段：剩余 120 → 60，发一条 task_done（source = card），不问写完了吗
+ ✓ tests/todo-service.test.ts > 勾选扣剩余耗时，发完成事件 > 同一段勾两次：不重复扣、不重复发事件
+ ✓ tests/todo-service.test.ts > 勾选扣剩余耗时，发完成事件 > 提前勾掉还没开始的段也算做完，扣时
+ ✓ tests/todo-service.test.ts > 勾选扣剩余耗时，发完成事件 > 每日必做勾掉不扣剩余、不问写完了吗，但照样发 task_done
+ ✓ tests/todo-service.test.ts > 最后一段：整个写完了吗（开题 4.7） > 剩余扣到 0 → askFinished；没回答之前任务停在「待确认」，卡片上能看到
+ ✓ tests/todo-service.test.ts > 最后一段：整个写完了吗（开题 4.7） > 写完了 → 任务完成，不再排，不重复发完成事件
+ ✓ tests/todo-service.test.ts > 最后一段：整个写完了吗（开题 4.7） > 还有剩余 40 分钟 → 回到排程队列，新排的段都在现在之后，之前勾掉的两段不动
+ ✓ tests/todo-service.test.ts > 最后一段：整个写完了吗（开题 4.7） > 还要多久不合法时不改
+ ✓ tests/todo-service.test.ts > 最后一段：整个写完了吗（开题 4.7） > 任务列表里提前「标记完成」：剩余没扣完也算完成一项，发一次 task_done，没勾的段删掉
+ ✓ tests/todo-service.test.ts > 等待反馈：不推断做完，也不顺延（开题 4.7） > 第 1 段过了 17:10 没勾 → 等待反馈；重排后它还在原地，剩余不扣，也不重复排
+ ✓ tests/todo-service.test.ts > 等待反馈：不推断做完，也不顺延（开题 4.7） > 点「没做」：这一段删掉，60 分钟回到排程队列
+ ✓ tests/todo-service.test.ts > 等待反馈：不推断做完，也不顺延（开题 4.7） > 等待反馈的段也能直接勾：扣时
+ ✓ tests/todo-service.test.ts > 撤销勾选 > 剩余加回来，任务回到进行中，不发事件
+ ✓ tests/todo-service.test.ts > 修改、删除只动当前时刻之后 > 已勾选和已经开始的段在录入、修改、删除别的任务后都不变
+ ✓ tests/todo-service.test.ts > 修改、删除只动当前时刻之后 > 改预计耗时后重排；删除任务后它的段都没了
+ ✓ tests/todo-service.test.ts > 修改、删除只动当前时刻之后 > 改了作息设置后重排：不再安排的时刻提前到 19:00，晚上那段排不进去，出现截止风险
+ ✓ tests/todo-service.test.ts > 修改、删除只动当前时刻之后 > 加一个作息固定项占掉 19:30–21:00 → 第 2 段挪到后面
+ ✓ tests/todo-service.test.ts > 放不下的和每日必做减量：同意才生效 > 作业占满了空闲，背单词放不下 → 卡片上有放不下和减量建议；同意后写 daily_reduction、建议消失
+ ✓ tests/todo-service.test.ts > 放不下的和每日必做减量：同意才生效 > 不能给昨天减量
+ ✓ tests/todo-service.test.ts > 跨天重排 > 只有每日必做时排程只到今天；拨到第二天 tick() 一次，第二天的背单词就排上了
+ ✓ tests/todo-service.test.ts > 跨天重排 > today() 自己也会发现跨天
+ ✓ tests/todo-service.test.ts > 操作不成立时报清楚 > 段已经不在了、任务已经完成
+ ✓ tests/todo-service.test.ts > 005 迁移：排程块的 id 只增不复用 > 重排删掉的块的 id 不会给新块：页面上旧的 id 只会「找不到」，不会勾到别的段
+ ✓ tests/todo-service.test.ts > 005 迁移：排程块的 id 只增不复用 > 勾掉一段后重排，后面时间没变的段保留原来的 id
+ ✓ tests/todo-service.test.ts > 005 迁移：排程块的 id 只增不复用 > 从 004 升到 005 时原来的块原样保留
+ ✓ tests/todo-service.test.ts > 开题 4.5 / 4.7 全流程（设了 GSD_EVIDENCE_DIR 时写 todo_flow.json） > 录入 → 两段 → 第 1 段等待反馈 → 勾上 → 第 2 段勾掉问写完了吗 → 还有剩余 30 分钟回队列 → 勾掉 → 写完了
+
+ Test Files  3 passed (3)
+      Tests  77 passed (77)

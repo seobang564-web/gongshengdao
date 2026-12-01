@@ -11,6 +11,7 @@ import { deleteCourse, getDay, getTimetable, saveCourse, setPeriods, setTerm } f
 import { addOverride, removeOverride } from './db/overrides'
 import type { Logger } from './log/logger'
 import type { OcrBridge } from './ocr-bridge'
+import type { TodoService } from './todo'
 
 export interface IpcContext {
   db: Db
@@ -18,6 +19,7 @@ export interface IpcContext {
   logDir: string
   log: Logger
   ocr: OcrBridge
+  todo: TodoService
   /** 开发时渲染进程的地址（electron-vite 的开发服务器）；打包后是 undefined */
   devUrl: string | undefined
 }
@@ -103,12 +105,14 @@ export function registerIpc(ctx: IpcContext): void {
       id: course.id,
       slots: course.slots.length,
     })
+    ctx.todo.replan('timetable')
     return course
   })
 
   handle('timetable:deleteCourse', (id) => {
     const removed = deleteCourse(ctx.db, id)
     ctx.log.info('timetable', removed ? '删了一门课' : '要删的课已经不在了', { id })
+    if (removed) ctx.todo.replan('timetable')
   })
 
   handle('timetable:day', (date) => getDay(ctx.db, date))
@@ -116,12 +120,14 @@ export function registerIpc(ctx: IpcContext): void {
   handle('term:set', (input) => {
     const monday = setTerm(ctx.db, input)
     ctx.log.info('timetable', '学期已设置', { week1Monday: monday })
+    ctx.todo.replan('term')
     return monday
   })
 
   handle('periods:set', (input) => {
     const rows = setPeriods(ctx.db, input)
     ctx.log.info('timetable', '节次已保存', { count: rows.length })
+    ctx.todo.replan('periods')
     return rows
   })
 
@@ -129,14 +135,32 @@ export function registerIpc(ctx: IpcContext): void {
   handle('override:add', (input) => {
     const { override, plan } = addOverride(ctx.db, input, { origin: 'manual' })
     ctx.log.info('override', '加了一条调课', { id: override.id, action: override.action, clashes: plan.clashes.length })
+    // 课变了，阶段可能落进上课时间：先直接重排；6 号分支再把调课引起的挪动改成「确认才生效」（开题 4.6）
+    ctx.todo.replan('override')
     return { override, clashes: plan.clashes }
   })
 
   handle('override:remove', (id) => {
     const removed = removeOverride(ctx.db, id)
     ctx.log.info('override', removed ? '撤销了一条调课' : '要撤销的调课已经不在了', { id })
+    if (removed) ctx.todo.replan('override')
     return removed
   })
+
+  // —— 今日待办与作息（5 号分支）。日志在 TodoService 里记，只有动作和 id ——
+  handle('todo:today', () => ctx.todo.today())
+  handle('todo:tasks', () => ctx.todo.tasks())
+  handle('todo:saveTask', (input) => ctx.todo.saveTask(input))
+  handle('todo:deleteTask', (id) => ctx.todo.deleteTask(id))
+  handle('todo:check', (id) => ctx.todo.check(id))
+  handle('todo:uncheck', (id) => ctx.todo.uncheck(id))
+  handle('todo:skip', (id) => ctx.todo.skip(id))
+  handle('todo:finish', (taskId, answer) => ctx.todo.finish(taskId, answer))
+  handle('todo:acceptReduction', (r) => ctx.todo.acceptReduction(r))
+  handle('schedule:get', () => ctx.todo.scheduleSettings())
+  handle('schedule:setConfig', (patch) => ctx.todo.setConfig(patch))
+  handle('schedule:saveRoutine', (input) => ctx.todo.saveRoutine(input))
+  handle('schedule:deleteRoutine', (id) => ctx.todo.deleteRoutine(id))
 }
 
 function checkKey(key: unknown): asserts key is string {

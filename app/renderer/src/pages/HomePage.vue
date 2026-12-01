@@ -2,16 +2,25 @@
 /**
  * 「我的岛屿」：今天的日期、岛屿画面、今日安排。
  *
- * 现在接上的：日期（跨天自动变）、岛屿画面全屏、两个按钮的跳转、今日安排里的课（课表，2 号分支）。
- * 还是示例的：今日安排里的任务（sample.ts）——排程是 4、5 号分支。
+ * 现在接上的：日期（跨天自动变）、岛屿画面全屏、两个按钮的跳转、今日安排里的课（课表，2 号分支）
+ * 和今天排好的任务阶段（排程，4、5 号分支；勾选在「今日待办」里）。
  * 岛屿画面现在是一张夜景静帧；20 号分支（播放器）做完后换成按时段播放的视频。
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import islandNight from '../assets/island_night.jpg'
 import AppIcon from '../components/AppIcon.vue'
 import LeafSprig from '../components/LeafSprig.vue'
-import { SAMPLE_AGENDA, type AgendaItem } from '../sample'
+import { minClock } from '@shared/schedule'
 import { timetableVersion, today as todayStr } from '../timetable'
+import { ensureTodo, reloadTodo, todayView } from '../todo'
+
+/** 今日安排里的一项。kind 决定圆点的颜色：课 / 普通任务 / 作业 */
+interface AgendaItem {
+  time: string
+  title: string
+  kind: 'class' | 'task' | 'homework'
+  done?: boolean
+}
 
 const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
 
@@ -27,7 +36,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => window.clearInterval(timer))
 
-// 今日安排：课是真的（按课表和周次算，见 timetable:day），任务还是示例
+// 今日安排：课按课表和周次算（timetable:day），任务是今天排好的阶段（todo:today）
 const classes = ref<AgendaItem[]>([])
 watch(
   [todayStr, timetableVersion],
@@ -41,7 +50,19 @@ watch(
   },
   { immediate: true },
 )
-const agenda = computed(() => [...classes.value, ...SAMPLE_AGENDA].sort((a, b) => a.time.localeCompare(b.time)))
+// 每次回到首页都重读一次（别的页、聊天可能改过任务）
+onMounted(() => void ensureTodo().then(reloadTodo))
+const tasks = computed<AgendaItem[]>(() =>
+  todayView.value?.date === todayStr.value
+    ? todayView.value.blocks.map((b) => ({
+        time: minClock(b.startMin),
+        title: b.title,
+        kind: b.kind === 'homework' ? 'homework' : 'task',
+        done: b.status === 'done',
+      }))
+    : [],
+)
+const agenda = computed(() => [...classes.value, ...tasks.value].sort((a, b) => a.time.localeCompare(b.time)))
 
 const scene = ref<HTMLElement | null>(null)
 const isFullscreen = ref(false)
@@ -85,14 +106,14 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
       <RouterLink class="btn leaf" to="/todo"><AppIcon name="plus" />添加任务</RouterLink>
     </div>
 
-    <!-- 课来自课表；任务是示例数据，见 sample.ts -->
-    <ol class="agenda card" title="课来自课表；任务是示例数据，排程功能做好以后显示真的安排">
-      <li v-for="(item, i) in agenda" :key="`${i}-${item.time}-${item.title}`" :class="item.kind">
+    <ol v-if="agenda.length" class="agenda card">
+      <li v-for="(item, i) in agenda" :key="`${i}-${item.time}-${item.title}`" :class="[item.kind, { done: item.done }]">
         <span class="dot" aria-hidden="true"></span>
         <time>{{ item.time }}</time>
         <span class="what">{{ item.title }}</span>
       </li>
     </ol>
+    <p v-else class="agenda card empty">今天没有课，也还没有排好的任务。</p>
   </section>
 </template>
 
@@ -221,5 +242,15 @@ time {
 .what {
   font-size: 24px;
   font-weight: 500;
+}
+.done time,
+.done .what {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.agenda.empty {
+  padding: 18px 20px;
+  color: var(--ink-2);
 }
 </style>

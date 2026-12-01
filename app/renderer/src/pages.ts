@@ -1,22 +1,11 @@
 /**
  * 窗口里有哪些页：左边栏的四个大栏目，和「设置」里面的各个分页。
  *
- * 还没做的页先显示空壳：标题 + 说明这一页由哪个分支来做（编号和名字见 docs/05_Global_Plan_Tasks/功能分支.md）。
+ * 设置里还没做的分页先显示空壳：标题 + 说明这一页由哪个分支来做（编号和名字见 docs/05_Global_Plan_Tasks/功能分支.md）。
  * 某个分支做到自己那一页时：写好组件，把这里对应一项的 component 换成它，删掉 branch / todo。
  */
 import type { Component } from 'vue'
 import type { IconName } from './components/AppIcon.vue'
-
-/** 空壳页的说明 */
-export interface Stub {
-  title: string
-  /** 一句话说明这一页管什么 */
-  summary: string
-  /** 由哪个分支实现 */
-  branch: string
-  /** 到时候这一页上会有什么 */
-  todo: string[]
-}
 
 export interface NavItem {
   path: string
@@ -31,13 +20,6 @@ export const MAIN_NAV: NavItem[] = [
   { path: '/timetable', title: '课程表', icon: 'timetable' },
   { path: '/settings', title: '设置', icon: 'settings' },
 ]
-
-export const TODO_STUB: Stub = {
-  title: '今日待办',
-  summary: '今天要做的事：作业、每日必做、可调整的活动，自动排进没课的时间里。',
-  branch: '4 号 feat/scheduler、5 号 feat/todo',
-  todo: ['录入任务（三类、耗时、能不能分段）', '自动排程，录入或勾选后重排', '勾选完成、截止风险提示'],
-}
 
 export interface SettingsPage {
   /** /settings/ 后面的那一段，也是分页的顺序 */
@@ -73,8 +55,7 @@ export const SETTINGS_PAGES: SettingsPage[] = [
     path: 'routine',
     title: '作息',
     summary: '起床、睡觉、吃饭的时间和缓冲，排程只往这些时间以外的空档里排。',
-    branch: '5 号 feat/todo',
-    todo: ['作息时间窗口', '课前课后缓冲', '提醒的最短间隔'],
+    component: () => import('./settings/RoutinePage.vue'),
   },
   {
     path: 'model',

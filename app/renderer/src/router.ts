@@ -1,9 +1,9 @@
 import { nextTick } from 'vue'
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
-import { DEFAULT_SETTINGS_PATH, SETTINGS_PAGES, TODO_STUB } from './pages'
+import { DEFAULT_SETTINGS_PATH, SETTINGS_PAGES } from './pages'
 import HomePage from './pages/HomePage.vue'
-import SectionPage from './pages/SectionPage.vue'
 import TimetablePage from './pages/TimetablePage.vue'
+import TodoPage from './pages/TodoPage.vue'
 import PlaceholderPage from './settings/PlaceholderPage.vue'
 
 const settingsChildren: RouteRecordRaw[] = SETTINGS_PAGES.map((page) => ({
@@ -17,7 +17,8 @@ export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     { path: '/', component: HomePage },
-    { path: '/todo', component: SectionPage, props: { stub: TODO_STUB } },
+    // 今日待办：/todo 是待办卡，/todo/tasks 是全部任务
+    { path: '/todo/:tab(tasks)?', component: TodoPage },
     { path: '/timetable', component: TimetablePage },
     {
       path: '/settings',

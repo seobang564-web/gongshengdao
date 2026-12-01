@@ -1,0 +1,92 @@
+{
+  "what": "开题 4.5 / 4.7 的待办全流程：第 8 周周四（开题 4.3 的课表与默认作息），在主进程逻辑（TodoService + 内存库）里逐步操作",
+  "passed": true,
+  "steps": [
+    {
+      "at": "2026-10-22 15:58",
+      "action": "录入「实验报告，明天 18:00 前交，120 分钟，可分段」",
+      "today": [
+        "16:10–17:10 实验报告 1/2 planned upcoming",
+        "19:30–20:30 实验报告 2/2 planned upcoming"
+      ],
+      "remainingMin": 120,
+      "status": "active",
+      "events": []
+    },
+    {
+      "at": "2026-10-22 17:15",
+      "action": "第 1 段 16:10–17:10 过了时间没勾（只看，不操作）",
+      "today": [
+        "16:10–17:10 实验报告 1/2 planned awaiting",
+        "19:30–20:30 实验报告 2/2 planned upcoming"
+      ],
+      "remainingMin": 120,
+      "status": "active",
+      "events": []
+    },
+    {
+      "at": "2026-10-22 17:16",
+      "action": "勾上第 1 段",
+      "today": [
+        "16:10–17:10 实验报告 1/2 done done",
+        "19:30–20:30 实验报告 2/2 planned upcoming"
+      ],
+      "remainingMin": 60,
+      "status": "active",
+      "events": [
+        "task_done #1 实验报告 card"
+      ]
+    },
+    {
+      "at": "2026-10-22 20:31",
+      "action": "勾上第 2 段",
+      "today": [
+        "16:10–17:10 实验报告 1/2 done done",
+        "19:30–20:30 实验报告 2/2 done done"
+      ],
+      "remainingMin": 0,
+      "status": "active",
+      "events": [
+        "task_done #1 实验报告 card"
+      ]
+    },
+    {
+      "at": "2026-10-22 20:32",
+      "action": "回答「还有剩余，还要 30 分钟」",
+      "today": [
+        "16:10–17:10 实验报告 1/3 done done",
+        "19:30–20:30 实验报告 2/3 done done",
+        "20:50–21:20 实验报告 3/3 planned upcoming"
+      ],
+      "remainingMin": 30,
+      "status": "active",
+      "events": []
+    },
+    {
+      "at": "2026-10-22 21:40",
+      "action": "勾上新排的第 3 段",
+      "today": [
+        "16:10–17:10 实验报告 1/3 done done",
+        "19:30–20:30 实验报告 2/3 done done",
+        "20:50–21:20 实验报告 3/3 done done"
+      ],
+      "remainingMin": 0,
+      "status": "active",
+      "events": [
+        "task_done #1 实验报告 card"
+      ]
+    },
+    {
+      "at": "2026-10-22 21:41",
+      "action": "回答「写完了」",
+      "today": [
+        "16:10–17:10 实验报告 1/3 done done",
+        "19:30–20:30 实验报告 2/3 done done",
+        "20:50–21:20 实验报告 3/3 done done"
+      ],
+      "remainingMin": 0,
+      "status": "done",
+      "events": []
+    }
+  ]
+}
