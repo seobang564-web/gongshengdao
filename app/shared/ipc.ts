@@ -5,7 +5,19 @@
  */
 import type { Appearance } from './appearance'
 import type { AppEvent } from './events'
-import type { Course, CourseInput, DateStr, DayInfo, PeriodTime, PeriodsInput, TermInput, TimetableData } from './timetable'
+import type {
+  Clash,
+  Course,
+  CourseInput,
+  CourseOverride,
+  DateStr,
+  DayInfo,
+  OverrideInput,
+  PeriodTime,
+  PeriodsInput,
+  TermInput,
+  TimetableData,
+} from './timetable'
 
 /** 主进程把事件广播给所有窗口用的通道 */
 export const EVENT_CHANNEL = 'gsd:event'
@@ -66,6 +78,10 @@ export interface IpcInvokeMap {
   'term:set': { args: [input: TermInput]; result: DateStr }
   /** 存节次；返回存好的各节起止 */
   'periods:set': { args: [input: PeriodsInput]; result: PeriodTime[] }
+  /** 加一条调课（3 号分支）；检查不过会抛错。返回存好的记录和撞课警告（不拦） */
+  'override:add': { args: [input: OverrideInput]; result: { override: CourseOverride; clashes: Clash[] } }
+  /** 撤销一条调课；返回被删的那条，已经不在了是 null */
+  'override:remove': { args: [id: number]; result: CourseOverride | null }
 }
 
 export type IpcChannel = keyof IpcInvokeMap
@@ -81,6 +97,8 @@ export const IPC_CHANNELS = [
   'timetable:day',
   'term:set',
   'periods:set',
+  'override:add',
+  'override:remove',
 ] as const satisfies readonly IpcChannel[]
 
 /** preload 暴露给页面的接口（window.gsd） */

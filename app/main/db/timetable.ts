@@ -14,11 +14,12 @@ import {
   validatePeriods,
   validateRule,
   week1MondayFrom,
-  type ApplyOverrides,
   type Course,
+  type CourseOverride,
   type CourseInput,
   type DateStr,
   type DayInfo,
+  type OverrideOrigin,
   type PeriodRule,
   type PeriodTime,
   type PeriodsInput,
@@ -94,6 +95,15 @@ export function setPeriods(db: Db, input: PeriodsInput): PeriodTime[] {
   )
   if (used) {
     throw new TimetableInputError(`「${used.name}」排在第 ${used.n} 节，节数不能少于 ${used.n}；先改那门课再减节数`)
+  }
+  const usedByOverride = db.get<{ n: number; name: string; date: string }>(
+    `SELECT o.new_end AS n, c.name, o.date FROM course_override o JOIN course c ON c.id = o.course_id
+     WHERE o.new_end > ? ORDER BY o.new_end DESC LIMIT 1`,
+    rows.length,
+  )
+  if (usedByOverride) {
+    const { n, name, date } = usedByOverride
+    throw new TimetableInputError(`${date} 有一条「${name}」的调课用到第 ${n} 节，节数不能少于 ${n}；先在「调课」里撤销它再减节数`)
   }
 
   db.transaction(() => {
@@ -219,6 +229,50 @@ export function deleteCourse(db: Db, id: number): boolean {
   return db.run('DELETE FROM course WHERE id = ?', id).changes > 0
 }
 
+// —— 调课记录（只读；增删在 overrides.ts） ——
+
+interface OverrideRow {
+  id: number
+  action: CourseOverride['action']
+  date: string
+  slot_id: number | null
+  course_id: number
+  new_date: string | null
+  new_start: number | null
+  new_end: number | null
+  new_room: string | null
+  note: string
+  origin: OverrideOrigin
+  created_at: number
+}
+
+function toOverride(r: OverrideRow): CourseOverride {
+  return {
+    id: r.id,
+    action: r.action,
+    date: r.date,
+    slotId: r.slot_id,
+    courseId: r.course_id,
+    newDate: r.new_date,
+    newStart: r.new_start,
+    newEnd: r.new_end,
+    newRoom: r.new_room,
+    note: r.note,
+    origin: r.origin,
+    createdAt: r.created_at,
+  }
+}
+
+/** 全部调课记录，按 id 排（也就是叠加的顺序） */
+export function getOverrides(db: Db): CourseOverride[] {
+  return db.all<OverrideRow>('SELECT * FROM course_override ORDER BY id').map(toOverride)
+}
+
+export function getOverride(db: Db, id: number): CourseOverride | undefined {
+  const r = db.get<OverrideRow>('SELECT * FROM course_override WHERE id = ?', id)
+  return r && toOverride(r)
+}
+
 // —— 汇总 ——
 
 export function getTimetable(db: Db): TimetableData {
@@ -227,15 +281,20 @@ export function getTimetable(db: Db): TimetableData {
     periods: getPeriods(db),
     rule: getPeriodRule(db),
     courses: listCourses(db),
+    overrides: getOverrides(db),
   }
 }
 
-/** 某一天的课。applyOverrides 是调课的口子（3 号分支） */
-export function getDay(db: Db, date: DateStr, applyOverrides?: ApplyOverrides): DayInfo {
+/**
+ * 某一天的课：按课表算，再叠加调课记录。
+ * withOverrides: false 只看原课表（14 号找「明天的高数」是哪节、6 号对比调课前后用）。
+ */
+export function getDay(db: Db, date: DateStr, opts: { withOverrides?: boolean } = {}): DayInfo {
   if (!isDateStr(date)) throw new TimetableInputError('日期不对')
-  return coursesOnDate(
-    date,
-    { week1Monday: getWeek1Monday(db), courses: listCourses(db), periods: getPeriods(db) },
-    applyOverrides,
-  )
+  return coursesOnDate(date, {
+    week1Monday: getWeek1Monday(db),
+    courses: listCourses(db),
+    periods: getPeriods(db),
+    overrides: opts.withOverrides === false ? [] : getOverrides(db),
+  })
 }

@@ -3,7 +3,7 @@
  * 数据在主进程（数据库），这里只缓存一份；改了课、改了学期 / 节次以后调 reloadTimetable()，大家一起更新。
  */
 import { computed, ref } from 'vue'
-import { teachingWeek, todayOf, type DateStr, type TimetableData } from '@shared/timetable'
+import { teachingWeek, todayOf, type DateStr, type TimetableData, type TimetableSource } from '@shared/timetable'
 
 export const timetable = ref<TimetableData | null>(null)
 export const timetableError = ref<string | null>(null)
@@ -11,6 +11,12 @@ export const timetableError = ref<string | null>(null)
 export const timetableVersion = ref(0)
 
 let loading: Promise<void> | null = null
+
+/** 叠加调课要的输入（课表 + 全部调课记录）：周视图、调课页用它在页面里直接算，和主进程同一套 coursesOnDate */
+export const timetableSource = computed<TimetableSource | null>(() => {
+  const t = timetable.value
+  return t ? { week1Monday: t.week1Monday, courses: t.courses, periods: t.periods, overrides: t.overrides } : null
+})
 
 export function reloadTimetable(): Promise<void> {
   loading = (async () => {

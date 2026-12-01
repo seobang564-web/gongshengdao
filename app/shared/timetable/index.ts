@@ -1,11 +1,13 @@
-/** 课表的纯逻辑：周次、教学周、节次、按天查课。页面和主进程共用，详细说明在各个文件开头。 */
+/** 课表的纯逻辑：周次、教学周、节次、按天查课、调课。页面和主进程共用，详细说明在各个文件开头。 */
 export * from './weeks'
 export * from './term'
 export * from './periods'
 export * from './course'
 export * from './day'
+export * from './override'
 
 import type { Course } from './course'
+import type { CourseOverride } from './override'
 import type { PeriodRule, PeriodTime } from './periods'
 import type { DateStr } from './term'
 
@@ -18,6 +20,8 @@ export interface TimetableData {
   /** 上次保存节次时用的设置；没保存过是默认值 */
   rule: PeriodRule
   courses: Course[]
+  /** 全部调课记录（按 id 排），周视图和调课页自己叠加 / 列表 */
+  overrides: CourseOverride[]
 }
 
 /** 设学期：「date 那天是第 week 周」，星期几按 date 自己算 */

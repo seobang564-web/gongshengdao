@@ -7,6 +7,8 @@
  *   db            数据库迁移到了最新版，设置能写进去再读出来
  *   ocr_ping      主进程 → Python → 主进程 走通一个来回，中文没乱码
  *   timetable     从页面经 IPC 设学期、存节次（用户学校的 11 节）、录几门课，课程表页画出课程块，今日课程卡列出今天的课
+ *   override      今天停课、改时间、改教室、补课各一条（经 IPC），今天的课对；调课页列出 4 条，周视图和今日课程卡标出来；
+ *                 再逐条撤销，今天的课恢复原样（3 号分支，SPEC-TM-3 在真实应用里走一遍）
  *   event         主进程发的事件，页面收到了（走 preload 的 onEvent）
  *   log           日志文件写出来了
  *
@@ -195,6 +197,105 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
     return { ...seeded, blocks: shown, todayCard }
   })
 
+  await check('override', async () => {
+    const shoot = (process.env.GSD_SMOKE_SHOTS ?? '').split(',').includes('/settings/override')
+    const added = await win.webContents.executeJavaScript(
+      `(async () => {
+        const p = (n) => String(n).padStart(2, '0')
+        const d = new Date()
+        const today = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())
+        const t = await window.gsd.invoke('timetable:get')
+        const wd = d.getDay() || 7
+        const slotOf = (name) => t.courses.find((c) => c.name === name).slots.find((s) => s.weekday === wd).id
+        const courseOf = (name) => t.courses.find((c) => c.name === name).id
+        const line = (c) => c.start + '-' + c.end + ' ' + c.name + ' ' + c.room
+        const before = await window.gsd.invoke('timetable:day', today)
+        const inputs = [
+          { action: 'cancel', date: today, slotId: slotOf('大学物理实验'), note: '老师出差' },
+          { action: 'move', date: today, slotId: slotOf('高等数学'), newDate: today, newStart: 7, newEnd: 8, newRoom: 'B201' },
+          { action: 'room', date: today, slotId: slotOf('计算机网络'), newRoom: 'C305' },
+          { action: 'makeup', date: today, courseId: courseOf('线性代数'), newStart: 9, newEnd: 10, newRoom: 'C101' },
+        ]
+        const ids = []
+        for (const input of inputs) ids.push((await window.gsd.invoke('override:add', input)).override.id)
+        const after = await window.gsd.invoke('timetable:day', today)
+        return {
+          today,
+          ids,
+          before: before.courses.map(line),
+          after: after.courses.map(line),
+          removed: after.removed.map(line),
+        }
+      })()`,
+      true,
+    )
+    const expectAfter = ['10:30-12:10 计算机网络 C305', '16:00-17:40 高等数学 B201', '19:00-20:40 线性代数 C101']
+    const expectRemoved = ['08:30-10:10 高等数学 A203', '14:00-15:40 大学物理实验 实验楼402']
+    if (JSON.stringify(added.after) !== JSON.stringify(expectAfter)) throw new Error(`调课以后今天的课不对：${JSON.stringify(added.after)}`)
+    if (JSON.stringify(added.removed) !== JSON.stringify(expectRemoved)) throw new Error(`划掉的课不对：${JSON.stringify(added.removed)}`)
+
+    // 调课页：列出 4 条
+    await win.webContents.executeJavaScript(`location.hash = '#/settings/override'`, true)
+    const listed = await waitInPage(
+      win,
+      `(() => { const n = document.querySelectorAll('[data-smoke="override-item"]').length; return n === 4 ? n : 0 })()`,
+      5_000,
+    )
+    if (shoot) {
+      await sleep(1200)
+      mkdirSync(outDir, { recursive: true })
+      writeFileSync(join(outDir, `smoke_${tag}_settings_override.png`), (await win.webContents.capturePage()).toPNG())
+      await win.webContents.executeJavaScript(`document.querySelector('[data-smoke="override-add"]').click()`, true)
+      await sleep(700)
+      writeFileSync(join(outDir, `smoke_${tag}_override_editor.png`), (await win.webContents.capturePage()).toPNG())
+      await win.webContents.executeJavaScript(`document.querySelector('dialog[open]')?.close()`, true)
+    }
+    // 周视图：停课、调走、改教室、调来、补课各一块；今日课程卡划掉两节
+    await win.webContents.executeJavaScript(`location.hash = '#/timetable'`, true)
+    const marked = await waitInPage(
+      win,
+      `(() => {
+        const blocks = document.querySelectorAll('[data-smoke="override-block"]').length
+        const gone = document.querySelectorAll('[data-smoke="today-gone"]').length
+        return blocks >= 5 && gone === 2 ? { blocks, gone } : null
+      })()`,
+      5_000,
+    )
+    if (shoot) {
+      await sleep(1000)
+      writeFileSync(join(outDir, `smoke_${tag}_timetable_override.png`), (await win.webContents.capturePage()).toPNG())
+      // 往下滚，拍到调来的课和补课（第 7–10 节）
+      await win.webContents.executeJavaScript(
+        `[...document.querySelectorAll('[data-smoke="override-block"]')].at(-1)?.scrollIntoView({ block: 'center' })`,
+        true,
+      )
+      await sleep(500)
+      writeFileSync(join(outDir, `smoke_${tag}_timetable_override_lower.png`), (await win.webContents.capturePage()).toPNG())
+    }
+
+    // 逐条撤销（不按添加的倒序），每撤一条都回来看今天的课；最后和原来一样
+    const undone = await win.webContents.executeJavaScript(
+      `(async () => {
+        const ids = ${JSON.stringify(added.ids)}
+        const line = (c) => c.start + '-' + c.end + ' ' + c.name + ' ' + c.room
+        const steps = []
+        for (const id of [ids[2], ids[0], ids[3], ids[1]]) {
+          const r = await window.gsd.invoke('override:remove', id)
+          const day = await window.gsd.invoke('timetable:day', '${added.today}')
+          steps.push({ undo: r && r.action, courses: day.courses.length, removed: day.removed.length })
+        }
+        const day = await window.gsd.invoke('timetable:day', '${added.today}')
+        const left = (await window.gsd.invoke('timetable:get')).overrides.length
+        return { steps, final: day.courses.map(line), left }
+      })()`,
+      true,
+    )
+    if (JSON.stringify(undone.final) !== JSON.stringify(added.before) || undone.left !== 0) {
+      throw new Error(`撤销以后没有恢复原样：${JSON.stringify(undone)}`)
+    }
+    return { after: added.after, removed: added.removed, listed, marked, undo: undone.steps, restored: true }
+  })
+
   await check('event', async () => {
     await win.webContents.executeJavaScript(`location.hash = '#/settings/diag'`, true)
     await waitInPage(win, `!!document.querySelector('[data-smoke="last-event"]')`, 5_000)
@@ -222,7 +323,7 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
     const image = await win.webContents.capturePage()
     mkdirSync(outDir, { recursive: true })
     writeFileSync(join(outDir, `smoke_${tag}.png`), image.toPNG())
-    const shots = (process.env.GSD_SMOKE_SHOTS ?? '').split(',').filter((r) => /^\/[a-z/-]*$/.test(r) && r !== '/timetable')
+    const shots = (process.env.GSD_SMOKE_SHOTS ?? '').split(',').filter((r) => /^\/[a-z/-]*$/.test(r) && r !== '/timetable' && r !== '/settings/override')
     for (const route of shots) {
       await win.webContents.executeJavaScript(`location.hash = '#${route}'`, true)
       // 等换页过渡和卡片进场的动画走完
