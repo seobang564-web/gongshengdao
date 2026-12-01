@@ -1,0 +1,45 @@
+import { nextTick } from 'vue'
+import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
+import { DEFAULT_SETTINGS_PATH, SETTINGS_PAGES, TIMETABLE_STUB, TODO_STUB } from './pages'
+import HomePage from './pages/HomePage.vue'
+import SectionPage from './pages/SectionPage.vue'
+import PlaceholderPage from './settings/PlaceholderPage.vue'
+
+const settingsChildren: RouteRecordRaw[] = SETTINGS_PAGES.map((page) => ({
+  path: page.path,
+  component: page.component ?? PlaceholderPage,
+  props: page.component ? false : { page },
+}))
+
+export const router = createRouter({
+  // 页面是从本地文件加载的（file://），只能用 hash 路由
+  history: createWebHashHistory(),
+  routes: [
+    { path: '/', component: HomePage },
+    { path: '/todo', component: SectionPage, props: { stub: TODO_STUB } },
+    { path: '/timetable', component: SectionPage, props: { stub: TIMETABLE_STUB } },
+    {
+      path: '/settings',
+      component: () => import('./settings/SettingsLayout.vue'),
+      redirect: DEFAULT_SETTINGS_PATH,
+      children: settingsChildren,
+    },
+    { path: '/:rest(.*)*', redirect: '/' },
+  ],
+})
+
+/** 和 styles.css 里 .page-leave-active 的时长对应：等旧页面淡出、新页面挂上以后再挪焦点 */
+const FOCUS_DELAY_MS = 160
+const sectionOf = (path: string) => path.split('/')[1] ?? ''
+
+// 换栏目以后把焦点放到新页面的标题上：不然焦点还留在左边栏的链接上，
+// 用键盘和读屏软件的人不知道内容已经换了，要一路 Tab 过去才到新内容。
+// 设置里换分页不挪：标签就挨着内容。
+router.afterEach((to, from) => {
+  if (from.matched.length === 0 || sectionOf(to.path) === sectionOf(from.path)) return
+  window.setTimeout(() => {
+    void nextTick(() => {
+      document.querySelector<HTMLElement>('main h1[tabindex="-1"]')?.focus({ preventScroll: true })
+    })
+  }, FOCUS_DELAY_MS)
+})

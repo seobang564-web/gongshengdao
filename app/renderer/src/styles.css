@@ -1,0 +1,338 @@
+/*
+ * 全局样式：颜色变量、通用的卡片 / 按钮 / 页面骨架、动画。
+ *
+ * 颜色是设计稿定死的两套：浅色（米白纸 + 草绿）和深色（墨绿），不提供换色。
+ * 两套写在同一个变量里（light-dark(浅, 深)），跟着 color-scheme 走；组件里只用变量，不直接写颜色值。
+ * color-scheme 由 <meta name="color-scheme"> 决定：light dark = 跟随系统，light / dark = 用户选的。
+ *
+ * 尺寸按设计稿 1586×992 缩到默认窗口 1280×800（约 0.8 倍）取的。
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* 用户在外观页选了浅色 / 深色：meta 的 content 变了，这里把它映射回来 */
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+  }
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+  }
+
+  /* —— 底色与卡片 —— */
+  --bg: light-dark(#faf6f1, #141b18);
+  --bg-side: light-dark(#f9f5f0, #19231f);
+  --bg-chat: light-dark(#fbf7f3, #111816);
+  --card: light-dark(#fbf8f4, #1c2822);
+  --line: light-dark(#e9e4da, #2a3630);
+  --line-strong: light-dark(#d9d4c5, #3b4a41);
+
+  /* —— 文字 —— */
+  --ink: light-dark(#222b16, #f1eee1);
+  --ink-2: light-dark(#6f6c5f, #b7bdae);
+  --ink-3: light-dark(#a39c90, #7c877a);
+
+  /* —— 草绿：选中的导航、我的气泡、主要按钮 —— */
+  --leaf: light-dark(#d3dbb0, #3d5534);
+  --leaf-hi: light-dark(#e0e6c2, #4a6540);
+  --leaf-ink: light-dark(#1e2a0e, #dde8b9);
+  --leaf-line: light-dark(#b9c597, #55703f);
+  /* 深一号的苔绿：发送按钮、标志 */
+  --moss: light-dark(#7f8b3e, #869246);
+  --logo: light-dark(#5f7d2b, #9db45c);
+  --sprig: light-dark(#a7ab5c, #b3ba62);
+  --plant: light-dark(#9aa56a, #7c8c55);
+  --gold: light-dark(#dba545, #e8b34d);
+  --avatar-ring: light-dark(#e3c598, #b29e82);
+
+  /* —— 聊天气泡 —— */
+  --bubble: light-dark(#f8f3ea, #2a332c);
+
+  /* —— 今日安排里三类事情的圆点：课 / 普通任务 / 作业 —— */
+  --dot-class: light-dark(#dd9640, #f0a92b);
+  --dot-task: light-dark(#7b8a3a, #8ca240);
+  --dot-homework: light-dark(#947c9b, #b6a0c5);
+  --timeline: light-dark(#d8d1c3, #4a564b);
+
+  /* —— 状态 —— */
+  --ok: light-dark(#5d7a2a, #a4c456);
+  --warn: light-dark(#a86f22, #e8b34d);
+  --bad: light-dark(#b0493c, #e58a7b);
+
+  /* —— 动画的节奏 —— */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* 到位以后稍微过一点再回来，像有弹性 */
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.5, 1);
+
+  --font: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
+
+  accent-color: var(--moss);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  overflow: hidden;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul,
+ol,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--moss);
+  outline-offset: 2px;
+}
+
+/* 只给读屏软件看的内容（比如单选的 input 本体） */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* —— 按钮：描边的（导入课表）和草绿底的（添加任务） —— */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 39px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1.5px solid light-dark(#7c7f6b, #56635a);
+  border-radius: 11px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    transform 0.25s var(--ease-spring),
+    box-shadow 0.25s ease,
+    background-color 0.2s ease;
+}
+.btn .icon {
+  width: 20px;
+  height: 20px;
+}
+.btn.leaf {
+  color: var(--leaf-ink);
+  background: linear-gradient(var(--leaf-hi), var(--leaf));
+  border-color: var(--leaf-line);
+}
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -8px light-dark(rgb(60 70 30 / 0.45), rgb(0 0 0 / 0.7));
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 0.08s;
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+/* 忙的时候（aria-busy）前面转一个小圈 */
+.btn[aria-busy='true']::before {
+  content: '';
+  width: 0.85em;
+  height: 0.85em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+.btn.small {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 14px;
+  border-radius: 9px;
+}
+
+/* —— 页面骨架：标题行（小枝 + 标题 + 副标题，右边可以放按钮） —— */
+.page {
+  padding: 19px 15px 22px 14px;
+}
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 74px;
+  margin-bottom: 15px;
+}
+.page-head > .btn {
+  margin: 18px 6px 0 0;
+}
+.page-title {
+  display: flex;
+  gap: 14px;
+  padding-left: 8px;
+}
+.page-title .sprig {
+  width: 30px;
+  height: 44px;
+  margin-top: 2px;
+}
+.page-title h1 {
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  width: fit-content;
+}
+/* 换页以后焦点会落到标题上（给键盘和读屏用），不需要画焦点框 */
+.page-title h1:focus {
+  outline: none;
+}
+.page-title .sub {
+  font-size: 17.5px;
+  letter-spacing: 0.05em;
+  color: var(--ink-2);
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+  padding-right: 4px;
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 2px;
+}
+.section-title .sprig {
+  width: 26px;
+  height: 36px;
+}
+.section-title h2 {
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* —— 卡片 —— */
+.card {
+  background: var(--card);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+.card + .card {
+  margin-top: 12px;
+}
+.card h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-bottom: 10px;
+}
+/* 进场：一张一张浮上来，后面的比前面的晚一点 */
+.rise {
+  animation: rise 0.5s var(--ease-out) both;
+  animation-delay: calc((sibling-index() - 1) * 60ms);
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* —— 换页：旧的淡出，新的淡入并上浮一点（<Transition name="page">） —— */
+.page-enter-active {
+  transition:
+    opacity 0.3s ease,
+    transform 0.4s var(--ease-out);
+}
+.page-leave-active {
+  transition: opacity 0.12s ease;
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.page-leave-to {
+  opacity: 0;
+}
+
+/* —— 换浅深色：新外观从点击的位置成圆形铺开（appearance.ts 的 setTheme） —— */
+:root.theme-switching::view-transition-old(root),
+:root.theme-switching::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root.theme-switching::view-transition-new(root) {
+  animation: reveal 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes reveal {
+  from {
+    clip-path: circle(0 at var(--reveal-x) var(--reveal-y));
+  }
+  to {
+    clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* —— 系统里开了「减弱动态效果」：位移、缩放、铺开都不要，只留瞬间切换 —— */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

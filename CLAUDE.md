@@ -1,0 +1,91 @@
+# 共生岛 · 功能开发说明
+
+> 给做**功能开发**（课表、排程、聊天、桌面播放器）的对话看。美术（建模、动画、渲染）另有交接文档 `docs/04_Harness/交接文档_claude.md`，两边讲的不一样时，**功能开发以本文为准**。
+> 更新：2026-12-01（1 号分支 `feat/app-scaffold`，含主窗口界面）。
+
+## 1. 先读什么
+| 要做的事 | 读 |
+|---|---|
+| 开一个新分支 | `docs/05_Global_Plan_Tasks/功能分支.md`：26 个分支各做什么、验收、依赖、顺序 |
+| 判断做完没有 | `docs/02_规约/验收规约.md`（SPEC 编号）；任务状态在 `docs/05_Global_Plan_Tasks/Tasks.md` |
+| 接播放器、状态机 | `docs/04_Harness/播放器接入说明.md`、`木屋室内接入说明.md` |
+| 桌面窗口 | `docs/03_ADR/ADR-008_桌面层窗口.md` |
+| 为什么这样选型 | `docs/03_ADR/`（数据库访问见 ADR-009） |
+
+## 2. 工作方式
+- **一个功能一个分支**，名字用 `功能分支.md` 里的，从最新的 `main` 切出。
+- **先给方案，用户同意后再写代码。** 下载（含 `npm install` 新依赖）、提交、推送之前先问。
+- 做完的标准：对应规约通过 → 证据放 `evidence/<分支名>/` 并登记到 `evidence/README.md` → `Tasks.md` 改 ✅ → 合并回 `main`。
+- 提交信息 `<类型>(<范围>): <说明>`，类型 feat / fix / docs / test / chore / refactor。
+- 开发在 Mac 上做，**目标平台是 Windows**。路径用 `path.join`，不写死分隔符；文本一律 UTF-8；涉及窗口、子进程、打包的改动要在 Windows 上跑过才算数，没跑过就在 `Tasks.md` 里写明。
+
+## 3. 命令
+```bash
+npm run dev         # 开发：热更新
+npm test            # Vitest 全部测试
+npm run typecheck   # 主进程 + 渲染进程类型检查
+npm run smoke       # 构建后真的启动一遍，检查窗口 / 数据库 / Python 互通 / 事件 / 日志
+```
+- Node 24；Python 3.9 以上（现在的识别服务只用标准库）。
+- 环境变量：`GSD_PYTHON` 指定 Python 解释器；`GSD_USER_DATA` 指定数据目录（数据库和日志），调试时用它避开正式数据。
+
+## 4. 目录
+```
+app/main/        主进程。index.ts 入口；db/ 数据库与迁移；log/ 日志；events.ts 事件总线；
+                 ocr-bridge.ts 识别服务的桥；ipc.ts IPC 通道；smoke.ts 启动验证
+app/preload/     只暴露 window.gsd（invoke / onEvent）
+app/renderer/    Vue 3 页面，一个主窗口：左边栏（我的岛屿 / 今日待办 / 课程表 / 设置）｜中间的页面｜右边的聊天
+                 src/pages.ts 页面表；src/pages/ 大栏目的页；src/settings/ 设置里的分页；
+                 src/components/ 标志、图标、小枝、草丛、聊天面板；src/sample.ts 示例数据（接上真数据后删掉）
+                 public/local/ 只放本机的素材（头像），不进仓库
+app/shared/      主进程、页面、测试共用：events.ts 事件，ipc.ts 通道和类型
+services/ocr/    Python 识别服务。rpc.py 通信层；main.py 登记方法
+tests/           Vitest；fixtures/ 放测试数据和假服务
+scripts/         开发辅助脚本
+blender/         美术流水线（功能开发不动）
+```
+
+## 5. 约定（后面的分支都要守）
+### 事件
+- 跨模块的事件只有四种：`reminder`、`task_done`、`deadline_risk`、`schedule_state`，结构定在 `app/shared/events.ts`。
+- 发事件用主进程的 `EventBus.emit()`；它会自动广播给所有窗口，页面用 `window.gsd.onEvent()` 收。
+- 要改事件名或字段：连同 `isAppEvent`、所有用到的地方、测试一起改。`task_done` 这个名字还对应木屋 `clips_cabin.json` 里 B6 的 `trigger`。
+- 事件里的时刻一律是毫秒时间戳，id 是数据库里的整数主键。
+
+### 数据库
+- 只通过 `app/main/db/` 的 `Db` 接口访问，别处不直接 `import 'node:sqlite'`。
+- 加表、改表：在 `app/main/db/migrations/` 加一个新编号的 `.sql`（`002_xxx.sql`…）。**已经合并进 main 的迁移文件不能再改**；两个分支同时加了同一个编号，后合并的那个改号。
+- 迁移文件里不写 `BEGIN` / `COMMIT`；新表都加 `STRICT`。
+- 模型密钥不进 `settings` 表（12 号分支用 safeStorage）。
+
+### 日志
+- 用 `createLogger({ dir, name })`，`name` 只用 `main` / `ocr` / `llm` 三个（日志规范第 4 节）。
+- 写法 `log.info('模块', '发生了什么', { 字段 })`。密钥、聊天内容、课表图片不能进日志：记录器会把名字像 key / token / secret / password 的字符串打码，把 `content` / `messages` / `prompt` / `text` / `reply` / `image` 只记成长度——但别依赖它兜底，**不该记的东西就不要传进去**，尤其不要拼进消息文字里。
+
+### IPC
+- 页面里没有 Node。要让页面调主进程：在 `app/shared/ipc.ts` 的 `IpcInvokeMap` 和 `IPC_CHANNELS` 各加一行，再到 `app/main/ipc.ts` 注册处理函数。
+
+### 识别服务
+- 协议是标准输入输出上的 JSON Lines，见 `services/ocr/rpc.py` 开头。加方法：在 Python 里 `@method("名字")`，主进程用 `ocr.request('名字', 参数)`。
+- 标准输出只走协议，Python 里的 `print` 和第三方库的输出都会进日志，不会搞乱协议。
+- 识别服务起不来不能影响课表和待办（SPEC-0-4）。
+
+### 测试
+- 逻辑写在**不引用 `electron`** 的模块里（像 `db/`、`log/`、`events.ts`、`ocr-bridge.ts` 那样，路径和依赖从参数传进来），这样 Vitest 能直接测。只有 `index.ts`、`ipc.ts`、`smoke.ts` 这类接线的文件引用 `electron`。
+- 要测时间相关的逻辑，把「现在几点」做成参数（见 `createLogger` 的 `now`），不要在逻辑里直接 `new Date()`。排程、解析必须是确定性的（SPEC-0-2）。
+- 有验收标准的流程要留下机器可读的结果（JSON）或检查图，放 `evidence/`（观测性约定）。
+
+### 界面
+- **美术按用户给的设计稿来，不要改**：米白纸 + 草绿（浅色）、墨绿（深色）两套，只能在浅色 / 深色 / 跟随系统之间切换，不做换色、不做玻璃效果。尺寸是设计稿 1586×992 缩到 1280×800 取的。
+- 颜色只用 `app/renderer/src/styles.css` 里的变量（`light-dark(浅, 深)`），组件里不直接写颜色值。
+- 现成的样式：`.page` / `.page-head` / `.page-title`（小枝 + 标题 + 副标题）、`.section-head`、`.card`、`.btn`（描边）和 `.btn.leaf`（草绿底）、`.rise`（进场上浮）。图标用 `<AppIcon name="…">`，加图标在 `components/AppIcon.vue` 的表里加一项。
+- 做到某一页时：大栏目（今日待办、课程表）在 `src/router.ts` 里把 `SectionPage` 换成自己的组件；设置里的分页改 `src/pages.ts` 里对应那一项的 `component`。
+- 首页的今日安排和聊天记录现在是 `src/sample.ts` 里的示例数据：5 号分支接今日安排，13 号分支接聊天（`components/ChatPanel.vue` 里的 `send()`）；岛屿画面现在是一张夜景静帧，20 号分支换成视频。
+- 头像图片放 `app/renderer/public/local/avatar.png`（不进仓库，人物形象有版权）；没有这个文件时显示魔女帽剪影。
+- 动画都要在系统开了「减弱动态效果」时停掉（`styles.css` 末尾统一处理了，新加的动画用 `animation` / `transition` 写就会被覆盖到）。
+
+## 6. 现在的状态
+| 分支 | 状态 |
+|---|---|
+| 1 `feat/app-scaffold` | Mac 上完成：65 个测试通过，`npm run smoke` 5 项全过（`evidence/app_scaffold/`）；主窗口界面按设计稿做好（今日安排、聊天是示例数据）。**Windows 上还没跑过** |
+| 2–26 | 未开始 |

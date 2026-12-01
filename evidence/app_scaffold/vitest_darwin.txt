@@ -1,0 +1,74 @@
+
+ RUN  v5.1.2 <仓库>
+
+ ✓ tests/events.test.ts > isAppEvent > 四种事件的样例都通过 1ms
+ ✓ tests/events.test.ts > isAppEvent > 过一遍 IPC（JSON 序列化）以后仍然通过 0ms
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：不是对象 0ms
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：null 0ms
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：没见过的类型 0ms
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：少字段 0ms
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：id 不是正整数 0ms
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：时间传成了字符串 0ms
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：枚举值不认识 0ms
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：提醒指向的对象不认识 0ms
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：风险档位超出范围 0ms
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：缺口不是正数 0ms
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：until 没填 0ms
+ ✓ tests/events.test.ts > EventBus > 按类型订阅只收到那一种，onAny 全收到 1ms
+ ✓ tests/events.test.ts > EventBus > 取消订阅以后不再收到 0ms
+ ✓ tests/events.test.ts > EventBus > 结构不对的事件发不出去 0ms
+ ✓ tests/events.test.ts > EventBus > 一个订阅者抛错不影响其他订阅者，错误交给 onHandlerError 0ms
+ ✓ tests/appearance.test.ts > normalizeAppearance > 三种选择都原样留下 1ms
+ ✓ tests/appearance.test.ts > normalizeAppearance > 不对的退回默认值（跟随系统）：没设过（undefined） 0ms
+ ✓ tests/appearance.test.ts > normalizeAppearance > 不对的退回默认值（跟随系统）：null 0ms
+ ✓ tests/appearance.test.ts > normalizeAppearance > 不对的退回默认值（跟随系统）：不是对象 0ms
+ ✓ tests/appearance.test.ts > normalizeAppearance > 不对的退回默认值（跟随系统）：空对象 0ms
+ ✓ tests/appearance.test.ts > normalizeAppearance > 不对的退回默认值（跟随系统）：主题不认识 0ms
+ ✓ tests/appearance.test.ts > normalizeAppearance > 不对的退回默认值（跟随系统）：主题不是字符串 0ms
+ ✓ tests/appearance.test.ts > normalizeAppearance > 多出来的字段丢掉（比如旧版本存过的背景颜色） 0ms
+ ✓ tests/logger.test.ts > 写日志 > 一行：时间 [级别] [模块] 内容 字段 3ms
+ ✓ tests/logger.test.ts > 写日志 > 错误带完整 traceback，放在这一行后面 2ms
+ ✓ tests/logger.test.ts > 写日志 > 目录不存在会自己建 1ms
+ ✓ tests/logger.test.ts > 不能进日志的内容 > 密钥类字段打码，包括嵌套在里面的 0ms
+ ✓ tests/logger.test.ts > 不能进日志的内容 > 名字像密钥但值是数字、布尔的照常记（首字耗时、用量要进日志） 0ms
+ ✓ tests/logger.test.ts > 不能进日志的内容 > 聊天内容、图片只记大小 1ms
+ ✓ tests/logger.test.ts > 不能进日志的内容 > 字符串里夹着的密钥也打码 1ms
+ ✓ tests/logger.test.ts > 不能进日志的内容 > 写进文件的就是脱敏以后的：文件里找不到密钥和聊天原文 1ms
+ ✓ tests/logger.test.ts > 按天滚动，保留 7 天 > 过了零点写到新文件 1ms
+ ✓ tests/logger.test.ts > 按天滚动，保留 7 天 > 只留最近 7 天的，别的模块和无关文件不动 3ms
+ ✓ tests/logger.test.ts > 按天滚动，保留 7 天 > 跨天的时候也清理 1ms
+ ✓ tests/db.test.ts > 迁移 > 仓库里的迁移文件编号连续，从 001 开始 1ms
+ ✓ tests/db.test.ts > 迁移 > 全新的库：迁移到最新版，settings 表建好了 3ms
+ ✓ tests/db.test.ts > 迁移 > 再跑一遍什么都不做 0ms
+ ✓ tests/db.test.ts > 迁移 > 只执行还没跑过的，按编号顺序 1ms
+ ✓ tests/db.test.ts > 迁移 > 中途出错：这个迁移整个回滚，版本号停在上一个 1ms
+ ✓ tests/db.test.ts > 迁移 > 库比程序新：报错，不动数据 0ms
+ ✓ tests/db.test.ts > 迁移 > 编号不合规则就拒绝：跳号 0ms
+ ✓ tests/db.test.ts > 迁移 > 编号不合规则就拒绝：重号 0ms
+ ✓ tests/db.test.ts > 迁移 > 编号不合规则就拒绝：不从 001 开始 0ms
+ ✓ tests/db.test.ts > 迁移 > 文件名不合规则就拒绝 0ms
+ ✓ tests/db.test.ts > 迁移 > 落到磁盘上：关掉再打开，版本和数据都在 4ms
+ ✓ tests/db.test.ts > 事务 > 里面抛错就全部回滚，错误原样抛出 0ms
+ ✓ tests/db.test.ts > 事务 > 嵌套的事务并进外层：外层失败，内层写的也回滚 0ms
+ ✓ tests/db.test.ts > 事务 > 外键是开着的 0ms
+ ✓ tests/db.test.ts > 设置 > 各种 JSON 值写进去再读出来一样 0ms
+ ✓ tests/db.test.ts > 设置 > 没设过的是 undefined；再写一次是覆盖；可以删除 0ms
+ ✓ tests/db.test.ts > 设置 > 存不成 JSON 的值直接报错 0ms
+ ✓ tests/ocr-bridge.test.ts > 真的 Python 服务 > 启动、ready、报出版本 36ms
+ ✓ tests/ocr-bridge.test.ts > 真的 Python 服务 > ping 一个来回，中文和表情没乱码 24ms
+ ✓ tests/ocr-bridge.test.ts > 真的 Python 服务 > 同时发的多个请求各回各的 24ms
+ ✓ tests/ocr-bridge.test.ts > 真的 Python 服务 > 没有的方法：按协议报错，服务还活着 25ms
+ ✓ tests/ocr-bridge.test.ts > 真的 Python 服务 > 不用先等 start：服务还在启动时发的请求会等它 ready 23ms
+ ✓ tests/ocr-bridge.test.ts > 真的 Python 服务 > stop 以后进程退出，再发请求会报错；可以重新 start 48ms
+ ✓ tests/ocr-bridge.test.ts > 故障 > 服务崩了：没回来的请求报错，自动重启，之后照常用 84ms
+ ✓ tests/ocr-bridge.test.ts > 故障 > 请求超时：这一个报错，服务不受影响 79ms
+ ✓ tests/ocr-bridge.test.ts > 故障 > 命令不存在：不重试，原因说清楚 4ms
+ ✓ tests/ocr-bridge.test.ts > 故障 > 一启动就崩：按间隔重试，试完就放弃 122ms
+ ✓ tests/ocr-bridge.test.ts > 故障 > 一直等不到 ready：超时杀掉，算一次失败 102ms
+ ✓ tests/ocr-bridge.test.ts > 故障 > 等重启的时候 stop：不再重启 29ms
+
+ Test Files  5 passed (5)
+      Tests  65 passed (65)
+   Start at  11:35:51
+   Duration  722ms (tests 78%, transform 14%, import 5%, worker 2%)
+

@@ -22,3 +22,5 @@
 | classroom_anim/mask_before_after.jpg | 遮罩修复前后：光尘打出的黑孔（左）→ 排除光尘后（右） | SPEC-DS-6 |
 | classroom_anim/final_T*_together_sheet.jpg、eevee_*.jpg、compose_check.jpg | 师生同框成品抽帧、EEVEE 静帧、合成检查 | SPEC-DS-7 |
 | classroom_anim/staff2_sheet.jpg | 教鞭朝向修复后的白模抽帧（走路斜向前下，不穿模） | SPEC-DS-7 |
+| app_scaffold/smoke_darwin.json、smoke_darwin.png | 应用骨架启动验证（`npm run smoke`，Mac）：窗口、数据库迁移、主进程与 Python 互通、事件到页面、日志 5 项全过；诊断页截图 | T-P1-00 |
+| app_scaffold/vitest_darwin.txt | 应用骨架的 Vitest 结果（Mac）：事件、数据库迁移、日志脱敏与滚动、识别服务的桥、外观设置，共 65 个测试通过 | T-P1-00、SPEC-0-1 |

@@ -12,6 +12,7 @@ whitebox/
 *.zip
 *.png
 !evidence/**/*.png
+!app/**/*.png
 # 版权素材：人物模型、Mixamo 原始动作
 characters/
 动作/
@@ -21,3 +22,10 @@ characters/
 .DS_Store
 ~$*
 .~*
+# 应用：依赖、构建产物、Python 虚拟环境
+node_modules/
+out/
+dist/
+.venv/
+# 只放本机的素材（头像等有版权的图），不进仓库
+app/renderer/public/local/
