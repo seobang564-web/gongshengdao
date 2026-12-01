@@ -1,0 +1,256 @@
+RUN  v5.1.2 <仓库>
+
+ ✓ tests/schedule-free.test.ts > SPEC-SC-1 开题 4.3：第 8 周周四 > 当天的课：高数 1-2、计网 3-4（双周）、物理实验 5-6；线性代数单周不上
+ ✓ tests/schedule-free.test.ts > SPEC-SC-1 开题 4.3：第 8 周周四 > 三个空闲段和报告一致
+ ✓ tests/schedule-free.test.ts > SPEC-SC-1 开题 4.3：第 8 周周四 > 计算过程：报告表格里的每一行都能在时间线上找到
+ ✓ tests/schedule-free.test.ts > 空闲时段的边界情况 > 没有课：只扣作息和作息后缓冲
+ ✓ tests/schedule-free.test.ts > 空闲时段的边界情况 > 当前时刻之后：从当前时刻向上取整到 5 分钟开始；裁完太短的段丢掉
+ ✓ tests/schedule-free.test.ts > 空闲时段的边界情况 > 短于 minFreeSlot 的段丢掉，调小阈值就留下
+ ✓ tests/schedule-free.test.ts > 空闲时段的边界情况 > 缓冲时长可设：课后休息改成 0，下午空闲从 15:50 开始
+ ✓ tests/schedule-free.test.ts > 空闲时段的边界情况 > 临时活动：占用 + 结束后 10 分钟
+ ✓ tests/schedule-free.test.ts > 空闲时段的边界情况 > 作息项按星期过滤：只在周一到周五的早饭，周六不扣
+ ✓ tests/schedule-free.test.ts > 空闲时段的边界情况 > 作息项和课重叠时取并集；课超出窗口的部分裁掉
+ ✓ tests/schedule-free.test.ts > 空闲时段的边界情况 > 窗口可以到 24:00
+ ✓ tests/schedule-free.test.ts > 空闲时段的边界情况 > 扣掉保留的块（minus）
+ ✓ tests/schedule-free.test.ts > 空闲时段的边界情况 > 调课叠加以后的课程：停掉物理实验，下午从午休后一直空到晚饭
+ ✓ tests/schedule-plan.test.ts > 开题 4.5：一份实验报告如何变成两段待办（截止优先重算） > ① 原样重算：15:58 添加报告，背单词早上已排在 07:10–07:35 并勾掉
+ ✓ tests/schedule-plan.test.ts > 开题 4.5：一份实验报告如何变成两段待办（截止优先重算） > ② 早上 07:00 两个任务一起排：报告不进 25 分钟的短空闲段，背单词照样在早上
+ ✓ tests/schedule-plan.test.ts > 开题 4.5：一份实验报告如何变成两段待办（截止优先重算） > ③ 对照：背单词改成 40 分钟，两种顺序结果不同
+ ✓ tests/schedule-plan.test.ts > 开题 4.8：截止风险 > 报告还剩 60 分钟，明天 18:00 截止，截止前只有一段 20 分钟空闲：gap 40、shortfall 60
+ ✓ tests/schedule-plan.test.ts > 开题 4.8：截止风险 > 已经过了截止：不排，标 overdue
+ ✓ tests/schedule-plan.test.ts > 开题 4.8：截止风险 > 今天 17:00 截止：块必须在 17:00 前结束，排不完的报风险
+ ✓ tests/schedule-plan.test.ts > 按天分配量（开题 4.4） > 4 天后截止、120 分钟、空闲充裕：每天 30 分钟
+ ✓ tests/schedule-plan.test.ts > 按天分配量（开题 4.4） > 明天截止：今天的量是全部
+ ✓ tests/schedule-plan.test.ts > 按天分配量（开题 4.4） > 空闲不充裕（ampleRatio 调到 100）：今天全做
+ ✓ tests/schedule-plan.test.ts > 分段规则 > 段长：剩下的必须还能切开（70 → 40 + 30；80 → 50 + 30），整个任务不到单段最短时可以一段做完
+ ✓ tests/schedule-plan.test.ts > 分段规则 > 不可分段：找够长的连续空档
+ ✓ tests/schedule-plan.test.ts > 分段规则 > 不可分段放不下：空闲总数够但没有一段够长 → no_contiguous，并报风险
+ ✓ tests/schedule-plan.test.ts > 每日必做排不下：建议减量，同意后才生效 > 作业先排满，背单词 40 分钟放不下 → 建议减到 30（不生效）
+ ✓ tests/schedule-plan.test.ts > 每日必做排不下：建议减量，同意后才生效 > 用户同意减到 30 以后（daily_reduction），按 30 排进 22:30–23:00
+ ✓ tests/schedule-plan.test.ts > 每日必做排不下：建议减量，同意后才生效 > 偏好时段：背单词偏好晚上，有空时放晚上而不是下午
+ ✓ tests/schedule-plan.test.ts > 只排当前时刻之后：已过去或已勾选的不动 > 进行中的块保留、不重复排；将来没勾的块重算；将来勾掉的块保留并占住时间
+ ✓ tests/schedule-plan.test.ts > 只排当前时刻之后：已过去或已勾选的不动 > 过了结束时间还没勾的块（等待反馈）不当作做完，也不自动顺延
+ ✓ tests/schedule-plan.test.ts > 只排当前时刻之后：已过去或已勾选的不动 > 现在已经过了 23:00：今天不排，从明天开始
+ ✓ tests/schedule-plan.test.ts > 可调整活动 > 只排今天，放进作业和每日必做剩下的空档；放不下的记 no_room、不报风险
+ ✓ tests/schedule-plan.test.ts > 校验器自己会不会漏（故意改坏结果，校验器必须报出来） > 原结果 0 违反
+ ✓ tests/schedule-plan.test.ts > 校验器自己会不会漏（故意改坏结果，校验器必须报出来） > 把一块挪进上课时间 → 报重叠
+ ✓ tests/schedule-plan.test.ts > 校验器自己会不会漏（故意改坏结果，校验器必须报出来） > 一段超过单段最长 → 报分段
+ ✓ tests/schedule-plan.test.ts > 校验器自己会不会漏（故意改坏结果，校验器必须报出来） > 两段挨得太近 → 报间隔
+ ✓ tests/schedule-plan.test.ts > 校验器自己会不会漏（故意改坏结果，校验器必须报出来） > 删掉一块、又不报风险 → 报风险不一致
+ ✓ tests/schedule-db.test.ts > 004 迁移 > 建了四张表，默认作息是开题 4.3 的四项
+ ✓ tests/schedule-db.test.ts > 004 迁移 > 表上的约束：作业必须有截止、其他类不能有；单段最长 ≥ 最短；块的结束晚于开始
+ ✓ tests/schedule-db.test.ts > 读写 > 排程设置：默认值、改一部分、非法的不让存
+ ✓ tests/schedule-db.test.ts > 读写 > 作息项：增、改、删；非法的不让存
+ ✓ tests/schedule-db.test.ts > 读写 > 任务：默认值（剩余 = 预计、作业可分段、每日必做不分段、单段 30–60）、修改保持剩余、非法的不让存
+ ✓ tests/schedule-db.test.ts > 读写 > 减量：只有每日必做能减；同一天再写是覆盖
+ ✓ tests/schedule-db.test.ts > 读写 > toNow：本地时刻 → 日期 + 当天第几分钟
+ ✓ tests/schedule-db.test.ts > replan 写库 > 开题 4.5：早上排背单词，15:58 加报告重排；早上那块保留，报告两段写进库
+ ✓ tests/schedule-db.test.ts > replan 写库 > 同一时刻重排两次，库里的块不变（不会越排越多）
+ ✓ tests/schedule-db.test.ts > replan 写库 > 已开始、已勾选的块不动；将来没勾的重排；过去的日子不碰
+ ✓ tests/schedule-db.test.ts > replan 写库 > 调课以后重排：停掉物理实验，报告挪到下午
+ ✓ tests/schedule-db.test.ts > replan 写库 > 截止风险从 replan 返回
+ ✓ tests/schedule-db.test.ts > replan 写库 > 非法的当前时刻不让排
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 1
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 2
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 3
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 4
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 5
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 6
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 7
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 8
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 9
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 10
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 11
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 12
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 13
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 14
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 15
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 16
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 17
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 18
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 19
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 20
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 21
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 22
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 23
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 24
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 25
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 26
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 27
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 28
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 29
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 30
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 31
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 32
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 33
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 34
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 35
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 36
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 37
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 38
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 39
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 40
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 41
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 42
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 43
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 44
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 45
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 46
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 47
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 48
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 49
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 50
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 51
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 52
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 53
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 54
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 55
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 56
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 57
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 58
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 59
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 60
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 61
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 62
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 63
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 64
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 65
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 66
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 67
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 68
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 69
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 70
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 71
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 72
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 73
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 74
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 75
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 76
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 77
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 78
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 79
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 80
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 81
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 82
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 83
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 84
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 85
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 86
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 87
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 88
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 89
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 90
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 91
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 92
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 93
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 94
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 95
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 96
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 97
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 98
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 99
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 100
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 101
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 102
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 103
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 104
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 105
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 106
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 107
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 108
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 109
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 110
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 111
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 112
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 113
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 114
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 115
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 116
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 117
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 118
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 119
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 120
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 121
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 122
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 123
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 124
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 125
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 126
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 127
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 128
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 129
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 130
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 131
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 132
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 133
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 134
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 135
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 136
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 137
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 138
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 139
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 140
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 141
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 142
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 143
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 144
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 145
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 146
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 147
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 148
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 149
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 150
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 151
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 152
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 153
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 154
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 155
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 156
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 157
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 158
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 159
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 160
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 161
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 162
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 163
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 164
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 165
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 166
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 167
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 168
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 169
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 170
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 171
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 172
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 173
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 174
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 175
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 176
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 177
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 178
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 179
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 180
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 181
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 182
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 183
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 184
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 185
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 186
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 187
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 188
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 189
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 190
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 191
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 192
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 193
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 194
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 195
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 196
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 197
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 198
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 199
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 种子 200
+ ✓ tests/schedule-property.test.ts > 排程 200 组随机测试 > 200 组里各种情况都覆盖到了
+
+ Test Files  4 passed (4)
+      Tests  251 passed (251)

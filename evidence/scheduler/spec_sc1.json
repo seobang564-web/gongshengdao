@@ -1,0 +1,197 @@
+{
+  "spec": "SPEC-SC-1",
+  "case": "开题报告 4.3：第 8 周周四（2026-10-22，双周）",
+  "input": {
+    "courses": [
+      "08:00–09:35 高等数学",
+      "10:00–11:35 计算机网络",
+      "14:00–15:35 大学物理实验"
+    ],
+    "routine": [
+      "07:00–07:10 起床洗漱（后缓冲 0 分钟）",
+      "07:35–08:00 早饭、去教室（后缓冲 10 分钟）",
+      "11:40–13:30 午饭午休（后缓冲 10 分钟）",
+      "17:30–19:20 晚饭和洗漱（后缓冲 10 分钟）"
+    ],
+    "config": {
+      "dayStart": "07:00",
+      "dayEnd": "23:00",
+      "beforeClass": 15,
+      "afterClassTravel": 15,
+      "afterClassRest": 20,
+      "afterOther": 10,
+      "minFreeSlot": 20,
+      "shortSlot": 30,
+      "gapSameTask": 20,
+      "defaultMinSeg": 30,
+      "defaultMaxSeg": 60,
+      "ampleRatio": 2,
+      "horizonDays": 14
+    }
+  },
+  "expected": [
+    "07:10–07:35",
+    "16:10–17:30",
+    "19:30–23:00"
+  ],
+  "actual": [
+    "07:10–07:35",
+    "16:10–17:30",
+    "19:30–23:00"
+  ],
+  "pass": true,
+  "timeline": [
+    {
+      "start": "07:00",
+      "end": "07:10",
+      "status": "busy",
+      "minutes": 10,
+      "reasons": [
+        "起床洗漱"
+      ]
+    },
+    {
+      "start": "07:10",
+      "end": "07:35",
+      "status": "free",
+      "minutes": 25,
+      "reasons": []
+    },
+    {
+      "start": "07:35",
+      "end": "08:00",
+      "status": "busy",
+      "minutes": 25,
+      "reasons": [
+        "早饭、去教室"
+      ]
+    },
+    {
+      "start": "08:00",
+      "end": "09:35",
+      "status": "busy",
+      "minutes": 95,
+      "reasons": [
+        "高等数学"
+      ]
+    },
+    {
+      "start": "09:35",
+      "end": "10:00",
+      "status": "buffer",
+      "minutes": 25,
+      "reasons": [
+        "高等数学 课后路程",
+        "计算机网络 课前路程",
+        "高等数学 课后休息"
+      ]
+    },
+    {
+      "start": "10:00",
+      "end": "11:35",
+      "status": "busy",
+      "minutes": 95,
+      "reasons": [
+        "计算机网络"
+      ]
+    },
+    {
+      "start": "11:35",
+      "end": "11:40",
+      "status": "buffer",
+      "minutes": 5,
+      "reasons": [
+        "计算机网络 课后路程"
+      ]
+    },
+    {
+      "start": "11:40",
+      "end": "13:30",
+      "status": "busy",
+      "minutes": 110,
+      "reasons": [
+        "午饭午休"
+      ]
+    },
+    {
+      "start": "13:30",
+      "end": "13:40",
+      "status": "buffer",
+      "minutes": 10,
+      "reasons": [
+        "午饭午休后缓冲"
+      ]
+    },
+    {
+      "start": "13:40",
+      "end": "13:45",
+      "status": "short",
+      "minutes": 5,
+      "reasons": []
+    },
+    {
+      "start": "13:45",
+      "end": "14:00",
+      "status": "buffer",
+      "minutes": 15,
+      "reasons": [
+        "大学物理实验 课前路程"
+      ]
+    },
+    {
+      "start": "14:00",
+      "end": "15:35",
+      "status": "busy",
+      "minutes": 95,
+      "reasons": [
+        "大学物理实验"
+      ]
+    },
+    {
+      "start": "15:35",
+      "end": "16:10",
+      "status": "buffer",
+      "minutes": 35,
+      "reasons": [
+        "大学物理实验 课后路程",
+        "大学物理实验 课后休息"
+      ]
+    },
+    {
+      "start": "16:10",
+      "end": "17:30",
+      "status": "free",
+      "minutes": 80,
+      "reasons": []
+    },
+    {
+      "start": "17:30",
+      "end": "19:20",
+      "status": "busy",
+      "minutes": 110,
+      "reasons": [
+        "晚饭和洗漱"
+      ]
+    },
+    {
+      "start": "19:20",
+      "end": "19:30",
+      "status": "buffer",
+      "minutes": 10,
+      "reasons": [
+        "晚饭和洗漱后缓冲"
+      ]
+    },
+    {
+      "start": "19:30",
+      "end": "23:00",
+      "status": "free",
+      "minutes": 210,
+      "reasons": []
+    }
+  ],
+  "notes": [
+    "报告写「13:30 后扣除去实验楼的路程只剩 15 分钟」没算午休后 10 分钟的缓冲；算上是 13:40–13:45 共 5 分钟，同样太短不用，结论一致。",
+    "起床洗漱后不留缓冲（作息项可以单独设缓冲，默认数据里设 0），所以 07:10 起就是空闲，和报告一致。"
+  ]
+}
