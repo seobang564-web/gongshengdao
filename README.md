@@ -11,7 +11,8 @@
 | 岛屿最终版：15 个人物片段 + 背景循环的构建、渲染、合成流水线 | ✅ 已全部渲染完成：3 段背景循环 + 26 段人物透明 WebM；逐段穿模 / 脚滑复核（SPEC-DS-7）进行中 |
 | 魔法教室人物动画：伊蕾娜听课 + 老师讲课 / 踱步，三层渲染 | ✅ 已渲染完成：1 段背景循环 + 3 段人物透明 WebM（`blender/classroom_anim/`） |
 | 木屋室内（自习、完成任务、睡觉、起床） | ✅ 已渲染完成：9 段背景循环 + 14 段人物透明 WebM（`blender/cabin_interior/`） |
-| 课表识别、排程算法、AI 聊天、桌面窗口 | ⬜ 下一阶段：一个功能一个分支，共 26 个（见 `docs/05_Global_Plan_Tasks/功能分支.md`） |
+| 应用骨架（Electron + Vue 3 + TypeScript、SQLite 迁移、日志、Python 识别服务骨架、跨模块事件）和主窗口界面 | 🟡 1 号分支：Mac 上测试和启动验证通过，Windows 待验证（`evidence/app_scaffold/`） |
+| 课表识别、排程算法、AI 聊天、桌面窗口 | ⬜ 一个功能一个分支，共 26 个（见 `docs/05_Global_Plan_Tasks/功能分支.md`） |
 
 ## 目录
 ```
@@ -22,6 +23,9 @@ docs/
   03_ADR/             前置调研（需求 / 规约 / 技术）+ 架构决策记录
   04_Harness/         项目级 Harness：开发规范、AI 操作约定、代码规范、文档规范、日志规范、观测性约定；建模 / 动画 / 渲染交接文档、魔法教室交接
   05_Global_Plan_Tasks/  项目级目标（Global）、初期计划（Plan）、任务分解规范与任务表（Tasks）、功能分支清单
+app/                  桌面应用：main/ 主进程、preload/、renderer/ Vue 3 页面、shared/ 共用的事件与类型
+services/ocr/         Python 识别服务（现在是骨架：ping / version）
+tests/                Vitest 测试
 blender/              Blender 5.2 脚本（全部无界面运行：blender -b ... -P 脚本）
   gongshengdao_scene_v3.py / _v4.py   岛屿场景
   import_character.py / animate_loop.py   人物导入与待机循环
@@ -31,7 +35,16 @@ blender/              Blender 5.2 脚本（全部无界面运行：blender -b ..
 evidence/             评测证据：构建日志、闭合检查、渲染与合成日志、检查图
 ```
 
-## 运行（需要 Blender 5.2）
+## 运行应用（需要 Node 24、Python 3.9 以上）
+```bash
+npm install
+npm run dev      # 开发模式
+npm test         # 测试
+npm run smoke    # 启动验证：真的启动一遍，检查窗口、数据库、Python 互通、事件、日志
+```
+功能开发的约定见根目录 `CLAUDE.md`。
+
+## 运行美术流水线（需要 Blender 5.2）
 ```bash
 # 1. 生成动画工程（场景 + 人物 + 待机循环）
 blender -b -P blender/build_anim_v4.py

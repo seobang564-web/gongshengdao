@@ -1,0 +1,100 @@
+/**
+ * 注册渲染进程能调的 IPC 通道（通道表在 app/shared/ipc.ts）。
+ * 只接受自己窗口发来的调用：页面是本地文件（或开发时的本地开发服务器），别的来源一律拒绝。
+ */
+import { app, ipcMain, nativeTheme, type IpcMainInvokeEvent } from 'electron'
+import { APPEARANCE_KEY, normalizeAppearance } from '@shared/appearance'
+import type { IpcChannel, IpcInvokeMap } from '@shared/ipc'
+import type { Db } from './db'
+import { getSetting, setSetting } from './db/settings'
+import type { Logger } from './log/logger'
+import type { OcrBridge } from './ocr-bridge'
+
+export interface IpcContext {
+  db: Db
+  dbPath: string
+  logDir: string
+  log: Logger
+  ocr: OcrBridge
+  /** 开发时渲染进程的地址（electron-vite 的开发服务器）；打包后是 undefined */
+  devUrl: string | undefined
+}
+
+const MAX_KEY_LENGTH = 100
+
+function fromOurWindow(event: IpcMainInvokeEvent, devUrl: string | undefined): boolean {
+  const url = event.senderFrame?.url ?? ''
+  if (url.startsWith('file://')) return true
+  return devUrl !== undefined && url.startsWith(devUrl)
+}
+
+export function registerIpc(ctx: IpcContext): void {
+  function handle<C extends IpcChannel>(
+    channel: C,
+    fn: (...args: IpcInvokeMap[C]['args']) => IpcInvokeMap[C]['result'] | Promise<IpcInvokeMap[C]['result']>,
+  ) {
+    ipcMain.handle(channel, (event, ...args) => {
+      if (!fromOurWindow(event, ctx.devUrl)) {
+        ctx.log.warn('ipc', '拒绝了一个不是自己窗口发来的调用', { channel })
+        throw new Error('不允许的调用来源')
+      }
+      return fn(...(args as IpcInvokeMap[C]['args']))
+    })
+  }
+
+  handle('diag:get', () => ({
+    appVersion: app.getVersion(),
+    electron: process.versions.electron,
+    chrome: process.versions.chrome,
+    node: process.versions.node,
+    platform: `${process.platform} ${process.arch}`,
+    dbVersion: ctx.db.version(),
+    dbPath: ctx.dbPath,
+    logDir: ctx.logDir,
+    ocr: ctx.ocr.status(),
+  }))
+
+  handle('ocr:ping', async () => {
+    const t0 = performance.now()
+    try {
+      // 服务停着（比如启动时没找到 Python，用户后来装好了）就先试着拉起来
+      await ctx.ocr.start()
+      const echo = '你好'
+      const r = await ctx.ocr.request<{ pong: boolean; echo: string }>('ping', { echo }, 5_000)
+      const ok = r.pong === true && r.echo === echo
+      return { ok, ms: Math.round(performance.now() - t0), error: ok ? null : '服务回的内容不对' }
+    } catch (e) {
+      return {
+        ok: false,
+        ms: Math.round(performance.now() - t0),
+        error: e instanceof Error ? e.message : String(e),
+      }
+    }
+  })
+
+  handle('settings:get', (key) => {
+    checkKey(key)
+    return getSetting(ctx.db, key)
+  })
+
+  handle('settings:set', (key, value) => {
+    checkKey(key)
+    setSetting(ctx.db, key, value)
+    // 只记是哪一项，不记值
+    ctx.log.info('settings', '设置已保存', { name: key })
+  })
+
+  handle('appearance:set', (value) => {
+    const appearance = normalizeAppearance(value)
+    setSetting(ctx.db, APPEARANCE_KEY, appearance)
+    // 系统画的部分（标题栏、右键菜单、原生控件）跟着换
+    nativeTheme.themeSource = appearance.theme
+    return appearance
+  })
+}
+
+function checkKey(key: unknown): asserts key is string {
+  if (typeof key !== 'string' || key.length === 0 || key.length > MAX_KEY_LENGTH) {
+    throw new Error('设置项的名字不合法')
+  }
+}

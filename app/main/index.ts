@@ -1,0 +1,178 @@
+/**
+ * 主进程入口：按顺序把日志、数据库、事件总线、识别服务、IPC、窗口建起来。
+ *
+ * 环境变量
+ *   GSD_USER_DATA   数据目录（数据库、日志）；不设就用系统给应用的目录。开发和验证时用它避开正式数据
+ *   GSD_PYTHON      Python 解释器路径；不设就用 python3（Windows 上是 python）
+ *   GSD_SMOKE=1     启动验证模式：自动检查一遍后退出，见 smoke.ts
+ *
+ * 现在只有一个主窗口（我的岛屿、今日待办、课程表、设置，右边带聊天面板）。桌面场景窗口、托盘是 18 号分支。
+ */
+import { app, BrowserWindow, dialog, nativeTheme, shell } from 'electron'
+import { join } from 'node:path'
+import { APPEARANCE_KEY, normalizeAppearance } from '@shared/appearance'
+import { EVENT_CHANNEL } from '@shared/ipc'
+import { openAndMigrate, type Db } from './db'
+import { getSetting } from './db/settings'
+import { EventBus } from './events'
+import { registerIpc } from './ipc'
+import { createLogger, type Logger } from './log/logger'
+import { OcrBridge } from './ocr-bridge'
+import { runSmoke } from './smoke'
+
+const SMOKE = process.env.GSD_SMOKE === '1'
+const DEV_URL = process.env.ELECTRON_RENDERER_URL
+
+if (process.env.GSD_USER_DATA) app.setPath('userData', process.env.GSD_USER_DATA)
+// 启动验证时窗口常常在别的窗口后面，Chromium 会停掉被挡住的窗口的重绘，截图就停在第一帧
+if (SMOKE) {
+  app.commandLine.appendSwitch('disable-backgrounding-occluded-windows')
+  app.commandLine.appendSwitch('disable-renderer-backgrounding')
+}
+
+let log: Logger | undefined
+let db: Db | undefined
+let ocr: OcrBridge | undefined
+let mainWindow: BrowserWindow | null = null
+
+/** 识别服务怎么拉起来：开发时用 Python 跑源码；打包后是安装目录里的可执行文件（25 号分支负责放进去） */
+function ocrCommand(): { command: string; args: string[]; cwd: string } {
+  if (app.isPackaged) {
+    const dir = join(process.resourcesPath, 'ocr')
+    return { command: join(dir, process.platform === 'win32' ? 'gsd-ocr.exe' : 'gsd-ocr'), args: [], cwd: dir }
+  }
+  const dir = join(app.getAppPath(), 'services', 'ocr')
+  const python = process.env.GSD_PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
+  return { command: python, args: [join(dir, 'main.py')], cwd: dir }
+}
+
+function createMainWindow(): BrowserWindow {
+  const win = new BrowserWindow({
+    // 界面按 1280×800 的内容区设计（docs 里的设计稿是 1586×992，同一个比例）
+    width: 1280,
+    height: 800,
+    useContentSize: true,
+    minWidth: 1080,
+    minHeight: 660,
+    title: '共生岛',
+    show: false,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      // 页面里不开 Node：只能通过 preload 暴露的 window.gsd 调主进程
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+    },
+  })
+  win.once('ready-to-show', () => win.show())
+  // 页面里的链接不在应用窗口里打开：http(s) 交给系统浏览器，其他一律不理
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (event, url) => {
+    const own = DEV_URL ? url.startsWith(DEV_URL) : url.startsWith('file://')
+    if (!own) event.preventDefault()
+  })
+  win.on('closed', () => {
+    if (mainWindow === win) mainWindow = null
+  })
+  if (DEV_URL) void win.loadURL(DEV_URL)
+  else void win.loadFile(join(__dirname, '../renderer/index.html'))
+  return win
+}
+
+function boot() {
+  const userData = app.getPath('userData')
+  const logDir = join(userData, 'logs')
+  const dbPath = join(userData, 'gongshengdao.db')
+
+  log = createLogger({ dir: logDir, name: 'main' })
+  log.info('app', '启动', {
+    version: app.getVersion(),
+    electron: process.versions.electron,
+    platform: `${process.platform} ${process.arch}`,
+    packaged: app.isPackaged,
+    smoke: SMOKE,
+  })
+
+  const opened = openAndMigrate(dbPath)
+  db = opened.db
+  log.info('db', '数据库就绪', { path: dbPath, ...opened.result })
+
+  // 开窗口之前就把浅色 / 深色定下来，标题栏和页面第一帧都是对的
+  nativeTheme.themeSource = normalizeAppearance(getSetting(db, APPEARANCE_KEY)).theme
+
+  const mainLog = log
+  const bus = new EventBus((err, event) => mainLog.error('event', '订阅者处理事件时出错', { type: event.type, err }))
+  // 所有事件广播给所有窗口；日志里只记是哪种事件
+  bus.onAny((event) => {
+    mainLog.info('event', '事件', { type: event.type })
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed()) win.webContents.send(EVENT_CHANNEL, event)
+    }
+  })
+
+  ocr = new OcrBridge({ ...ocrCommand(), log: createLogger({ dir: logDir, name: 'ocr' }) })
+  // 不等它：识别服务起不来，课表、待办照样能用（SPEC-0-4 的思路），原因会显示在诊断页
+  ocr.start().catch((e: Error) => mainLog.error('ocr', '识别服务没有启动', { reason: e.message }))
+
+  registerIpc({ db, dbPath, logDir, log, ocr, devUrl: DEV_URL })
+  mainWindow = createMainWindow()
+
+  if (SMOKE) void runSmoke({ win: mainWindow, db, bus, ocr, log })
+}
+
+// 同一时间只开一个实例：两个实例同时写一个数据库、各拉一个识别服务，都会出问题
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow) return
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.focus()
+  })
+
+  app
+    .whenReady()
+    .then(boot)
+    .catch((e: unknown) => {
+      // 数据库打不开、迁移失败这类问题：告诉用户原因然后退出，不带着半个状态继续跑
+      const err = e instanceof Error ? e : new Error(String(e))
+      log?.error('app', '启动失败', { err })
+      if (SMOKE) console.error(err.stack ?? err.message)
+      else dialog.showErrorBox('共生岛启动失败', err.message)
+      app.exit(1)
+    })
+
+  // 托盘还没做（18 号分支），所以窗口全关了就退出
+  app.on('window-all-closed', () => app.quit())
+  app.on('activate', () => {
+    if (app.isReady() && !mainWindow && db) mainWindow = createMainWindow()
+  })
+
+  let quitting = false
+  app.on('before-quit', (event) => {
+    if (quitting) return
+    quitting = true
+    event.preventDefault()
+    log?.info('app', '退出')
+    // 先停识别服务再关数据库；停服务最多等 2 秒
+    const stopped = ocr ? ocr.stop().catch(() => {}) : Promise.resolve()
+    void stopped.then(() => {
+      try {
+        db?.close()
+      } catch {
+        // 已经关过了
+      }
+      app.quit()
+    })
+  })
+}
+
+process.on('uncaughtException', (err) => {
+  log?.error('app', '未捕获的异常', { err })
+})
+process.on('unhandledRejection', (reason) => {
+  log?.error('app', '未处理的 Promise 拒绝', { err: reason instanceof Error ? reason : new Error(String(reason)) })
+})

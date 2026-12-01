@@ -1,0 +1,175 @@
+<script setup lang="ts">
+/**
+ * 窗口骨架：左边栏（标志 + 四个栏目）｜中间的页面｜右边的聊天。
+ * 设置页要地方大，那时候不显示聊天。
+ */
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import AppIcon from './components/AppIcon.vue'
+import AppLogo from './components/AppLogo.vue'
+import ChatPanel from './components/ChatPanel.vue'
+import PlantDecor from './components/PlantDecor.vue'
+import { MAIN_NAV } from './pages'
+
+const route = useRoute()
+/** 现在在哪个大栏目：/settings/xxx 都算「设置」 */
+const section = computed(() => `/${route.path.split('/')[1] ?? ''}`)
+const showChat = computed(() => section.value !== '/settings')
+</script>
+
+<template>
+  <div class="shell" :class="{ 'with-chat': showChat }" data-smoke="app">
+    <nav class="sidebar" aria-label="栏目">
+      <AppLogo class="brand" />
+      <ul>
+        <li v-for="item in MAIN_NAV" :key="item.path">
+          <RouterLink :to="item.path" :class="{ current: section === item.path }">
+            <AppIcon :name="item.icon" />
+            {{ item.title }}
+          </RouterLink>
+        </li>
+      </ul>
+      <PlantDecor class="plant" />
+    </nav>
+
+    <main>
+      <RouterView v-slot="{ Component }">
+        <Transition name="page" mode="out-in">
+          <component :is="Component" :key="section" />
+        </Transition>
+      </RouterView>
+    </main>
+
+    <Transition name="chat">
+      <ChatPanel v-if="showChat" class="chat" />
+    </Transition>
+  </div>
+</template>
+
+<style scoped>
+.shell {
+  display: grid;
+  grid-template-columns: 194px minmax(0, 1fr);
+  height: 100%;
+}
+.shell.with-chat {
+  grid-template-columns: 194px minmax(0, 1fr) 322px;
+}
+
+/* —— 左边栏 —— */
+.sidebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-side);
+  border-right: 1px solid var(--line);
+  padding: 0 8px;
+  overflow: hidden;
+}
+.brand {
+  height: 128px;
+  padding: 37px 0 0 0;
+  margin: 0 8px 0 4px;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--line-strong);
+}
+.brand :deep(span) {
+  margin-top: 14px;
+}
+
+ul {
+  position: relative;
+  list-style: none;
+  display: grid;
+  gap: 14px;
+  margin-top: 26px;
+}
+
+/*
+ * 当前栏目的底块：挂在 ul 上的一个伪元素，用锚点定位贴在当前链接上；
+ * 换栏目时锚点换了，四条边过渡过去，看起来就是底块滑到新的位置。
+ */
+ul::before {
+  content: '';
+  position: absolute;
+  position-anchor: --nav-current;
+  inset-block-start: anchor(self-start);
+  inset-block-end: anchor(self-end);
+  inset-inline-start: anchor(self-start);
+  inset-inline-end: anchor(self-end);
+  border-radius: 13px;
+  background: linear-gradient(100deg, var(--leaf), var(--leaf-hi) 45%, var(--leaf));
+  /* 边框不只是装饰：强制高对比模式下背景会被去掉，靠它还能看出当前栏目 */
+  border: 1px solid var(--leaf-line);
+  transition: inset 0.42s var(--ease-spring);
+}
+
+a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  height: 55px;
+  padding: 0 18px;
+  border-radius: 13px;
+  font-size: 20px;
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    color 0.2s ease,
+    transform 0.25s var(--ease-spring);
+}
+a .icon {
+  width: 28px;
+  height: 28px;
+}
+a:hover:not(.current) {
+  transform: translateX(3px);
+}
+a:active {
+  transform: scale(0.97);
+}
+a.current {
+  anchor-name: --nav-current;
+  color: var(--leaf-ink);
+  font-weight: 600;
+}
+
+.plant {
+  position: absolute;
+  left: -2px;
+  bottom: -2px;
+  width: 160px;
+  height: 144px;
+}
+
+/* —— 中间 —— */
+main {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* —— 右边的聊天：进出设置页时滑进滑出 —— */
+.chat {
+  border-left: 1px solid var(--line);
+}
+.chat-enter-active,
+.chat-leave-active {
+  transition:
+    opacity 0.3s ease,
+    transform 0.4s var(--ease-out);
+}
+.chat-leave-active {
+  /* 离开时脱离网格，不然它还占着一列，中间的页面要等它走完才变宽 */
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 322px;
+}
+.chat-enter-from,
+.chat-leave-to {
+  opacity: 0;
+  transform: translateX(24px);
+}
+</style>

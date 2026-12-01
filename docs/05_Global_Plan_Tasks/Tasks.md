@@ -24,7 +24,7 @@
 ## 2. P1 排程
 | 编号 | 任务 | 验证 | 分支 | 状态 |
 |---|---|---|---|---|
-| T-P1-00 | 应用骨架：Electron + Vue 3 + TypeScript、SQLite 迁移、Vitest、日志、Python 子进程骨架、shared 事件与类型 | 能启动；测试通过；主进程与 Python 子进程互通 | 1 app-scaffold | ⬜ |
+| T-P1-00 | 应用骨架：Electron + Vue 3 + TypeScript、SQLite 迁移、Vitest、日志、Python 子进程骨架、shared 事件与类型 | 能启动；测试通过；主进程与 Python 子进程互通 | 1 app-scaffold | 🟡 Mac 上三项都通过（`evidence/app_scaffold/`）；Windows 上待跑一次 `npm test` 和 `npm run smoke` |
 | T-P1-01 | 任务数据模型与 SQLite 表（task、routine、schedule_block） | 建表脚本 + 读写单测 | 4 scheduler | ⬜ |
 | T-P1-02 | 空闲时段计算（作息窗口 − 课程 − 固定项 − 缓冲） | SPEC-SC-1 示例对拍 | 4 scheduler | ⬜ |
 | T-P1-03 | 三轮排程（截止优先 → 每日必做 → 可调整活动），分段规则 | SPEC-SC-4 | 4 scheduler | ⬜ |
