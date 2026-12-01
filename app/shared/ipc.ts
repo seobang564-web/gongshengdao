@@ -18,6 +18,8 @@ import type {
   TermInput,
   TimetableData,
 } from './timetable'
+import type { DailyReduction, RoutineInput, RoutineItem, ScheduleConfig, Task, TaskInput } from './schedule'
+import type { CheckResult, FinishAnswer, ScheduleSettings, TaskSummary, TodayView } from './todo'
 
 /** 主进程把事件广播给所有窗口用的通道 */
 export const EVENT_CHANNEL = 'gsd:event'
@@ -82,6 +84,29 @@ export interface IpcInvokeMap {
   'override:add': { args: [input: OverrideInput]; result: { override: CourseOverride; clashes: Clash[] } }
   /** 撤销一条调课；返回被删的那条，已经不在了是 null */
   'override:remove': { args: [id: number]; result: CourseOverride | null }
+  /** 待办卡（5 号分支）：今天的阶段、截止标注、风险、放不下的、减量建议、等着回答「整个写完了吗」的任务 */
+  'todo:today': { args: []; result: TodayView }
+  /** 任务列表：全部任务和各自的进度 */
+  'todo:tasks': { args: []; result: TaskSummary[] }
+  /** 新建或修改任务，然后重排；检查不过会抛错 */
+  'todo:saveTask': { args: [input: TaskInput]; result: Task }
+  'todo:deleteTask': { args: [id: number]; result: void }
+  /** 勾掉一段：扣剩余耗时、重排、发 task_done；askFinished = 要问「整个写完了吗」 */
+  'todo:check': { args: [blockId: number]; result: CheckResult }
+  /** 撤销勾选 */
+  'todo:uncheck': { args: [blockId: number]; result: void }
+  /** 等待反馈的一段没做：删掉，分钟回到排程队列 */
+  'todo:skip': { args: [blockId: number]; result: void }
+  /** 回答「整个写完了吗」（任务列表的「标记完成」也走它） */
+  'todo:finish': { args: [taskId: number, answer: FinishAnswer]; result: Task }
+  /** 同意一条每日必做减量建议 */
+  'todo:acceptReduction': { args: [reduction: DailyReduction]; result: void }
+  /** 作息设置页：窗口和缓冲、默认值、作息固定项 */
+  'schedule:get': { args: []; result: ScheduleSettings }
+  /** 改作息窗口和缓冲（可以只给要改的几项），然后重排 */
+  'schedule:setConfig': { args: [patch: Partial<ScheduleConfig>]; result: ScheduleConfig }
+  'schedule:saveRoutine': { args: [input: RoutineInput]; result: RoutineItem }
+  'schedule:deleteRoutine': { args: [id: number]; result: void }
 }
 
 export type IpcChannel = keyof IpcInvokeMap
@@ -99,6 +124,19 @@ export const IPC_CHANNELS = [
   'periods:set',
   'override:add',
   'override:remove',
+  'todo:today',
+  'todo:tasks',
+  'todo:saveTask',
+  'todo:deleteTask',
+  'todo:check',
+  'todo:uncheck',
+  'todo:skip',
+  'todo:finish',
+  'todo:acceptReduction',
+  'schedule:get',
+  'schedule:setConfig',
+  'schedule:saveRoutine',
+  'schedule:deleteRoutine',
 ] as const satisfies readonly IpcChannel[]
 
 /** preload 暴露给页面的接口（window.gsd） */

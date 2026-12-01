@@ -1,7 +1,7 @@
 # 共生岛 · 功能开发说明
 
 > 给做**功能开发**（课表、排程、聊天、桌面播放器）的对话看。美术（建模、动画、渲染）另有交接文档 `docs/04_Harness/交接文档_claude.md`，两边讲的不一样时，**功能开发以本文为准**。
-> 更新：2026-12-01（4 号分支 `feat/scheduler`：排程引擎）。
+> 更新：2026-12-01（5 号分支 `feat/todo`：今日待办）。
 
 ## 1. 先读什么
 | 要做的事 | 读 |
@@ -24,10 +24,11 @@
 npm run dev         # 开发：热更新
 npm test            # Vitest 全部测试
 npm run typecheck   # 主进程 + 渲染进程类型检查
-npm run smoke       # 构建后真的启动一遍，检查窗口 / 数据库 / Python 互通 / 课表 / 调课 / 排程 / 事件 / 日志
+npm run smoke       # 构建后真的启动一遍，检查窗口 / 数据库 / Python 互通 / 课表 / 调课 / 排程 / 待办 / 事件 / 日志
 npm run evidence:timetable   # 课表测试 + 逐条结果写进 evidence/timetable_core/
 npm run evidence:override    # 调课测试 + SPEC-TM-3 逐步结果写进 evidence/course_override/
 npm run evidence:scheduler   # 排程测试 + SPEC-SC-1 对拍、固定用例、200 组统计写进 evidence/scheduler/
+npm run evidence:todo        # 待办测试 + 全流程记录、SPEC-0-4 断网结果写进 evidence/todo/
 ```
 - `npm run smoke` 默认把结果写进 `evidence/app_scaffold/`；设 `GSD_SMOKE_OUT=evidence/<目录>` 改地方，`GSD_SMOKE_SHOTS=/,/timetable,/settings/term` 另外截这些页。
 - Node 24；Python 3.9 以上（现在的识别服务只用标准库）。
@@ -36,15 +37,17 @@ npm run evidence:scheduler   # 排程测试 + SPEC-SC-1 对拍、固定用例、
 ## 4. 目录
 ```
 app/main/        主进程。index.ts 入口；db/ 数据库与迁移；log/ 日志；events.ts 事件总线；
-                 ocr-bridge.ts 识别服务的桥；ipc.ts IPC 通道；smoke.ts 启动验证
+                 ocr-bridge.ts 识别服务的桥；ipc.ts IPC 通道；smoke.ts 启动验证；todo.ts 待办（改库 + 重排）
 app/preload/     只暴露 window.gsd（invoke / onEvent）
 app/renderer/    Vue 3 页面，一个主窗口：左边栏（我的岛屿 / 今日待办 / 课程表 / 设置）｜中间的页面｜右边的聊天
                  src/pages.ts 页面表；src/pages/ 大栏目的页；src/settings/ 设置里的分页；
-                 src/components/ 标志、图标、小枝、草丛、聊天面板；src/sample.ts 示例数据（接上真数据后删掉）
+                 src/components/ 标志、图标、小枝、草丛、聊天面板、待办卡、任务表单；src/sample.ts 示例聊天（13 号接上后删掉）
+                 src/timetable.ts、src/todo.ts 页面这头的课表 / 待办状态
                  public/local/ 只放本机的素材（头像），不进仓库
 app/shared/      主进程、页面、测试共用：events.ts 事件，ipc.ts 通道和类型；
                  timetable/ 课表的纯逻辑（周次位图、教学周、节次、按天查课、调课叠加与检查、录入检查）
                  schedule/ 排程的纯逻辑（空闲时段、三轮排程、截止风险、独立校验器、录入检查）
+                 todo/ 待办的纯逻辑（一段的状态、截止标注、待办卡拼装、任务列表汇总）
 services/ocr/    Python 识别服务。rpc.py 通信层；main.py 登记方法
 tests/           Vitest；fixtures/ 放测试数据和假服务
 scripts/         开发辅助脚本
@@ -90,11 +93,21 @@ blender/         美术流水线（功能开发不动）
 - 表（迁移 004）：`task`（三类任务）、`routine`（作息固定项，默认是开题 4.3 的四项）、`schedule_block`（排程块）、`daily_reduction`（已同意的每日必做减量）。作息窗口和缓冲在 settings 的 `schedule.config`（`getScheduleConfig` / `setScheduleConfig`），默认值见 `DEFAULT_SCHEDULE_CONFIG`。
 - 排程块存「日期 + 当天第几分钟」（`start_min` / `end_min`，0–1440），不存钟点、不存时间戳；`planned` 过了结束时间就是「等待反馈」，不单独存。
 - 算法是 `@shared/schedule` 的 `planSchedule(input)` 纯函数：「现在」（`Now` = 日期 + 分钟）和每天的课程都由调用方传入，函数里没有 `Date`、随机数。要哪几天的课问 `planHorizon`。改算法后跑 `npm run evidence:scheduler`，200 组随机测试和固定用例都要过。
-- 三轮顺序是截止优先：作业（按截止从早到晚）→ 每日必做 → 可调整活动（只排今天）。只排当前时刻之后：已勾选的和已开始的块不动，其余还没开始的 `planned` 块每次重排整体换掉。会往后排到最晚的作业截止日（最多 14 天），未来几天的块也写库。
+- 三轮顺序是截止优先：作业（按截止从早到晚）→ 每日必做 → 可调整活动（只排今天）。只排当前时刻之后：已勾选的和已开始的块不动，其余还没开始的 `planned` 块每次重排重新算——排出来时间没变的保留原 id，挪了的删掉、新的插入（5 号改的）。块的 id 只增不复用（迁移 005），旧 id 只会「找不到」，不会指到别的段。会往后排到最晚的作业截止日（最多 14 天），未来几天的块也写库。
 - 写库只走 `app/main/db/schedule.ts`：`saveTask` / `saveRoutine` 不自动重排，存完调 `replan(db, toNow(new Date()))`。6 号要「先出建议、确认才生效」时：`buildPlanInput` → 改输入（往 `days[i].extra` 加临时活动）→ `planSchedule` 出建议，不要直接 `replan`。
 - 放不下的不丢：`unplaced`（原因 `no_room` / `no_contiguous` / `overdue`）；每日必做放不下给 `suggestions`（减量建议，不生效，同意后 `setReduction`）。截止风险看 `risks`：`shortfall`（按这次排程截止前还差多少，> 0 就是风险，`deadline_risk` 事件的 `shortfallMinutes` 用它）、`gap`（开题 4.8 的公式，提醒文案用）。
-- 勾选一段由 5 号做：块改 `done`、任务 `remaining_min` 扣掉这段，再 `replan`。剩余耗时 = 还没勾的部分；过了时间没勾的块算「已安排」（不重复排、也不自动顺延）。
+- 勾选一段由 5 号做（见下一节）。剩余耗时 = 还没勾的部分；过了时间没勾的块算「已安排」（不重复排、也不自动顺延）。
 - 要判断一个排程结果对不对，用 `checkPlan(input, result)`（独立的逐分钟校验器），别再写一套。
+
+### 今日待办（5 号分支定的）
+- 录入、修改、删除、勾选、作息设置一律走主进程的 `TodoService`（`app/main/todo.ts`）：每个改动都是「一个事务里改库 + `replan`」，事务提交后再发事件。别的分支（14 号聊天工具、23 号桌面卡片）要改任务也调它，别直接 `saveTask` 再自己 `replan`。
+- 页面走 `todo:*`（`today` / `tasks` / `saveTask` / `deleteTask` / `check` / `uncheck` / `skip` / `finish` / `acceptReduction`）和 `schedule:*`（`get` / `setConfig` / `saveRoutine` / `deleteRoutine`）；页面这头的状态在 `app/renderer/src/todo.ts`，操作完调 `reloadTodo()`。
+- 勾选（`check`）：块改 `done`；作业 / 可调整活动的 `remaining_min` 扣掉这段（每日必做不扣，按天算）；**每勾一段发一次 `task_done`**（`source: 'card'`，人物欢呼 / 木屋 B6）。剩余扣到 0 → 返回 `askFinished`，页面弹「整个写完了吗」。撤销勾选（`uncheck`）把分钟加回来，不发事件。
+- 「整个写完了吗」（`finish`）：写完了 → 任务 `done`、还没勾的段删掉；剩余没扣完就说写完了（任务列表的「标记完成」）也算完成一项，发一次 `task_done`；扣到 0 那次已经发过，不重复。还有剩余 N 分钟 → `remaining_min = N`，回到排程队列。没回答的任务停在「待确认」（= active、非每日必做、剩余 0，不单独存），卡片和任务列表里都能再答。
+- 等待反馈（过了结束时间没勾）由 `blockState()` 按时间推出来；「没做」（`skip`）删掉这段，分钟回队列。系统不会自己认定做完、不会顺延。
+- 放不下、减量建议、截止风险不进库：`TodoService` 记最近一次排程结果（启动时、跨天时、每次改动都重排一次）。减量只有用户点「同意」（`acceptReduction`）才写 `daily_reduction`；6 号把它换成三行确认卡片。
+- 课表、学期、节次、调课改了以后，`ipc.ts` 里直接 `todo.replan()`；6 号要把调课引起的挪动改成「确认才生效」（开题 4.6）。
+- 首页「今日安排」、待办卡都读 `todo:today`；以后桌面右上角的待办卡（23 号）直接用 `components/TodoCard.vue`。
 
 ### 识别服务
 - 协议是标准输入输出上的 JSON Lines，见 `services/ocr/rpc.py` 开头。加方法：在 Python 里 `@method("名字")`，主进程用 `ocr.request('名字', 参数)`。
@@ -110,8 +123,8 @@ blender/         美术流水线（功能开发不动）
 - **美术按用户给的设计稿来，不要改**：米白纸 + 草绿（浅色）、墨绿（深色）两套，只能在浅色 / 深色 / 跟随系统之间切换，不做换色、不做玻璃效果。尺寸是设计稿 1586×992 缩到 1280×800 取的。
 - 颜色只用 `app/renderer/src/styles.css` 里的变量（`light-dark(浅, 深)`），组件里不直接写颜色值。
 - 现成的样式：`.page` / `.page-head` / `.page-title`（小枝 + 标题 + 副标题）、`.section-head`、`.card`、`.btn`（描边）和 `.btn.leaf`（草绿底）、`.rise`（进场上浮）。图标用 `<AppIcon name="…">`，加图标在 `components/AppIcon.vue` 的表里加一项。
-- 做到某一页时：大栏目（今日待办、课程表）在 `src/router.ts` 里把 `SectionPage` 换成自己的组件；设置里的分页改 `src/pages.ts` 里对应那一项的 `component`。
-- 首页今日安排里的课已经是真的（2 号分支，按课表算）；任务和聊天记录还是 `src/sample.ts` 里的示例数据：5 号分支接任务，13 号分支接聊天（`components/ChatPanel.vue` 里的 `send()`）；岛屿画面现在是一张夜景静帧，20 号分支换成视频。
+- 大栏目都已经有自己的页了（今日待办 `pages/TodoPage.vue`，`/todo` 和 `/todo/tasks` 两个标签）；设置里的分页做到时改 `src/pages.ts` 里对应那一项的 `component`。
+- 首页今日安排里的课和任务都是真的（2、5 号分支）；聊天记录还是 `src/sample.ts` 里的示例数据，13 号分支接聊天（`components/ChatPanel.vue` 里的 `send()`）；岛屿画面现在是一张夜景静帧，20 号分支换成视频。
 - 今日课程卡是 `components/TodayCourses.vue`（23 号分支的桌面卡片可以直接用）。
 - 头像图片放 `app/renderer/public/local/avatar.png`（不进仓库，人物形象有版权）；没有这个文件时显示魔女帽剪影。
 - 动画都要在系统开了「减弱动态效果」时停掉（`styles.css` 末尾统一处理了，新加的动画用 `animation` / `transition` 写就会被覆盖到）。
@@ -123,4 +136,5 @@ blender/         美术流水线（功能开发不动）
 | 2 `feat/timetable-core` | Mac 上完成：迁移 002（term、period_config、course、course_slot）；周次 45/45、教学周 30/30、节次 3 组全对（`evidence/timetable_core/`）；课程表周视图、手动录入、今日课程卡、学期与节次设置页；210 个测试通过，`npm run smoke` 6 项全过。**Windows 上还没跑过** |
 | 3 `feat/course-override` | Mac 上完成：迁移 003（course_override）；四种调课按天叠加、可单独撤销；设置 → 调课页，周视图和今日课程卡标出调课；SPEC-TM-3 9/9（`evidence/course_override/`）；255 个测试通过，`npm run smoke` 7 项全过。**Windows 上还没跑过** |
 | 4 `feat/scheduler` | Mac 上完成：迁移 004（task、routine、schedule_block、daily_reduction）；空闲时段、三轮排程（截止优先）、截止风险都是纯函数（`app/shared/schedule/`），`replan` 写库；SPEC-SC-1 对拍一致，200 组随机 0 重叠 / 0 差异 / 分段 0 违反 / 排不完 79/79 有风险提示（`evidence/scheduler/`）；506 个测试通过，`npm run smoke` 8 项全过。不带界面（5 号接）。**Windows 上还没跑过** |
-| 5–26 | 未开始 |
+| 5 `feat/todo` | Mac 上完成：今日待办页（待办卡、全部任务）、录入表单、「整个写完了吗」、设置 → 作息、首页今日安排接真数据；`TodoService` 改库 + 重排、勾选扣时、每段发 `task_done`、等待反馈 / 没做 / 撤销、同意减量、跨天重排；迁移 005（块 id 只增不复用），replan 保留没挪动的块的 id；583 个测试通过（待办 77 个，含 SPEC-0-4 断网），`npm run smoke` 9 项全过（`evidence/todo/`）。**Windows 上还没跑过；关掉 Wi-Fi 的人工断网演示留到 26 号** |
+| 6–26 | 未开始 |

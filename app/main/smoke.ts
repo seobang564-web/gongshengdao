@@ -11,6 +11,9 @@
  *                 再逐条撤销，今天的课恢复原样（3 号分支，SPEC-TM-3 在真实应用里走一遍）
  *   schedule      在真实的库里（今天的课是 timetable 一项录的）加一个作业和一个每日必做，按今天 07:00 重排：
  *                 空闲时段对、写进库的块和排程结果一致、独立校验器 0 违反，再删掉这两个任务（4 号分支）
+ *   todo          今日待办（5 号分支）：在页面里点「添加任务」填表录一个可调整活动 → 待办卡出现这一段 → 点勾选框 →
+ *                 页面收到 task_done、弹出「整个写完了吗」→ 点「写完了」→ 任务完成；全程只走本机 IPC。
+ *                 为了任何时刻跑都有空档，先把作息窗口临时放宽到全天（跑完恢复）；最后留几条示例任务给截图用
  *   event         主进程发的事件，页面收到了（走 preload 的 onEvent）
  *   log           日志文件写出来了
  *
@@ -27,15 +30,16 @@ import { join } from 'node:path'
 import type { ScheduleStateEvent } from '@shared/events'
 import type { Db } from './db'
 import { MIGRATIONS } from './db'
-import { buildPlanInput, deleteTask, listBlocks, replan, saveTask } from './db/schedule'
+import { buildPlanInput, deleteTask, listBlocks, listTasks, replan, saveTask, toNow } from './db/schedule'
 import { getSetting, setSetting } from './db/settings'
 import { checkPlan, spanText } from '@shared/schedule'
 import { addDays, todayOf } from '@shared/timetable'
 import type { EventBus } from './events'
 import type { Logger } from './log/logger'
 import type { OcrBridge } from './ocr-bridge'
+import type { TodoService } from './todo'
 
-const TOTAL_TIMEOUT_MS = 40_000
+const TOTAL_TIMEOUT_MS = 60_000
 
 interface Check {
   name: string
@@ -50,6 +54,7 @@ export interface SmokeContext {
   bus: EventBus
   ocr: OcrBridge
   log: Logger
+  todo: TodoService
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -66,7 +71,7 @@ async function waitInPage(win: BrowserWindow, expr: string, timeoutMs: number): 
 }
 
 export async function runSmoke(ctx: SmokeContext): Promise<void> {
-  const { win, db, bus, ocr, log } = ctx
+  const { win, db, bus, ocr, log, todo } = ctx
   const outDir = process.env.GSD_SMOKE_OUT || app.getPath('userData')
   const tag = process.platform
   const checks: Check[] = []
@@ -330,6 +335,89 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
     }
   })
 
+  await check('todo', async () => {
+    const shoot = (process.env.GSD_SMOKE_SHOTS ?? '').split(',').some((r) => r.startsWith('/todo'))
+    const js = <T>(code: string) => win.webContents.executeJavaScript(code, true) as Promise<T>
+    const shot = async (name: string) => {
+      if (!shoot) return
+      await sleep(700)
+      mkdirSync(outDir, { recursive: true })
+      writeFileSync(join(outDir, `smoke_${tag}_${name}.png`), (await win.webContents.capturePage()).toPNG())
+    }
+    // 作息窗口临时放宽到全天、短空档也能用：深夜跑也有地方排（这一项跑完恢复）
+    const original = await js<{ config: Record<string, unknown> }>(`window.gsd.invoke('schedule:get')`)
+    await js(`window.gsd.invoke('schedule:setConfig', { dayStart: '00:00', dayEnd: '24:00', minFreeSlot: 5, shortSlot: 5 })`)
+    try {
+      await js(`(() => {
+        window.__smokeEvents = []
+        window.gsd.onEvent((e) => window.__smokeEvents.push(e))
+        location.hash = '#/todo'
+      })()`)
+      await waitInPage(win, `!!document.querySelector('[data-smoke="todo-add"]')`, 5_000)
+      // 点「添加任务」，在表单里填：可调整活动「冒烟·整理笔记」20 分钟
+      await js(`document.querySelector('[data-smoke="todo-add"]').click()`)
+      await waitInPage(win, `!!document.querySelector('[data-smoke="task-editor"][open]')`, 3_000)
+      await js(`(() => {
+        const set = (sel, v) => { const el = document.querySelector(sel); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }
+        document.querySelector('input[name="kind"][value="flexible"]').click()
+        set('[data-smoke="task-title"]', '冒烟·整理笔记')
+        set('[data-smoke="task-estimate"]', '20')
+      })()`)
+      await shot('todo_editor')
+      await js(`document.querySelector('[data-smoke="task-save"]').click()`)
+      const row = await waitInPage(
+        win,
+        `(() => [...document.querySelectorAll('[data-smoke="todo-row"]')].map((r) => r.innerText.replace(/\\s+/g, ' ').trim()).find((t) => t.includes('冒烟·整理笔记')) ?? '')()`,
+        5_000,
+      )
+      await shot('todo_card')
+      // 勾掉这一段：剩余扣到 0，应该弹「整个写完了吗」，页面收到 task_done
+      await js(`[...document.querySelectorAll('[data-smoke="todo-row"]')].find((r) => r.textContent.includes('冒烟·整理笔记')).querySelector('input[type="checkbox"]').click()`)
+      await waitInPage(win, `!!document.querySelector('[data-smoke="finish-dialog"][open]')`, 5_000)
+      const event = await waitInPage(
+        win,
+        `(() => { const e = window.__smokeEvents.find((x) => x.type === 'task_done' && x.title === '冒烟·整理笔记'); return e ? JSON.stringify(e) : '' })()`,
+        3_000,
+      )
+      await shot('todo_finish')
+      await js(`document.querySelector('[data-smoke="finish-dialog"] button[type="submit"]').click()`)
+      await waitInPage(win, `!document.querySelector('[data-smoke="finish-dialog"]')`, 3_000)
+      const tasks = await js<{ task: { id: number; title: string; status: string; remainingMin: number } }[]>(`window.gsd.invoke('todo:tasks')`)
+      const mine = tasks.find((t) => t.task.title === '冒烟·整理笔记')
+      if (!mine || mine.task.status !== 'done' || mine.task.remainingMin !== 0) throw new Error(`任务没有标成完成：${JSON.stringify(mine)}`)
+      await js(`window.gsd.invoke('todo:deleteTask', ${mine.task.id})`)
+      const parsed = JSON.parse(String(event)) as { type: string; taskId: number; source: string }
+      return { row, event: { type: parsed.type, source: parsed.source }, finished: mine.task.status }
+    } finally {
+      await js(`window.gsd.invoke('schedule:setConfig', ${JSON.stringify(original.config)})`)
+      // 留几条示例任务给后面的截图（开题 4.5 的实验报告、背单词、考研复习）；临时库，跑完就删
+      if (shoot) {
+        await js(`(async () => {
+          const p = (n) => String(n).padStart(2, '0')
+          const d = new Date(Date.now() + 86400000)
+          const tomorrow = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())
+          await window.gsd.invoke('todo:saveTask', { title: '实验报告', kind: 'homework', deadline: { date: tomorrow, time: '18:00' }, estimateMin: 120 })
+          await window.gsd.invoke('todo:saveTask', { title: '背单词', kind: 'daily', estimateMin: 25, preferred: 'morning' })
+          await window.gsd.invoke('todo:saveTask', { title: '考研复习', kind: 'flexible', estimateMin: 60 })
+        })()`)
+        // 截图里要能看到「等待反馈」：给考研复习补一段半小时前就结束、还没勾的块（演示数据，只在临时库里）
+        const { date, minute } = toNow(new Date())
+        const review = listTasks(db).find((t) => t.title === '考研复习')
+        if (review && minute >= 60) {
+          db.run(
+            "INSERT INTO schedule_block (task_id, date, start_min, end_min, status, created_at) VALUES (?, ?, ?, ?, 'planned', ?)",
+            review.id,
+            date,
+            minute - 60,
+            minute - 30,
+            Date.now(),
+          )
+          todo.replan('smoke_demo') // 这段算已安排，放不下的分钟数跟着更新
+        }
+      }
+    }
+  })
+
   await check('event', async () => {
     await win.webContents.executeJavaScript(`location.hash = '#/settings/diag'`, true)
     await waitInPage(win, `!!document.querySelector('[data-smoke="last-event"]')`, 5_000)
@@ -364,6 +452,15 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
       await sleep(1200)
       const name = route === '/' ? 'home' : route.slice(1).replaceAll('/', '_')
       writeFileSync(join(outDir, `smoke_${tag}_${name}.png`), (await win.webContents.capturePage()).toPNG())
+      // 一屏放不下的页：再滚到底截一张
+      const scrolled = await win.webContents.executeJavaScript(
+        `(() => { const m = document.querySelector('main'); if (!m || m.scrollHeight <= m.clientHeight + 40) return false; m.scrollTop = m.scrollHeight; return true })()`,
+        true,
+      )
+      if (scrolled) {
+        await sleep(500)
+        writeFileSync(join(outDir, `smoke_${tag}_${name}_bottom.png`), (await win.webContents.capturePage()).toPNG())
+      }
     }
   } catch (e) {
     log.warn('smoke', '截图没截成', { reason: e instanceof Error ? e.message : String(e) })

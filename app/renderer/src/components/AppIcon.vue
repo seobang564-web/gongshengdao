@@ -27,6 +27,9 @@ const ICONS = {
   close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   prev: '<path d="m14.5 6-6 6 6 6"/>',
   next: '<path d="m9.5 6 6 6-6 6"/>',
+  check: '<path d="m5.5 12.5 4.2 4.2 8.8-9.2"/>',
+  alert: '<path d="M12 3.8 2.8 19.6h18.4z"/><path d="M12 10v4.4"/><circle cx="12" cy="17" r="0.4" fill="currentColor"/>',
+  clock: '<circle cx="12" cy="12" r="8.4"/><path d="M12 7.4V12l3 2"/>',
 } as const
 
 export type IconName = keyof typeof ICONS

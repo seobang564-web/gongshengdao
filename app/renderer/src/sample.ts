@@ -1,21 +1,8 @@
 /**
  * ⚠️ 示例数据，不是真的。
- * 「今日安排」里的任务和聊天记录的功能还没做（排程是 4、5 号分支，聊天是 12、13 号分支），
- * 这里先照设计稿放几条，让界面有东西可看。接上真数据以后把这个文件删掉。
- * 今日安排里的课已经是真的了（2 号分支，从课表算），所以这里不再放课。
+ * 聊天记录的功能还没做（12、13 号分支），这里先照设计稿放几条，让界面有东西可看。接上真数据以后把这个文件删掉。
+ * 今日安排里的课和任务已经是真的了（2、4、5 号分支）。
  */
-
-/** 今日安排里的一项。kind 决定圆点的颜色：课 / 普通任务 / 作业 */
-export interface AgendaItem {
-  time: string
-  title: string
-  kind: 'class' | 'task' | 'homework'
-}
-
-export const SAMPLE_AGENDA: AgendaItem[] = [
-  { time: '16:30', title: '整理课堂笔记', kind: 'task' },
-  { time: '19:30', title: '高等数学作业', kind: 'homework' },
-]
 
 export interface ChatMessage {
   /** her：人物说的；me：我说的；note：界面自己的提示，不是人物说的话 */
