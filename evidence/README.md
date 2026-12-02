@@ -46,4 +46,13 @@
 | reschedule_confirm/smoke_darwin.json、smoke_darwin_*.png | 启动验证（Mac）10 项全过，其中 reschedule 一项在页面里点「添加临时活动」填一个压在作业第一段上的活动 → 弹出三行卡片（这时库里没有这个活动、作业没动）→ 点「确认调整」→ 活动写进库、作业挪开；override 一项改成走方案 → 确认。截图：确认卡片、今天（临时活动一行、「暂不调整」后标红的段和「重新安排」按钮，演示数据只在临时库里）、首页今日安排（含临时活动） | T-P1-07 |
 | reminders/reminders_scenarios.json | 提醒（第 8 周周四，可注入时钟）：上课前 10 分钟（07:50）、阶段结束 10 分钟问进度（17:20，块不变、剩余不扣）、截止风险两天半的完整时间线（> 24 小时 13 次每 3 小时、6–24 小时 18 次每 1 小时、6 小时内 12 次每 30 分钟，截止那一刻「已过截止」一次）、最短间隔 60 / 240、知道了不解除（08:00 → 11:00）、暂停到今晚（期间 0 条，19:00 一条）/ 明早（07:00 一条）、睡觉时段（阶段提醒只记 quiet；风险夜里 0 条、07:00 一条）、重启和睡眠唤醒（过期不补、问进度只问有效期内的、风险一条、之后半小时 0 条） | T-P1-08、SPEC-SC-4 |
 | reminders/vitest_darwin.txt | 提醒三组测试的输出（`npm run evidence:reminders`，67 个测试通过）：规则纯函数（档位边界、间隔、睡觉时段、暂停时刻、设置检查、有效期、去重键、模板）、主进程服务（全部场景 + 迁移 007 约束）、事件结构 | T-P1-08 |
+| timetable_import/accuracy_synthetic.json | 课表导入：合成课表 24 张（有线截图、拍照、无边框、彩色卡片各 6，固定种子 2026）识别 → 解析 → 和真值比：全部 96.9%、有线截图 + 拍照 97.4%、无边框 92.5%、彩色卡片 99.7%；每张的方法、格数、各字段对 / 总、耗时（约 2 秒一张） | SPEC-TT-1、TT-2、TT-4（聚类） |
+| timetable_import/accuracy_real.json | 真实课表 12 张的 SPEC-TT-1 / TT-2 / TT-4 / 0-2 判定（只有编号和计数）；现在写的是「还没有真实测试集」 | SPEC-TT-1、TT-2、TT-4 |
+| timetable_import/determinism.json | 每张图识别 + 解析两次的结果哈希一致（24/24） | SPEC-0-2 |
+| timetable_import/parse_fixtures.json | 4 份录好的识别结果（测试夹具）→ 草稿的准确率 | T-P2-04 |
+| timetable_import/spec_tt_5.json | 置信度低、周次解析失败、同时段周次重叠各 2 个全部标黄；逐步处理，最后一个处理完才能保存 | SPEC-TT-5 |
+| timetable_import/spec_tt_6.json | 4 份合成真值 + 单双周 / 多区间手造课表当作核对完的草稿保存，listCourses 逐字段、getDay 逐天（20 周 × 7 天）读回 100% 一致 | SPEC-TT-6 |
+| timetable_import/spec_0_4_import.json | 识别服务缺依赖 / 没起来 / 出错时导入只返回错误码，课表、待办照常读写 | SPEC-0-4 |
+| timetable_import/vitest_darwin.txt | 课表导入七组测试的输出（`npm run evidence:import`）：字段规则、表头与聚类、标黄与 AI 核验对比、保存合并、主进程服务、识别服务真跑（含 Python 单元测试）、准确率 | T-P2-01～06 |
+| timetable_import/smoke_darwin.json、smoke_darwin_*.png | 启动验证（Mac）12 项全过，其中 import 一项在导入页粘贴一张合成的无边框课表 → 识别 → 核对页（保存按钮先不可用）→ 点「知道了」、逐条确认 → 保存（替换）→ 课程表里是导入的课。截图：选图页、核对页、编辑面板、保存确认框、保存后的课程表、设置 → 课表导入 | T-P2-06、SPEC-TT-5 |
 | reminders/smoke_darwin.json、smoke_darwin_*.png | 启动验证（Mac）11 项全过，其中 reminders 一项：造一段 15 分钟前结束没勾的阶段和一个排不完的作业 → 主进程 tick → 页面收到 reminder / deadline_risk、提醒条出现两条、左边栏有个数 → 点「知道了」「暂停到明早」→ 消失、库里记下；再 tick 不重发（这一项关了系统通知）。截图：今日待办的提醒条（`_todo_reminders`）、首页、设置 → 提醒 | T-P1-08 |

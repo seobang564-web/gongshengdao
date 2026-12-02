@@ -1,0 +1,124 @@
+{
+ "image": "photo",
+ "kind": "photo",
+ "periods": 10,
+ "courses": [
+  {
+   "name": "线性代数",
+   "teacher": "李桂",
+   "weeksText": "2-17周",
+   "room": "体育馆",
+   "weekday": 1,
+   "startPeriod": 1,
+   "endPeriod": 2
+  },
+  {
+   "name": "大学英语Ⅲ",
+   "teacher": "张静勇",
+   "weeksText": "1-18周",
+   "room": "实验楼111",
+   "weekday": 1,
+   "startPeriod": 5,
+   "endPeriod": 6
+  },
+  {
+   "name": "高等数学A",
+   "teacher": "陈华",
+   "weeksText": "1-16周",
+   "room": "体育馆",
+   "weekday": 1,
+   "startPeriod": 7,
+   "endPeriod": 8
+  },
+  {
+   "name": "人工智能导论",
+   "teacher": "曾梅勇",
+   "weeksText": "1-8,10-16周",
+   "room": "图书馆2楼报告厅",
+   "weekday": 1,
+   "startPeriod": 9,
+   "endPeriod": 10
+  },
+  {
+   "name": "线性代数",
+   "teacher": "曾静兰",
+   "weeksText": "1-18周",
+   "room": "第二教学楼505",
+   "weekday": 2,
+   "startPeriod": 5,
+   "endPeriod": 7
+  },
+  {
+   "name": "复变函数与积分变换",
+   "teacher": "李敏梅",
+   "weeksText": "3-14周",
+   "room": "D-226",
+   "weekday": 2,
+   "startPeriod": 9,
+   "endPeriod": 10
+  },
+  {
+   "name": "军事理论",
+   "teacher": "谢磊建",
+   "weeksText": "9-16周",
+   "room": "教4-302",
+   "weekday": 3,
+   "startPeriod": 5,
+   "endPeriod": 7
+  },
+  {
+   "name": "离散数学",
+   "teacher": "周文国",
+   "weeksText": "1-18周",
+   "room": "C-216",
+   "weekday": 4,
+   "startPeriod": 3,
+   "endPeriod": 4
+  },
+  {
+   "name": "离散数学",
+   "teacher": "谢桂辉",
+   "weeksText": "1-8周",
+   "room": "实验楼107",
+   "weekday": 4,
+   "startPeriod": 9,
+   "endPeriod": 10
+  },
+  {
+   "name": "线性代数",
+   "teacher": "田文春",
+   "weeksText": "1-16周",
+   "room": "C-424",
+   "weekday": 6,
+   "startPeriod": 3,
+   "endPeriod": 4
+  },
+  {
+   "name": "高等数学A",
+   "teacher": "冯敏平",
+   "weeksText": "9-16周",
+   "room": "7-111",
+   "weekday": 6,
+   "startPeriod": 5,
+   "endPeriod": 6
+  },
+  {
+   "name": "概率论与数理统计",
+   "teacher": "徐霞英",
+   "weeksText": "3-14周",
+   "room": "体育馆",
+   "weekday": 7,
+   "startPeriod": 3,
+   "endPeriod": 4
+  },
+  {
+   "name": "离散数学",
+   "teacher": "郭鹏",
+   "weeksText": "1-16周",
+   "room": "体育馆",
+   "weekday": 7,
+   "startPeriod": 7,
+   "endPeriod": 8
+  }
+ ]
+}

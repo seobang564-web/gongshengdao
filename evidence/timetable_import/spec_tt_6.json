@@ -1,0 +1,46 @@
+{
+  "rule": "核对后保存的课表显示正确：真值当作核对完的草稿 → 保存 → listCourses 逐字段比 + getDay 逐天（20 周 × 7 天）比",
+  "results": [
+    {
+      "name": "borderless",
+      "courses": 22,
+      "fieldAccuracy": 1,
+      "extra": 0,
+      "dayChecks": 140,
+      "dayOk": 140
+    },
+    {
+      "name": "cards",
+      "courses": 21,
+      "fieldAccuracy": 1,
+      "extra": 0,
+      "dayChecks": 140,
+      "dayOk": 140
+    },
+    {
+      "name": "grid",
+      "courses": 27,
+      "fieldAccuracy": 1,
+      "extra": 0,
+      "dayChecks": 140,
+      "dayOk": 140
+    },
+    {
+      "name": "photo",
+      "courses": 13,
+      "fieldAccuracy": 1,
+      "extra": 0,
+      "dayChecks": 140,
+      "dayOk": 140
+    },
+    {
+      "name": "handmade",
+      "courses": 5,
+      "fieldAccuracy": 1,
+      "extra": 0,
+      "dayChecks": 140,
+      "dayOk": 140
+    }
+  ],
+  "pass": true
+}

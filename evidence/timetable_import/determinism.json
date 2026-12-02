@@ -1,0 +1,7 @@
+{
+  "rule": "SPEC-0-2：同一张图识别 + 解析两次，结果的哈希相同",
+  "synthetic": {
+    "images": 24,
+    "sameTwice": 24
+  }
+}

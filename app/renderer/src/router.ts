@@ -20,6 +20,8 @@ export const router = createRouter({
     // 今日待办：/todo 是待办卡，/todo/tasks 是全部任务
     { path: '/todo/:tab(tasks)?', component: TodoPage },
     { path: '/timetable', component: TimetablePage },
+    // 导入课表（8 号分支）：识别 + 核对页
+    { path: '/timetable/import', component: () => import('./pages/ImportPage.vue') },
     {
       path: '/settings',
       component: () => import('./settings/SettingsLayout.vue'),

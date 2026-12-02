@@ -1,0 +1,205 @@
+{
+ "image": "borderless",
+ "kind": "borderless",
+ "periods": 12,
+ "courses": [
+  {
+   "name": "复变函数与积分变换",
+   "teacher": "曾秀丽",
+   "weeksText": "1-8,10-16周",
+   "room": "体育馆",
+   "weekday": 1,
+   "startPeriod": 1,
+   "endPeriod": 1
+  },
+  {
+   "name": "工程制图",
+   "teacher": "孙静超",
+   "weeksText": "1-16周",
+   "room": "教6-105",
+   "weekday": 1,
+   "startPeriod": 5,
+   "endPeriod": 6
+  },
+  {
+   "name": "数据库系统原理",
+   "teacher": "梁超丽",
+   "weeksText": "3-14周",
+   "room": "实验楼309",
+   "weekday": 1,
+   "startPeriod": 7,
+   "endPeriod": 8
+  },
+  {
+   "name": "大学物理实验",
+   "teacher": "肖丽",
+   "weeksText": "3-14周",
+   "room": "第二教学楼208",
+   "weekday": 1,
+   "startPeriod": 9,
+   "endPeriod": 10
+  },
+  {
+   "name": "计算机网络",
+   "teacher": "魏超磊",
+   "weeksText": "1-12周",
+   "room": "B101",
+   "weekday": 2,
+   "startPeriod": 1,
+   "endPeriod": 2
+  },
+  {
+   "name": "电路分析基础",
+   "teacher": "曾敏静",
+   "weeksText": "1-16周",
+   "room": "D-408",
+   "weekday": 2,
+   "startPeriod": 5,
+   "endPeriod": 6
+  },
+  {
+   "name": "体育(三)",
+   "teacher": "田梅明",
+   "weeksText": "1-16周",
+   "room": "教4-214",
+   "weekday": 2,
+   "startPeriod": 7,
+   "endPeriod": 8
+  },
+  {
+   "name": "高等数学A",
+   "teacher": "蔡娜",
+   "weeksText": "3-14周",
+   "room": "实验楼118",
+   "weekday": 2,
+   "startPeriod": 9,
+   "endPeriod": 10
+  },
+  {
+   "name": "概率论与数理统计",
+   "teacher": "郭刚",
+   "weeksText": "1-8周",
+   "room": "教2-405",
+   "weekday": 2,
+   "startPeriod": 11,
+   "endPeriod": 12
+  },
+  {
+   "name": "编译原理",
+   "teacher": "王红",
+   "weeksText": "1-12周",
+   "room": "实验楼205",
+   "weekday": 3,
+   "startPeriod": 1,
+   "endPeriod": 2
+  },
+  {
+   "name": "大学英语Ⅲ",
+   "teacher": "许文鹏",
+   "weeksText": "1-16周",
+   "room": "4-211",
+   "weekday": 3,
+   "startPeriod": 3,
+   "endPeriod": 4
+  },
+  {
+   "name": "数据库系统原理",
+   "teacher": "任英军",
+   "weeksText": "1-16周",
+   "room": "B-219",
+   "weekday": 3,
+   "startPeriod": 5,
+   "endPeriod": 7
+  },
+  {
+   "name": "离散数学",
+   "teacher": "彭玉",
+   "weeksText": "1-16周",
+   "room": "体育馆",
+   "weekday": 3,
+   "startPeriod": 11,
+   "endPeriod": 12
+  },
+  {
+   "name": "工程制图",
+   "teacher": "周国芳",
+   "weeksText": "1-8,10-16周",
+   "room": "教1-230",
+   "weekday": 4,
+   "startPeriod": 3,
+   "endPeriod": 4
+  },
+  {
+   "name": "思想道德与法治",
+   "teacher": "郑超",
+   "weeksText": "9-16周",
+   "room": "实验楼503",
+   "weekday": 4,
+   "startPeriod": 5,
+   "endPeriod": 6
+  },
+  {
+   "name": "创新创业基础",
+   "teacher": "唐平英",
+   "weeksText": "9-16周",
+   "room": "A-128",
+   "weekday": 4,
+   "startPeriod": 7,
+   "endPeriod": 8
+  },
+  {
+   "name": "人工智能导论",
+   "teacher": "董军超",
+   "weeksText": "1-8,10-16周",
+   "room": "D-519",
+   "weekday": 4,
+   "startPeriod": 11,
+   "endPeriod": 12
+  },
+  {
+   "name": "人工智能导论",
+   "teacher": "冯兰",
+   "weeksText": "1-8周",
+   "room": "4-102",
+   "weekday": 5,
+   "startPeriod": 7,
+   "endPeriod": 8
+  },
+  {
+   "name": "大学物理B",
+   "teacher": "蔡勇秀",
+   "weeksText": "9-16周",
+   "room": "A-109",
+   "weekday": 5,
+   "startPeriod": 7,
+   "endPeriod": 8
+  },
+  {
+   "name": "软件工程导论",
+   "teacher": "马辉",
+   "weeksText": "1-8周",
+   "room": "5-102",
+   "weekday": 5,
+   "startPeriod": 9,
+   "endPeriod": 10
+  },
+  {
+   "name": "计算机网络",
+   "teacher": "杜芳",
+   "weeksText": "9-16周",
+   "room": "8-420",
+   "weekday": 5,
+   "startPeriod": 9,
+   "endPeriod": 10
+  },
+  {
+   "name": "线性代数",
+   "teacher": "林红",
+   "weeksText": "3-14周",
+   "room": "A-211",
+   "weekday": 5,
+   "startPeriod": 11,
+   "endPeriod": 12
+  }
+ ]
+}

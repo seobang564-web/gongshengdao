@@ -8,7 +8,7 @@
  * - 没设学期时不知道是第几周：所有课都画出来，顶上提示去设置。
  * - 调课（3 号分支）：这周被停课、调走的课虚线划掉，改了教室的显示新教室，调来的课和补课单独画一块，都带标签；
  *   调课在页面里用 coursesOnDate 叠加（和主进程同一套），点调来的 / 补课的块去「设置 → 调课」。
- * 「导入课表」（识别 + 核对页）是 8–10 号分支的事，按钮先放着、点不了。
+ * 「导入课表」打开识别 + 核对页（8 号分支，pages/ImportPage.vue）。
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -262,9 +262,7 @@ async function afterChange() {
           <p class="sub">{{ subtitle }}</p>
         </div>
       </div>
-      <button class="btn" type="button" disabled title="课表识别还没做（8–10 号分支），先手动录入">
-        <AppIcon name="import" />导入课表
-      </button>
+      <RouterLink class="btn" to="/timetable/import" data-smoke="import-open"><AppIcon name="import" />导入课表</RouterLink>
     </header>
 
     <p v-if="timetableError" class="card bad" role="alert">读不到课表：{{ timetableError }}</p>
@@ -364,7 +362,7 @@ async function afterChange() {
     </div>
 
     <p v-if="timetable && courses.length === 0" class="hint">
-      还没有课程。点上面的空格或「添加课程」手动录入；课表识别做好以后，也可以导入截图。
+      还没有课程。点右上角「导入课表」用截图或照片导入，或者点上面的空格、「添加课程」手动录入。
     </p>
 
     <CourseEditor

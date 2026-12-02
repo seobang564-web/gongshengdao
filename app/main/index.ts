@@ -3,7 +3,7 @@
  *
  * 环境变量
  *   GSD_USER_DATA   数据目录（数据库、日志）；不设就用系统给应用的目录。开发和验证时用它避开正式数据
- *   GSD_PYTHON      Python 解释器路径；不设就用 python3（Windows 上是 python）
+ *   GSD_PYTHON      Python 解释器路径；不设就按 ocr-python.ts 的顺序找（仓库 .venv → 系统 python3 / python）
  *   GSD_SMOKE=1     启动验证模式：自动检查一遍后退出，见 smoke.ts
  *
  * 现在只有一个主窗口（我的岛屿、今日待办、课程表、设置，右边带聊天面板）。桌面场景窗口、托盘是 18 号分支。
@@ -18,6 +18,8 @@ import { EventBus } from './events'
 import { registerIpc } from './ipc'
 import { createLogger, type Logger } from './log/logger'
 import { OcrBridge } from './ocr-bridge'
+import { devPython } from './ocr-python'
+import { ImportService, RECOGNIZE_TIMEOUT_MS } from './timetable-import'
 import { runSmoke } from './smoke'
 import { ReminderService, type Notify } from './reminders'
 import { RescheduleService } from './reschedule'
@@ -46,8 +48,7 @@ function ocrCommand(): { command: string; args: string[]; cwd: string } {
     return { command: join(dir, process.platform === 'win32' ? 'gsd-ocr.exe' : 'gsd-ocr'), args: [], cwd: dir }
   }
   const dir = join(app.getAppPath(), 'services', 'ocr')
-  const python = process.env.GSD_PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
-  return { command: python, args: [join(dir, 'main.py')], cwd: dir }
+  return { command: devPython(app.getAppPath()), args: [join(dir, 'main.py')], cwd: dir }
 }
 
 function createMainWindow(): BrowserWindow {
@@ -165,12 +166,31 @@ function boot() {
   powerMonitor.on('unlock-screen', () => tick('unlock'))
 
   const reschedule = new RescheduleService({ db, todo, log: mainLog })
-  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, devUrl: DEV_URL })
+
+  // 课表导入（8 号分支）：识别服务切格 + OCR，主进程解析成草稿；临时目录在 userData/import，启动时清掉上次的
+  const bridge = ocr
+  const importer = new ImportService({
+    db,
+    dir: join(userData, 'import'),
+    recognize: async (params) => {
+      await bridge.start()
+      return bridge.request('timetable.recognize', params, RECOGNIZE_TIMEOUT_MS)
+    },
+    afterSave: () => todo.replan('timetable_import'),
+    log: mainLog,
+  })
+  try {
+    importer.cleanupAll()
+  } catch (e) {
+    mainLog.warn('import', '清理导入临时目录失败', { err: e instanceof Error ? e : new Error(String(e)) })
+  }
+
+  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, devUrl: DEV_URL })
   mainWindow = createMainWindow()
   // 启动验证时不在这里看：smoke 自己拨好数据再调 tick，免得开发机上的真提醒混进来
   if (!SMOKE) tick('startup')
 
-  if (SMOKE) void runSmoke({ win: mainWindow, db, bus, ocr, log, todo, reschedule, reminders })
+  if (SMOKE) void runSmoke({ win: mainWindow, db, bus, ocr, log, todo, reschedule, reminders, importer })
 }
 
 // 同一时间只开一个实例：两个实例同时写一个数据库、各拉一个识别服务，都会出问题

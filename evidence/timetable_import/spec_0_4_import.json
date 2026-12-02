@@ -1,0 +1,22 @@
+{
+  "rule": "识别服务不可用时导入只报错误码，课表、待办照常读写",
+  "cases": [
+    {
+      "code": "deps_missing",
+      "got": "deps_missing"
+    },
+    {
+      "code": "service_down",
+      "got": "service_down"
+    },
+    {
+      "code": "bad_image",
+      "got": "bad_image"
+    },
+    {
+      "code": "failed",
+      "got": "failed"
+    }
+  ],
+  "pass": true
+}

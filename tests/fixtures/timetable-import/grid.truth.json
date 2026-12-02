@@ -1,0 +1,250 @@
+{
+ "image": "grid",
+ "kind": "grid",
+ "periods": 11,
+ "courses": [
+  {
+   "name": "大学生心理健康教育",
+   "teacher": "赵秀娟",
+   "weeksText": "1-15周(单)",
+   "room": "体育馆",
+   "weekday": 1,
+   "startPeriod": 5,
+   "endPeriod": 6
+  },
+  {
+   "name": "马克思主义基本原理概论",
+   "teacher": "韩桂娜",
+   "weeksText": "2-16周(双)",
+   "room": "C-526",
+   "weekday": 1,
+   "startPeriod": 5,
+   "endPeriod": 6
+  },
+  {
+   "name": "数据库系统原理",
+   "teacher": "苏刚玉",
+   "weeksText": "1-16周",
+   "room": "B-410",
+   "weekday": 1,
+   "startPeriod": 9,
+   "endPeriod": 9
+  },
+  {
+   "name": "电路分析基础",
+   "teacher": "曹平春",
+   "weeksText": "1-18周",
+   "room": "体育馆",
+   "weekday": 2,
+   "startPeriod": 1,
+   "endPeriod": 3
+  },
+  {
+   "name": "形势与政策",
+   "teacher": "杨志志",
+   "weeksText": "1-16周",
+   "room": "教2-514",
+   "weekday": 2,
+   "startPeriod": 5,
+   "endPeriod": 6
+  },
+  {
+   "name": "体育(三)",
+   "teacher": "叶红鹏",
+   "weeksText": "1-16周",
+   "room": "图书馆5楼报告厅",
+   "weekday": 2,
+   "startPeriod": 7,
+   "endPeriod": 8
+  },
+  {
+   "name": "软件工程导论",
+   "teacher": "李英",
+   "weeksText": "9-16周",
+   "room": "体育馆",
+   "weekday": 2,
+   "startPeriod": 9,
+   "endPeriod": 11
+  },
+  {
+   "name": "中国近现代史纲要",
+   "teacher": "彭兰刚",
+   "weeksText": "2-17周",
+   "room": "D528",
+   "weekday": 3,
+   "startPeriod": 3,
+   "endPeriod": 4
+  },
+  {
+   "name": "离散数学",
+   "teacher": "吕国静",
+   "weeksText": "1-8周",
+   "room": "实验楼508",
+   "weekday": 3,
+   "startPeriod": 5,
+   "endPeriod": 7
+  },
+  {
+   "name": "C语言程序设计",
+   "teacher": "马磊秀",
+   "weeksText": "2-17周",
+   "room": "D208",
+   "weekday": 4,
+   "startPeriod": 1,
+   "endPeriod": 2
+  },
+  {
+   "name": "中国近现代史纲要",
+   "teacher": "刘燕平",
+   "weeksText": "1-8,10-16周",
+   "room": "教4-104",
+   "weekday": 4,
+   "startPeriod": 3,
+   "endPeriod": 4
+  },
+  {
+   "name": "人工智能导论",
+   "teacher": "邓杰磊",
+   "weeksText": "1-15周(单)",
+   "room": "C-107",
+   "weekday": 4,
+   "startPeriod": 5,
+   "endPeriod": 6
+  },
+  {
+   "name": "大学生心理健康教育",
+   "teacher": "蒋秀",
+   "weeksText": "2-16周(双)",
+   "room": "教4-421",
+   "weekday": 4,
+   "startPeriod": 5,
+   "endPeriod": 6
+  },
+  {
+   "name": "大学生心理健康教育",
+   "teacher": "宋明芳",
+   "weeksText": "1-8周",
+   "room": "图书馆2楼报告厅",
+   "weekday": 4,
+   "startPeriod": 9,
+   "endPeriod": 10
+  },
+  {
+   "name": "概率论与数理统计",
+   "teacher": "杜超鹏",
+   "weeksText": "9-16周",
+   "room": "B-203",
+   "weekday": 4,
+   "startPeriod": 9,
+   "endPeriod": 10
+  },
+  {
+   "name": "概率论与数理统计",
+   "teacher": "张勇国",
+   "weeksText": "1-8周",
+   "room": "第一教学楼218",
+   "weekday": 5,
+   "startPeriod": 1,
+   "endPeriod": 3
+  },
+  {
+   "name": "复变函数与积分变换",
+   "teacher": "谢军国",
+   "weeksText": "1-16周",
+   "room": "体育馆",
+   "weekday": 5,
+   "startPeriod": 5,
+   "endPeriod": 7
+  },
+  {
+   "name": "中国近现代史纲要",
+   "teacher": "唐明明",
+   "weeksText": "1-7周",
+   "room": "B224",
+   "weekday": 5,
+   "startPeriod": 9,
+   "endPeriod": 10
+  },
+  {
+   "name": "马克思主义基本原理概论",
+   "teacher": "袁刚",
+   "weeksText": "9-16周",
+   "room": "实验楼607",
+   "weekday": 5,
+   "startPeriod": 9,
+   "endPeriod": 10
+  },
+  {
+   "name": "数据结构",
+   "teacher": "田红志",
+   "weeksText": "1-8周",
+   "room": "9-503",
+   "weekday": 6,
+   "startPeriod": 3,
+   "endPeriod": 4
+  },
+  {
+   "name": "概率论与数理统计",
+   "teacher": "孙红梅",
+   "weeksText": "9-16周",
+   "room": "图书馆3楼报告厅",
+   "weekday": 6,
+   "startPeriod": 3,
+   "endPeriod": 4
+  },
+  {
+   "name": "毛泽东思想和中国特色社会主义理论体系概论",
+   "teacher": "叶辉",
+   "weeksText": "1-16周",
+   "room": "教2-110",
+   "weekday": 6,
+   "startPeriod": 7,
+   "endPeriod": 8
+  },
+  {
+   "name": "体育(三)",
+   "teacher": "肖鹏",
+   "weeksText": "1-16周",
+   "room": "A528",
+   "weekday": 6,
+   "startPeriod": 9,
+   "endPeriod": 10
+  },
+  {
+   "name": "大学物理实验",
+   "teacher": "邓磊",
+   "weeksText": "1-8周",
+   "room": "体育馆",
+   "weekday": 7,
+   "startPeriod": 3,
+   "endPeriod": 4
+  },
+  {
+   "name": "操作系统",
+   "teacher": "李建涛",
+   "weeksText": "1-8周",
+   "room": "D503",
+   "weekday": 7,
+   "startPeriod": 5,
+   "endPeriod": 6
+  },
+  {
+   "name": "数字电路与逻辑设计",
+   "teacher": "曹平磊",
+   "weeksText": "9-16周",
+   "room": "教3-306",
+   "weekday": 7,
+   "startPeriod": 5,
+   "endPeriod": 6
+  },
+  {
+   "name": "大学物理B",
+   "teacher": "曾华敏",
+   "weeksText": "1-16周",
+   "room": "图书馆3楼报告厅",
+   "weekday": 7,
+   "startPeriod": 7,
+   "endPeriod": 8
+  }
+ ]
+}

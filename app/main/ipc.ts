@@ -2,7 +2,7 @@
  * 注册渲染进程能调的 IPC 通道（通道表在 app/shared/ipc.ts）。
  * 只接受自己窗口发来的调用：页面是本地文件（或开发时的本地开发服务器），别的来源一律拒绝。
  */
-import { app, ipcMain, nativeTheme, type IpcMainInvokeEvent } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, type IpcMainInvokeEvent } from 'electron'
 import { APPEARANCE_KEY, normalizeAppearance } from '@shared/appearance'
 import type { IpcChannel, IpcInvokeMap } from '@shared/ipc'
 import type { Db } from './db'
@@ -14,6 +14,7 @@ import type { OcrBridge } from './ocr-bridge'
 import type { ReminderService } from './reminders'
 import type { RescheduleService } from './reschedule'
 import type { TodoService } from './todo'
+import { IMAGE_TYPES, type ImportService } from './timetable-import'
 
 export interface IpcContext {
   db: Db
@@ -24,6 +25,7 @@ export interface IpcContext {
   todo: TodoService
   reschedule: RescheduleService
   reminders: ReminderService
+  importer: ImportService
   /** 开发时渲染进程的地址（electron-vite 的开发服务器）；打包后是 undefined */
   devUrl: string | undefined
 }
@@ -134,6 +136,33 @@ export function registerIpc(ctx: IpcContext): void {
     ctx.todo.replan('periods')
     return rows
   })
+
+  // —— 课表导入（8 号分支）。日志在 ImportService 里记，只有方法、条数、耗时 ——
+  handle('import:pickImage', async () => {
+    const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+    const opts = {
+      title: '选择课表图片',
+      properties: ['openFile' as const],
+      filters: [{ name: '图片', extensions: IMAGE_TYPES.map((e) => e.slice(1)) }],
+    }
+    const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    return r.canceled || !r.filePaths[0] ? null : r.filePaths[0]
+  })
+  handle('import:recognize', (input) => ctx.importer.recognize(input))
+  handle('import:warmup', async () => {
+    try {
+      await ctx.ocr.start()
+      await ctx.ocr.request('timetable.warmup', {}, 60_000)
+      return true
+    } catch {
+      return false
+    }
+  })
+  handle('import:preview', (courses, mode) => ctx.importer.preview(courses, mode).summary)
+  handle('import:save', (sessionId, courses, mode) => ctx.importer.save(sessionId, courses, mode))
+  handle('import:discard', (sessionId) => ctx.importer.discard(sessionId))
+  handle('import:getConfig', () => ctx.importer.getConfig())
+  handle('import:setConfig', (patch) => ctx.importer.setConfig(patch))
 
   // 调课（3 号分支）的加、撤销走下面的重排确认（6 号分支）：课变了可能挪动已有安排，要先出方案（开题 4.6）
 

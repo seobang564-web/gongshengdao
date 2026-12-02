@@ -19,6 +19,10 @@
  *   reminders     提醒（7 号分支）：造一段 15 分钟前结束、还没勾的阶段和一个截止前排不完的作业 → 主进程 tick →
  *                 页面收到 reminder / deadline_risk 事件，今日待办顶上的提醒条出现「问进度」「截止风险」→ 点「知道了」、
  *                 「暂停到明早」→ 两条消失，库里记下已读和暂停时刻；再 tick 不重复发（这一项把系统通知关掉，免得弹到桌面上）
+ *   import        课表导入（8 号分支）：在导入页「粘贴」一张合成的无边框课表（tests/fixtures/timetable-import/borderless.png）→
+ *                 识别服务切格 + OCR → 核对页出现原图和网格；有标黄 / 提示没点「知道了」时「保存进课表」不可用（SPEC-TT-5）→
+ *                 点「知道了」、逐条确认（确认不了的删掉）→ 保存按钮变可用 → 保存（替换）→ 课程表里是导入的课。
+ *                 识别依赖没装（没有 .venv）时：页面显示「没能识别」、课表照常（SPEC-0-4），这一项记为跳过
  *   event         主进程发的事件，页面收到了（走 preload 的 onEvent）
  *   log           日志文件写出来了
  *
@@ -30,7 +34,7 @@
  * 全部通过退出码 0，否则 1。
  */
 import { app, type BrowserWindow } from 'electron'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ScheduleStateEvent } from '@shared/events'
 import type { Db } from './db'
@@ -45,8 +49,9 @@ import type { OcrBridge } from './ocr-bridge'
 import type { ReminderService } from './reminders'
 import type { RescheduleService } from './reschedule'
 import type { TodoService } from './todo'
+import type { ImportService } from './timetable-import'
 
-const TOTAL_TIMEOUT_MS = 90_000
+const TOTAL_TIMEOUT_MS = 180_000
 
 interface Check {
   name: string
@@ -64,6 +69,7 @@ export interface SmokeContext {
   todo: TodoService
   reschedule: RescheduleService
   reminders: ReminderService
+  importer: ImportService
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -615,6 +621,87 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
       reminders.setConfig(originalReminders)
       await js(`window.gsd.invoke('schedule:setConfig', ${JSON.stringify(originalSchedule.config)})`)
     }
+  })
+
+  await check('import', async () => {
+    const shoot = (process.env.GSD_SMOKE_SHOTS ?? '').split(',').some((r) => r.startsWith('/timetable/import'))
+    const js = <T>(code: string) => win.webContents.executeJavaScript(code, true) as Promise<T>
+    const shot = async (name: string) => {
+      if (!shoot) return
+      await sleep(800)
+      mkdirSync(outDir, { recursive: true })
+      writeFileSync(join(outDir, `smoke_${tag}_${name}.png`), (await win.webContents.capturePage()).toPNG())
+    }
+    const fixture = join(app.getAppPath(), 'tests', 'fixtures', 'timetable-import', 'borderless.png')
+    const b64 = readFileSync(fixture).toString('base64')
+    await js(`location.hash = '#/timetable/import'`)
+    await waitInPage(win, `!!document.querySelector('[data-smoke="import-drop"]')`, 5_000)
+    await shot('import_pick')
+    // 粘贴一张图（和用户 Ctrl+V 一样走 paste 事件 → 图片字节 → 主进程临时目录 → 识别服务）
+    await js(`(() => {
+      const bin = atob('${b64}')
+      const bytes = new Uint8Array(bin.length)
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+      const dt = new DataTransfer()
+      dt.items.add(new File([bytes], 'paste.png', { type: 'image/png' }))
+      window.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt }))
+    })()`)
+    const outcome = await waitInPage(
+      win,
+      `document.querySelector('[data-smoke="import-grid"]') ? 'review' : document.querySelector('[data-smoke="import-error"]') ? 'error' : ''`,
+      150_000,
+    )
+    if (outcome === 'error') {
+      const msg = await js<string>(`document.querySelector('[data-smoke="import-error"]').innerText`)
+      if (!/依赖|识别服务/.test(msg)) throw new Error(`识别出错：${msg}`)
+      const day = await js<{ courses: unknown[] }>(`window.gsd.invoke('timetable:get')`)
+      return { skipped: '识别依赖没装，导入页显示了原因；课表照常可读', courses: day.courses.length }
+    }
+    await shot('import_review')
+    const count = () => js<{ total: number; pending: number; disabled: boolean; warnings: boolean }>(`(() => {
+      const t = document.querySelector('[data-smoke="import-count"]').innerText
+      const m = t.match(/共 (\\d+) 条.*待确认 (\\d+) 条/)
+      return { total: Number(m[1]), pending: Number(m[2]), disabled: document.querySelector('[data-smoke="import-save"]').disabled,
+               warnings: !!document.querySelector('[data-smoke="import-warnings"]:not(.acked)') }
+    })()`)
+    const first = await count()
+    // 有没处理的标黄或没点「知道了」的提示时，保存按钮必须不可用
+    if ((first.pending > 0 || first.warnings) && !first.disabled) throw new Error('还有待确认的，保存按钮却可用')
+    if (first.total === 0) throw new Error('一条课都没识别出来')
+    // 点「知道了」
+    await js(`[...document.querySelectorAll('[data-smoke="import-warnings"] button')].forEach((b) => b.click())`)
+    // 逐条处理标黄：选中 → 能确认就确认，确认不了（要改的）就删掉
+    let edited = 0
+    for (let i = 0; i < 80; i++) {
+      const left = await js<boolean>(`(() => {
+        const b = document.querySelector('[data-smoke="draft-flag"]')
+        if (!b) return false
+        b.click()
+        return true
+      })()`)
+      if (!left) break
+      await sleep(60)
+      if (i === 0) await shot('import_editor')
+      await js(`(() => {
+        const c = document.querySelector('[data-smoke="draft-confirm"]')
+        if (c && !c.disabled) c.click()
+        else [...document.querySelectorAll('[data-smoke="draft-editor"] footer button')].find((b) => b.textContent.includes('删除'))?.click()
+      })()`)
+      edited++
+      await sleep(30)
+    }
+    const ready = await count()
+    if (ready.pending !== 0 || ready.disabled) throw new Error(`处理完标黄后还不能保存：${JSON.stringify(ready)}`)
+    await js(`document.querySelector('[data-smoke="import-save"]').click()`)
+    await waitInPage(win, `(() => { const b = document.querySelector('[data-smoke="import-save-confirm"]'); return b && !b.disabled })()`, 5_000)
+    await shot('import_save')
+    await js(`document.querySelector('[data-smoke="import-save-confirm"]').click()`)
+    await waitInPage(win, `location.hash === '#/timetable'`, 5_000)
+    const tt = await js<{ courses: { name: string; slots: unknown[] }[] }>(`window.gsd.invoke('timetable:get')`)
+    const slots = tt.courses.reduce((n, c) => n + c.slots.length, 0)
+    if (slots !== ready.total) throw new Error(`课表里有 ${slots} 个上课时间，核对页保存的是 ${ready.total} 条`)
+    await shot('import_saved')
+    return { recognized: first.total, pendingAtFirst: first.pending, warnings: first.warnings, savedDisabledAtFirst: first.disabled, handled: edited, saved: ready.total, courses: tt.courses.length }
   })
 
   await check('event', async () => {

@@ -18,7 +18,8 @@ import { MAIN_NAV } from './pages'
 const route = useRoute()
 /** 现在在哪个大栏目：/settings/xxx 都算「设置」 */
 const section = computed(() => `/${route.path.split('/')[1] ?? ''}`)
-const showChat = computed(() => section.value !== '/settings')
+// 设置页、导入课表的核对页（左右两栏要宽）不显示聊天
+const showChat = computed(() => section.value !== '/settings' && route.path !== '/timetable/import')
 
 // 左边栏「今日待办」上的提醒个数（7 号分支）；点系统通知时主进程让页面跳到今日待办
 const router = useRouter()
