@@ -1,0 +1,141 @@
+/**
+ * 页面这一头的聊天状态（9 号分支）：右边的聊天面板用。
+ * 记录在主进程（chat_message 表，只在本机）；发一句走 chat:send，回复从 onChatStream 一段段来，逐字追加到最后一个气泡。
+ *   delta    追加
+ *   restart  主模型答到一半断了、换通义千问从头答：清掉已经显示的字
+ *   done     定稿：换成库里存的那一条；换了模型 / 离线 / 停止的在气泡下面写一行小字
+ */
+import { ref } from 'vue'
+import { ELAINA, type ChatMessageView, type ChatStreamEvent, type OfflineReason } from '@shared/chat'
+import { errorText } from './timetable'
+
+export interface UiMessage {
+  /** 列表的 key：库里的用 id，还没存好的用临时的 */
+  key: string
+  id: number | null
+  from: 'me' | 'her' | 'note'
+  text: string
+  /** 正在一个字一个字地出来 */
+  streaming?: boolean
+  /** 气泡下面的小字（换了模型、离线原因、已停止） */
+  hint?: string
+  /** 离线时给「去设置填密钥」的链接 */
+  needKey?: boolean
+}
+
+const PAGE = 50
+
+export const messages = ref<UiMessage[]>([])
+export const loaded = ref(false)
+export const hasMore = ref(true)
+/** 正在回的那一轮；null = 没在回，可以发 */
+export const turnId = ref<string | null>(null)
+export const chatError = ref<string | null>(null)
+
+export const OFFLINE_HINT: Record<OfflineReason, string> = {
+  no_key: '还没填模型密钥，这是离线回复',
+  unreachable: '两个模型都没连上（网络或服务出错），这是离线回复；课表和待办不受影响',
+}
+
+function fromView(m: ChatMessageView): UiMessage {
+  const ui: UiMessage = { key: `m${m.id}`, id: m.id, from: m.role === 'user' ? 'me' : 'her', text: m.content }
+  if (m.status === 'offline' || m.status === 'error') ui.hint = '离线回复'
+  if (m.status === 'stopped') ui.hint = '已停止'
+  return ui
+}
+
+let started = false
+let tmp = 0
+/** chat:send 还没返回 turnId 时就到了的流（没填密钥时离线回复几乎是立刻的）：先存着，拿到 turnId 再补上 */
+let early: ChatStreamEvent[] = []
+
+function onStream(e: ChatStreamEvent): void {
+  if (e.kind === 'latency') return
+  if (e.turnId !== turnId.value) {
+    if (early.length < 2000) early.push(e)
+    return
+  }
+  const last = messages.value[messages.value.length - 1]
+  const bubble = last && last.streaming ? last : null
+  if (e.kind === 'start') return
+  if (e.kind === 'delta') {
+    if (bubble) bubble.text += e.text
+    return
+  }
+  if (e.kind === 'restart') {
+    if (bubble) {
+      bubble.text = ''
+      bubble.hint = '主模型没响应，换通义千问重新回答'
+    }
+    return
+  }
+  // done
+  if (bubble) {
+    if (e.message) {
+      Object.assign(bubble, fromView(e.message), { streaming: false })
+      if (e.offline) {
+        bubble.hint = OFFLINE_HINT[e.offline]
+        bubble.needKey = e.offline === 'no_key'
+      } else if (e.switched) bubble.hint = '主模型没响应，这句是通义千问回的'
+      else if (e.stopped) bubble.hint = '已停止'
+    } else {
+      // 停止时一个字都没说：去掉空气泡
+      messages.value.splice(messages.value.indexOf(bubble), 1)
+    }
+  }
+  turnId.value = null
+}
+
+/** 第一次打开面板时调：订阅流、读最新的记录 */
+export async function initChat(): Promise<void> {
+  if (started) return
+  started = true
+  window.gsd.onChatStream(onStream)
+  try {
+    const list = await window.gsd.invoke('chat:history', { limit: PAGE })
+    messages.value = list.map(fromView)
+    hasMore.value = list.length === PAGE
+    chatError.value = null
+  } catch (e) {
+    chatError.value = errorText(e)
+  } finally {
+    loaded.value = true
+  }
+}
+
+/** 往上翻：再读更早的一页；返回读到了几条 */
+export async function loadOlder(): Promise<number> {
+  const first = messages.value.find((m) => m.id !== null)
+  if (!hasMore.value || !first) return 0
+  const list = await window.gsd.invoke('chat:history', { before: first.id!, limit: PAGE })
+  messages.value = [...list.map(fromView), ...messages.value]
+  hasMore.value = list.length === PAGE
+  return list.length
+}
+
+export async function sendChat(text: string): Promise<boolean> {
+  const t = text.trim()
+  if (!t || turnId.value) return false
+  try {
+    early = []
+    const r = await window.gsd.invoke('chat:send', t)
+    turnId.value = r.turnId
+    messages.value.push(fromView(r.message))
+    messages.value.push({ key: `t${++tmp}`, id: null, from: 'her', text: '', streaming: true })
+    chatError.value = null
+    const mine = early.filter((x) => x.kind !== 'latency' && x.turnId === r.turnId)
+    early = []
+    for (const x of mine) onStream(x)
+    return true
+  } catch (e) {
+    chatError.value = errorText(e)
+    return false
+  }
+}
+
+export async function stopChat(): Promise<void> {
+  if (turnId.value) await window.gsd.invoke('chat:stop', turnId.value)
+}
+
+/** 还没有记录时显示的开场白（不存库，不发给模型） */
+export const GREETING = ELAINA.greeting

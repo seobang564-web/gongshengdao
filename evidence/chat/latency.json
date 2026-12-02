@@ -1,0 +1,465 @@
+{
+  "spec": "SPEC-AI-4",
+  "note": "连续 50 次聊天请求的首字耗时（只有模型名和耗时，不含内容）",
+  "startedAt": 1796198900224,
+  "count": 50,
+  "ok": 50,
+  "switched": 0,
+  "offline": 0,
+  "medianFirstTokenMs": 1110,
+  "p90FirstTokenMs": 1723,
+  "maxFirstTokenMs": 2098,
+  "pass": true,
+  "samples": [
+    {
+      "i": 1,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1486,
+      "totalMs": 1766
+    },
+    {
+      "i": 2,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1166,
+      "totalMs": 1531
+    },
+    {
+      "i": 3,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 525,
+      "totalMs": 717
+    },
+    {
+      "i": 4,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1380,
+      "totalMs": 1664
+    },
+    {
+      "i": 5,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 808,
+      "totalMs": 956
+    },
+    {
+      "i": 6,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1379,
+      "totalMs": 1634
+    },
+    {
+      "i": 7,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 929,
+      "totalMs": 1333
+    },
+    {
+      "i": 8,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1112,
+      "totalMs": 1555
+    },
+    {
+      "i": 9,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 804,
+      "totalMs": 1079
+    },
+    {
+      "i": 10,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1618,
+      "totalMs": 1860
+    },
+    {
+      "i": 11,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 797,
+      "totalMs": 1257
+    },
+    {
+      "i": 12,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 792,
+      "totalMs": 1297
+    },
+    {
+      "i": 13,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 871,
+      "totalMs": 1162
+    },
+    {
+      "i": 14,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 907,
+      "totalMs": 1220
+    },
+    {
+      "i": 15,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1047,
+      "totalMs": 1362
+    },
+    {
+      "i": 16,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 723,
+      "totalMs": 1245
+    },
+    {
+      "i": 17,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1792,
+      "totalMs": 2247
+    },
+    {
+      "i": 18,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 997,
+      "totalMs": 1423
+    },
+    {
+      "i": 19,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 777,
+      "totalMs": 1046
+    },
+    {
+      "i": 20,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 792,
+      "totalMs": 1384
+    },
+    {
+      "i": 21,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1408,
+      "totalMs": 1967
+    },
+    {
+      "i": 22,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 925,
+      "totalMs": 1366
+    },
+    {
+      "i": 23,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1313,
+      "totalMs": 1571
+    },
+    {
+      "i": 24,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1921,
+      "totalMs": 2400
+    },
+    {
+      "i": 25,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1340,
+      "totalMs": 1579
+    },
+    {
+      "i": 26,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1264,
+      "totalMs": 1442
+    },
+    {
+      "i": 27,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1188,
+      "totalMs": 1394
+    },
+    {
+      "i": 28,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 2098,
+      "totalMs": 2321
+    },
+    {
+      "i": 29,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1108,
+      "totalMs": 1380
+    },
+    {
+      "i": 30,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 2066,
+      "totalMs": 2251
+    },
+    {
+      "i": 31,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 863,
+      "totalMs": 1191
+    },
+    {
+      "i": 32,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1390,
+      "totalMs": 1797
+    },
+    {
+      "i": 33,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1546,
+      "totalMs": 2069
+    },
+    {
+      "i": 34,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1275,
+      "totalMs": 2095
+    },
+    {
+      "i": 35,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1192,
+      "totalMs": 1586
+    },
+    {
+      "i": 36,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1067,
+      "totalMs": 1343
+    },
+    {
+      "i": 37,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 996,
+      "totalMs": 1264
+    },
+    {
+      "i": 38,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1573,
+      "totalMs": 1900
+    },
+    {
+      "i": 39,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1005,
+      "totalMs": 1355
+    },
+    {
+      "i": 40,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 756,
+      "totalMs": 1300
+    },
+    {
+      "i": 41,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1030,
+      "totalMs": 1354
+    },
+    {
+      "i": 42,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1723,
+      "totalMs": 1952
+    },
+    {
+      "i": 43,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 875,
+      "totalMs": 1153
+    },
+    {
+      "i": 44,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 944,
+      "totalMs": 1200
+    },
+    {
+      "i": 45,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1331,
+      "totalMs": 1840
+    },
+    {
+      "i": 46,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1049,
+      "totalMs": 1661
+    },
+    {
+      "i": 47,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1318,
+      "totalMs": 1626
+    },
+    {
+      "i": 48,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 2014,
+      "totalMs": 2557
+    },
+    {
+      "i": 49,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1097,
+      "totalMs": 1493
+    },
+    {
+      "i": 50,
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "switched": false,
+      "offline": false,
+      "firstTokenMs": 1262,
+      "totalMs": 1571
+    }
+  ]
+}

@@ -69,6 +69,10 @@ export interface ImportServiceOptions {
 interface Session {
   dir: string
   touchedAt: number
+  /** 识别用的图（校正后的 normalized.jpg；没有时是原图），「用 AI 识别」再用它 */
+  image?: string
+  imageUrl?: string | null
+  info?: { width: number; height: number; photo: boolean; warped: boolean }
 }
 
 function errorView(code: 'service_down' | 'deps_missing' | 'bad_image' | 'failed', message: string): ImportView {
@@ -95,6 +99,11 @@ export class ImportService {
   /** 9 号分支接 AI：fn = null 表示断开 */
   setVlm(fn: VlmFn | null): void {
     this.vlm = fn
+  }
+
+  /** 接上 AI 了没有（没填通义千问密钥时是 false） */
+  hasVlm(): boolean {
+    return this.vlm !== null
   }
 
   getConfig(): ImportConfig {
@@ -167,6 +176,9 @@ export class ImportService {
 
     let imageUrl: string | null = null
     if (rec.image.file && existsSync(normalized)) imageUrl = `data:image/jpeg;base64,${readFileSync(normalized).toString('base64')}`
+    const image = { width: rec.image.width, height: rec.image.height, photo: rec.image.photo, warped: rec.image.warped }
+    const session = this.sessions.get(id)
+    if (session) Object.assign(session, { image: existsSync(normalized) ? normalized : path, imageUrl, info: image })
     const ms = this.now() - t0
     this.opts.log?.info('import', '识别完成', {
       session: id.slice(0, 8),
@@ -181,7 +193,7 @@ export class ImportService {
       ok: true,
       sessionId: id,
       imageUrl,
-      image: { width: rec.image.width, height: rec.image.height, photo: rec.image.photo, warped: rec.image.warped },
+      image,
       method: parsed.method,
       drafts,
       warnings: parsed.warnings,
@@ -223,10 +235,45 @@ export class ImportService {
     return errorView('service_down', `识别服务没有运行：${msg}`)
   }
 
+  /**
+   * 「没认出来」时用 AI 识别这次导入的图（9 号分支，SPEC-TT-4 的多模态兜底）。
+   * 页面先弹确认框说明会上传这一张图片，consent 必须是 true（只对这一张，不改设置）。结果 method = 'vlm' 进同一个核对页。
+   */
+  async aiRecognize(sessionId: string, consent: unknown): Promise<ImportView> {
+    if (consent !== true) return errorView('failed', '要先同意上传这张图片')
+    const s = this.sessions.get(sessionId)
+    if (!s || !s.image || !existsSync(s.image)) return errorView('failed', '这次导入已经过期了，请重新选图')
+    if (!this.vlm) return errorView('failed', '还没填通义千问的密钥（设置 → 模型密钥）')
+    s.touchedAt = this.now()
+    const t0 = this.now()
+    const periodCount = getPeriods(this.opts.db).length
+    const r = await this.callVlm(s.image, periodCount)
+    const ms = this.now() - t0
+    this.opts.log?.info('import', 'AI 识别完成', { session: sessionId.slice(0, 8), ok: !!r.courses, courses: r.courses?.length ?? 0, ms })
+    if (!r.courses) return errorView('failed', `AI 识别没成功：${'message' in r.status ? r.status.message : '原因不明'}`)
+    const drafts = fromVlm(r.courses)
+    return {
+      ok: true,
+      sessionId,
+      imageUrl: s.imageUrl ?? null,
+      image: s.info ?? { width: 0, height: 0, photo: false, warped: false },
+      method: 'vlm',
+      drafts,
+      warnings: [],
+      maxPeriod: Math.max(0, ...drafts.map((d) => d.endPeriod)),
+      ai: r.status,
+      ms,
+    }
+  }
+
   /** AI 核验：设置开了、同意过、接上了 AI 才调；任何失败都只影响 AI 那一半 */
   private async aiCheck(imagePath: string, periodCount: number): Promise<{ status: AiStatus; courses?: VlmCourse[] }> {
     const cfg = this.getConfig()
     if (!cfg.aiCheck || cfg.aiConsentAt === null) return { status: { state: 'off' } }
+    return this.callVlm(imagePath, periodCount)
+  }
+
+  private async callVlm(imagePath: string, periodCount: number): Promise<{ status: AiStatus; courses?: VlmCourse[] }> {
     if (!this.vlm) return { status: { state: 'unavailable' } }
     let timer: NodeJS.Timeout | undefined
     try {

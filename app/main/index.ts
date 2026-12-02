@@ -8,10 +8,11 @@
  *
  * 现在只有一个主窗口（我的岛屿、今日待办、课程表、设置，右边带聊天面板）。桌面场景窗口、托盘是 18 号分支。
  */
-import { app, BrowserWindow, dialog, nativeTheme, Notification, powerMonitor, shell } from 'electron'
+import { app, BrowserWindow, dialog, nativeTheme, net, Notification, powerMonitor, safeStorage, shell } from 'electron'
 import { join } from 'node:path'
 import { APPEARANCE_KEY, normalizeAppearance } from '@shared/appearance'
-import { EVENT_CHANNEL, NAVIGATE_CHANNEL } from '@shared/ipc'
+import { CHAT_STREAM_CHANNEL, EVENT_CHANNEL, NAVIGATE_CHANNEL } from '@shared/ipc'
+import type { ChatStreamEvent } from '@shared/chat'
 import { openAndMigrate, type Db } from './db'
 import { getSetting } from './db/settings'
 import { EventBus } from './events'
@@ -24,6 +25,12 @@ import { runSmoke } from './smoke'
 import { ReminderService, type Notify } from './reminders'
 import { RescheduleService } from './reschedule'
 import { TodoService } from './todo'
+import { ChatService } from './chat'
+import { LlmClient } from './llm/client'
+import { KeyStore } from './llm/keys'
+import { ModelService, readModelConfig } from './llm/models'
+import { makeVlm } from './llm/vlm'
+import type { LlmOverride } from './smoke'
 
 const SMOKE = process.env.GSD_SMOKE === '1'
 const DEV_URL = process.env.ELECTRON_RENDERER_URL
@@ -185,12 +192,70 @@ function boot() {
     mainLog.warn('import', '清理导入临时目录失败', { err: e instanceof Error ? e : new Error(String(e)) })
   }
 
-  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, devUrl: DEV_URL })
+  // 模型调用层与聊天（9 号分支）：密钥用 safeStorage 加密存在 userData/model-keys.json，只给模型调用层发请求时用。
+  // 启动验证（smoke）时换成本机的假接口和假密钥（llmOverride），不碰真密钥、不连外网
+  const llmLog = createLogger({ dir: logDir, name: 'llm' })
+  const keys = new KeyStore({
+    file: join(userData, 'model-keys.json'),
+    cipher: {
+      available: () => safeStorage.isEncryptionAvailable(),
+      encrypt: (plain) => safeStorage.encryptString(plain),
+      decrypt: (data) => safeStorage.decryptString(data),
+    },
+    log: mainLog,
+  })
+  const llmOverride: LlmOverride = { config: null, keys: null }
+  const mainDb = db
+  const llm = new LlmClient({
+    getConfig: () => (SMOKE && llmOverride.config) || readModelConfig(mainDb),
+    getKey: (p) => (SMOKE && llmOverride.keys ? (llmOverride.keys[p] ?? null) : keys.get(p)),
+    // Electron 的 net.fetch 走 Chromium 的网络栈，跟着系统代理
+    fetch: net.fetch.bind(net) as unknown as typeof fetch,
+    log: llmLog,
+  })
+  const broadcastChat = (e: ChatStreamEvent) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed()) win.webContents.send(CHAT_STREAM_CHANNEL, e)
+    }
+  }
+  // 课表 AI 核验：填了通义千问密钥才接上（ImportService 自己再查用户同意没有）
+  const vlm = makeVlm(llm)
+  const refreshVlm = () => importer.setVlm(llm.hasKey('qwen') ? vlm : null)
+  refreshVlm()
+  const chat = new ChatService({ db, llm, todo, push: broadcastChat, log: mainLog })
+  const models = new ModelService({
+    db,
+    keys,
+    llm,
+    onKeysChanged: refreshVlm,
+    // 开发版把首字耗时测试的结果直接写进仓库的 evidence/chat/
+    latencyFile: app.isPackaged ? null : join(app.getAppPath(), 'evidence', 'chat', 'latency.json'),
+    onLatencyProgress: (done, total, lastMs) => broadcastChat({ kind: 'latency', done, total, lastMs }),
+    log: mainLog,
+  })
+
+  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, chat, models, devUrl: DEV_URL })
   mainWindow = createMainWindow()
   // 启动验证时不在这里看：smoke 自己拨好数据再调 tick，免得开发机上的真提醒混进来
   if (!SMOKE) tick('startup')
 
-  if (SMOKE) void runSmoke({ win: mainWindow, db, bus, ocr, log, todo, reschedule, reminders, importer })
+  if (SMOKE) {
+    void runSmoke({
+      win: mainWindow,
+      db,
+      bus,
+      ocr,
+      log,
+      todo,
+      reschedule,
+      reminders,
+      importer,
+      chat,
+      llmOverride,
+      refreshVlm,
+      logDir,
+    })
+  }
 }
 
 // 同一时间只开一个实例：两个实例同时写一个数据库、各拉一个识别服务，都会出问题

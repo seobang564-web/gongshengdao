@@ -72,22 +72,21 @@ export const SETTINGS_PAGES: SettingsPage[] = [
   {
     path: 'model',
     title: '模型密钥',
-    summary: 'DeepSeek 和通义千问的 API 密钥，只加密存在本机。',
-    branch: '12 号 feat/llm-client',
-    todo: ['填写和清除密钥（safeStorage 加密）', '测试连接'],
+    summary: 'DeepSeek 和通义千问的 API 密钥（只加密存在这台电脑上）、模型名和测试连接。',
+    component: () => import('./settings/ModelPage.vue'),
   },
   {
     path: 'persona',
     title: '人物',
     summary: '聊天对象：伊蕾娜和老师。',
-    branch: '17 号 feat/persona',
+    branch: '11 号 feat/memory',
     todo: ['两张人设卡', '切换对话对象的方式'],
   },
   {
     path: 'assets',
     title: '资源目录',
     summary: '岛屿、教室、木屋三个场景的视频放在哪个文件夹（视频不随安装包分发）。',
-    branch: '20 号 feat/clip-player',
+    branch: '13 号 feat/player',
     todo: ['选择资源目录', '检查三份片段清单是否齐全'],
   },
   {

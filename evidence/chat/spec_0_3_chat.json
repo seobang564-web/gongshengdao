@@ -1,0 +1,51 @@
+{
+  "spec": "SPEC-0-3",
+  "case": "聊天记录 60 轮（前 40 轮已在摘要里）后再聊 4 句",
+  "history": {
+    "rounds": 60,
+    "summarizedRounds": 40
+  },
+  "chatRequests": [
+    {
+      "messages": 40,
+      "chars": 2736,
+      "historyRoundsSent": 19,
+      "oldestRoundSent": 42,
+      "hasImage": false
+    },
+    {
+      "messages": 40,
+      "chars": 2727,
+      "historyRoundsSent": 18,
+      "oldestRoundSent": 43,
+      "hasImage": false
+    },
+    {
+      "messages": 40,
+      "chars": 2718,
+      "historyRoundsSent": 17,
+      "oldestRoundSent": 44,
+      "hasImage": false
+    },
+    {
+      "messages": 40,
+      "chars": 2709,
+      "historyRoundsSent": 16,
+      "oldestRoundSent": 45,
+      "hasImage": false
+    }
+  ],
+  "summaryRequests": [
+    {
+      "roundsSent": 4,
+      "rounds": "41-44",
+      "hasImage": false
+    }
+  ],
+  "checks": {
+    "noImageInChat": true,
+    "atMost20RoundsPerRequest": true,
+    "summarizedRoundsNeverResent": true,
+    "summaryOnlyNewlyDropped": true
+  }
+}

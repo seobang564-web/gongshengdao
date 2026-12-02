@@ -49,12 +49,13 @@ describe('不能进日志的内容', () => {
     ).toEqual({ apiKey: '***', Authorization: '***', nested: { access_token: '***', password: '***', model: 'deepseek-chat' } })
   })
 
-  it('名字像密钥但值是数字、布尔的照常记（首字耗时、用量要进日志）', () => {
-    expect(redact({ firstTokenMs: 420, totalTokens: 1536, hasApiKey: true, token: 'abc' })).toEqual({
+  it('名字像密钥但值是数字、布尔、null 的照常记（首字耗时、用量要进日志）', () => {
+    expect(redact({ firstTokenMs: 420, totalTokens: 1536, hasApiKey: true, token: 'abc', promptTokens: null })).toEqual({
       firstTokenMs: 420,
       totalTokens: 1536,
       hasApiKey: true,
       token: '***',
+      promptTokens: null,
     })
   })
 

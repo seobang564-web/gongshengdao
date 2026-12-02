@@ -1,7 +1,7 @@
 # 共生岛 · 功能开发说明
 
 > 给做**功能开发**（课表、排程、聊天、桌面播放器）的对话看。美术（建模、动画、渲染）另有交接文档 `docs/04_Harness/交接文档_claude.md`，两边讲的不一样时，**功能开发以本文为准**。
-> 更新：2026-12-02（8 号分支 `feat/timetable-import`：课表导入）。
+> 更新：2026-12-02（9 号分支 `feat/chat`：模型调用层与聊天）。
 
 ## 1. 先读什么
 | 要做的事 | 读 |
@@ -10,6 +10,7 @@
 | 判断做完没有 | `docs/02_规约/验收规约.md`（SPEC 编号）；任务状态在 `docs/05_Global_Plan_Tasks/Tasks.md` |
 | 接播放器、状态机 | `docs/04_Harness/播放器接入说明.md`、`木屋室内接入说明.md` |
 | 课表导入、接 AI 核验 | `docs/04_Harness/课表导入说明.md`、`docs/03_ADR/ADR-010_课表识别引擎.md` |
+| 调模型、接聊天、工具调用、记忆 | `docs/04_Harness/聊天接入说明.md` |
 | 桌面窗口 | `docs/03_ADR/ADR-008_桌面层窗口.md` |
 | 为什么这样选型 | `docs/03_ADR/`（数据库访问见 ADR-009） |
 
@@ -25,7 +26,7 @@
 npm run dev         # 开发：热更新
 npm test            # Vitest 全部测试
 npm run typecheck   # 主进程 + 渲染进程类型检查
-npm run smoke       # 构建后真的启动一遍，检查窗口 / 数据库 / Python 互通 / 课表 / 调课 / 排程 / 待办 / 重排 / 提醒 / 课表导入 / 事件 / 日志
+npm run smoke       # 构建后真的启动一遍，检查窗口 / 数据库 / Python 互通 / 课表 / 调课 / 排程 / 待办 / 重排 / 提醒 / 课表导入 / 聊天 / 事件 / 日志
 npm run evidence:timetable   # 课表测试 + 逐条结果写进 evidence/timetable_core/
 npm run evidence:override    # 调课测试 + SPEC-TM-3 逐步结果写进 evidence/course_override/
 npm run evidence:scheduler   # 排程测试 + SPEC-SC-1 对拍、固定用例、200 组统计写进 evidence/scheduler/
@@ -33,23 +34,27 @@ npm run evidence:todo        # 待办测试 + 全流程记录、SPEC-0-4 断网�
 npm run evidence:reschedule  # 重排确认测试 + SPEC-SC-6 逐步结果写进 evidence/reschedule_confirm/
 npm run evidence:reminders   # 提醒测试 + 各场景时间线写进 evidence/reminders/
 npm run evidence:import      # 课表导入测试 + 合成集 / 真实集准确率、SPEC-TT-5/6 写进 evidence/timetable_import/（要 .venv）
+npm run evidence:chat        # 聊天测试 + SPEC-0-3 抓包、SPEC-AI-5 切换时间线写进 evidence/chat/（本机假接口，不连外网）
 node scripts/reminder-demo.mjs  # 手动演示：临时数据启动应用，马上弹截止风险系统通知（先 npm run build）
 ```
 - `npm run smoke` 默认把结果写进 `evidence/app_scaffold/`；设 `GSD_SMOKE_OUT=evidence/<目录>` 改地方，`GSD_SMOKE_SHOTS=/,/timetable,/settings/term` 另外截这些页。
 - Node 24；Python 3.9 以上。识别服务的骨架只用标准库；**课表识别要仓库主目录的 `.venv`**（`python3 -m venv .venv && .venv/bin/pip install -r services/ocr/requirements.txt`，约 300 MB，worktree 共用主目录这一份）。没装时服务照样起来，只有导入报「缺依赖」，`npm test` 里真识别的那组测试跳过。
 - 环境变量：`GSD_PYTHON` 指定 Python 解释器（不设就按 `app/main/ocr-python.ts`：本目录 `.venv` → worktree 主目录 `.venv` → 系统 python3）；`GSD_IMPORT_DATASET` 指定真实课表测试集（默认 `~/Desktop/共生岛/课表测试集`）；`GSD_USER_DATA` 指定数据目录（数据库和日志），调试时用它避开正式数据。
+- 模型密钥不在任何环境变量和文件里：用户自己在 设置 → 模型密钥 填（`npm run dev`）。真实调用只有那一页的「测试连接」「首字耗时测试」和真聊天；`npm test` / smoke 都用本机假接口 `app/main/llm/fake-server.ts`。
 
 ## 4. 目录
 ```
 app/main/        主进程。index.ts 入口；db/ 数据库与迁移；log/ 日志；events.ts 事件总线；
                  ocr-bridge.ts 识别服务的桥；ipc.ts IPC 通道；smoke.ts 启动验证；todo.ts 待办（改库 + 重排）；
                  reschedule.ts 重排确认（出方案不写库，确认才写）；reminders.ts 提醒调度（每 30 秒按现在的状态算到点的）；
-                 timetable-import.ts 课表导入（会话、临时目录、AI 核验接口）；ocr-python.ts 开发时用哪个 Python
+                 timetable-import.ts 课表导入（会话、临时目录、AI 核验接口）；ocr-python.ts 开发时用哪个 Python；
+                 chat.ts 聊天（存记录、拼上下文、流式推给页面、摘要）；llm/ 模型调用层（client 主备切换、sse、keys 密钥、
+                 models 设置页后台、vlm 课表多模态、latency 首字耗时、fake-server 测试用假接口）
 app/preload/     只暴露 window.gsd（invoke / onEvent / onNavigate）
 app/renderer/    Vue 3 页面，一个主窗口：左边栏（我的岛屿 / 今日待办 / 课程表 / 设置）｜中间的页面｜右边的聊天
                  src/pages.ts 页面表；src/pages/ 大栏目的页；src/settings/ 设置里的分页；
-                 src/components/ 标志、图标、小枝、草丛、聊天面板、待办卡、任务表单、临时活动表单、重排确认卡片、提醒条；src/sample.ts 示例聊天（9 号接上后删掉）
-                 src/timetable.ts、src/todo.ts、src/reschedule.ts、src/reminders.ts 页面这头的课表 / 待办 / 重排确认 / 提醒状态
+                 src/components/ 标志、图标、小枝、草丛、聊天面板、待办卡、任务表单、临时活动表单、重排确认卡片、提醒条
+                 src/timetable.ts、src/todo.ts、src/reschedule.ts、src/reminders.ts、src/chat.ts 页面这头的课表 / 待办 / 重排确认 / 提醒 / 聊天状态
                  public/local/ 只放本机的素材（头像），不进仓库
 app/shared/      主进程、页面、测试共用：events.ts 事件，ipc.ts 通道和类型；
                  timetable/ 课表的纯逻辑（周次位图、教学周、节次、按天查课、调课叠加与检查、录入检查）
@@ -57,6 +62,7 @@ app/shared/      主进程、页面、测试共用：events.ts 事件，ipc.ts �
                  todo/ 待办的纯逻辑（一段的状态、截止标注、待办卡拼装、任务列表汇总）
                  reschedule/ 重排确认的纯逻辑（改动的种类、方案对比、三行卡片文案）
                  reminders/ 提醒的纯逻辑（到点判断、截止风险档位与间隔、睡觉时段、暂停时刻、设置检查、固定模板）
+                 chat/ 聊天的纯逻辑（模型配置与检查、人设卡、规则、日程快照、上下文拼装、流式事件）
                  timetable-import/ 课表导入的纯逻辑（表头、字段解析、坐标聚类、标黄、AI 核验对比、合并、准确率）
 services/ocr/    Python 识别服务。rpc.py 通信层；main.py 登记方法；timetable/ 课表识别（预处理、切格、OCR 引擎）；
                  tools/make_synthetic.py 合成课表；tests/ Python 单元测试；requirements.txt 锁死的依赖
@@ -155,6 +161,16 @@ blender/         美术流水线（功能开发不动）
 - 日志只记方法、格数、条数、耗时，不记识别出来的字和图片。
 - 测试夹具 `tests/fixtures/timetable-import/`：4 张合成课表图（程序画的，没有真实信息）+ 真值 + 录好的识别结果（`*.rec.json`）；识别服务的输出变了就重录（`课表导入说明.md` 第 7 节）。真实课表和标注放仓库外，不进 Git。
 
+### 聊天（9 号分支定的）
+- 调模型只走 `LlmClient.chat(req)`（`app/main/llm/client.ts`，OpenAI 兼容，默认流式）：DeepSeek 为主、通义千问为备；没填密钥的那家跳过，连不上 / 非 2xx / 10 秒没首字 / 流断了或停住 10 秒 → 换下一家；都不行 → `offline`，调用方给 `PersonaCard.offline` 固定回复。用户中止不切换。`purpose` 只用来记日志（`chat` / `summary` / `vlm` / `test` / `latency` / `reminder` / `memory`）。别的分支别自己 `fetch` 模型。
+- 密钥：`KeyStore`（`app/main/llm/keys.ts`）用 safeStorage 加密存 `userData/model-keys.json`；**不进 settings 表、日志、仓库，也不回给页面**（页面只看到 `hasKey` 布尔值）。加密不可用就不保存。模型名、地址在 settings 的 `model.config`（`validateModelConfig`，只收 https，本机地址可 http）。
+- 日志（name `llm`）每次调用一行：用途、模型、首字 / 总耗时、工具名、是否切换 / 离线、每家结果、字数和 token 数。**不传内容进去**，对方的错误说明也不记（只记 HTTP 状态和错误码）。
+- 聊天记录（迁移 008：`chat_message`、`chat_summary`）只在本机；`ChatService`（`app/main/chat.ts`）一次只答一句（`ChatBusyError`），流式事件走 `CHAT_STREAM_CHANNEL`（preload 的 `onChatStream`）。
+- 上下文（`@shared/chat` 的 `buildContext`）：人设卡 → 规则 → 日程快照（≤ 1200 字，`getDay` + `TodoService.today()`）→ 相关记忆（≤ 800，11 号 `setMemoryProvider`）→ 更早的摘要（≤ 600）→ 最近 20 轮，合计 ≤ 6000 字，超了先丢最早的轮。挤出最近 20 轮、没进摘要的攒够 4 轮做一次增量摘要，摘要请求只带这几轮（SPEC-0-3）。
+- 人设卡在 `@shared/chat/persona.ts`（伊蕾娜，只用于非商业课程演示）；规则 `CHAT_RULES` 现在是「还不能直接改日程」，10 号接工具后改。
+- 课表多模态：`index.ts` 里有通义千问密钥时 `importer.setVlm(makeVlm(llm))`，密钥改了跟着刷新；VL 走 `kind: 'vl'`、不流式、85 秒超时。「没认出来」时页面先弹同意框，再调 `import:aiRecognize(会话, true)`。
+- smoke 换模型地址用 `LlmOverride`，只在 `GSD_SMOKE=1` 时生效。给 10、11 号的接口见 `聊天接入说明.md` 第 5 节。
+
 ### 识别服务
 - 协议是标准输入输出上的 JSON Lines，见 `services/ocr/rpc.py` 开头。加方法：在 Python 里 `@method("名字")`，主进程用 `ocr.request('名字', 参数)`。
 - 标准输出只走协议，Python 里的 `print` 和第三方库的输出都会进日志，不会搞乱协议。
@@ -170,9 +186,9 @@ blender/         美术流水线（功能开发不动）
 - 颜色只用 `app/renderer/src/styles.css` 里的变量（`light-dark(浅, 深)`），组件里不直接写颜色值。
 - 现成的样式：`.page` / `.page-head` / `.page-title`（小枝 + 标题 + 副标题）、`.section-head`、`.card`、`.btn`（描边）和 `.btn.leaf`（草绿底）、`.rise`（进场上浮）。图标用 `<AppIcon name="…">`，加图标在 `components/AppIcon.vue` 的表里加一项。
 - 大栏目都已经有自己的页了（今日待办 `pages/TodoPage.vue`，`/todo` 和 `/todo/tasks` 两个标签）；设置里的分页做到时改 `src/pages.ts` 里对应那一项的 `component`。
-- 首页今日安排里的课和任务都是真的（2、5 号分支）；聊天记录还是 `src/sample.ts` 里的示例数据，9 号分支接聊天（`components/ChatPanel.vue` 里的 `send()`）；岛屿画面现在是一张夜景静帧，13 号分支换成视频。
+- 首页今日安排里的课和任务都是真的（2、5 号分支）；右边聊天是真的（9 号，`components/ChatPanel.vue` + `src/chat.ts`）；岛屿画面现在是一张夜景静帧，13 号分支换成视频。
 - 今日课程卡是 `components/TodayCourses.vue`（14 号分支的桌面卡片可以直接用）。
-- 头像图片放 `app/renderer/public/local/avatar.png`（不进仓库，人物形象有版权）；没有这个文件时显示魔女帽剪影。
+- 头像图片放 `app/renderer/public/local/avatar.png`（不进仓库，人物形象有版权）；没有这个文件时显示魔女帽剪影。**新开 worktree 时它不会跟过来**（不进 Git），要从仓库主目录的同一位置拷一份，否则聊天头像变成帽子。
 - 动画都要在系统开了「减弱动态效果」时停掉（`styles.css` 末尾统一处理了，新加的动画用 `animation` / `transition` 写就会被覆盖到）。
 
 ## 6. 现在的状态
@@ -186,4 +202,5 @@ blender/         美术流水线（功能开发不动）
 | 6 `feat/reschedule-confirm` | Mac 上完成：迁移 006（event 表、schedule_block.pinned）；`RescheduleService` 出方案不写库（`db.peek`）、确认才写、暂不调整钉住、放弃、方案过时 / 过期；临时活动、调课增删、每日必做减量、标红的段重新安排都走三行确认卡片；待办卡显示临时活动、冲突段标红；SPEC-SC-6 三个场景（含开题 4.6 班会固定用例）+ 调课 2 个 + 减量 3 个用例；619 个测试通过，`npm run smoke` 10 项全过（`evidence/reschedule_confirm/`）。**Windows 上还没跑过** |
 | 7 `feat/reminders` | Mac 上完成：迁移 007（reminder、risk_alert）；`ReminderService` 每 30 秒 / 启动 / 唤醒按现在的状态算到点的提醒（纯函数 `dueReminders`）：上课前、阶段开始前、超时问进度（每段一次）、截止风险动态间隔与最短间隔、知道了不解除、暂停到今晚 / 明早、睡觉时段只记不弹、重启 / 唤醒不补发；截止风险同时发系统通知；事件 `reminder` / `deadline_risk` 补了 `reminderId` 等字段；提醒条、左边栏个数、设置 → 提醒；669 个测试通过，`npm run smoke` 11 项全过（`evidence/reminders/`）；系统通知的手动截图没拿到：开发版（没签名的 Electron）没有出现在 macOS 的通知列表里，主进程日志里是 `notified: true`；截图留到 15 号打包出安装包后补。**Windows 上还没跑过（Windows 的系统通知要设 AppUserModelID，15 号打包时做）** |
 | 8 `feat/timetable-import` | Mac 上完成：识别服务（OpenCV 切格、透视校正、RapidOCR，依赖在 `.venv`）、字段解析、坐标聚类、核对页（三类标黄 + AI 核验不一致）、替换 / 追加保存、设置 → 课表导入（AI 核验开关与同意）；合成课表 24 张字段级准确率 96.9%（有线 + 拍照 97.4%）、用户的真实课表 1 张全对，两次识别一致；SPEC-TT-1/2/4（聚类）/5/6 ✅（用户 12-02 定）；`npm test` 全过（真识别一组要 `.venv`），`npm run smoke` 12 项全过（`evidence/timetable_import/`）。**AI 核验的真实调用在 9 号；Windows 上还没跑过（PyInstaller 打包在 15 号）** |
-| 9–15 | 未开始（2026-12-02 把原来的 8–15 号合并成 8 个分支，见 `功能分支.md`；代码注释里的旧编号按该文第 7 节换算） |
+| 9 `feat/chat` | Mac 上完成自动化部分：模型调用层（流式、主备切换、离线回复、safeStorage 密钥、只记耗时不记内容）、设置 → 模型密钥（测试连接、首字耗时测试）、右边聊天面板接真数据（流式、停止、往上翻加载更早的）、迁移 008、上下文拼装与增量摘要、伊蕾娜人设卡、课表 AI 核验 / 「用 AI 识别」接上通义千问 VL；课表导入顺带两处（用户 12-02 要的）：核对页加「全部确认无误」，金智教务（ehall）「周次,星期N,节次,教室」写法的解析修好（用户真实课表 16 门全对，合成集 96.94% 不变）；SPEC-0-3、SPEC-AI-5 ✅（本机假接口），12-02 用户填真密钥：两家测试连接都通、50 次首字中位数 1110 ms（SPEC-AI-4 ✅）、真实课表 AI 核验（TT-7 ✅）（`evidence/chat/`）；`npm test` 全过，`npm run smoke` 13 项全过。**故意填错密钥的切换演示、「用 AI 识别」的真实调用待补；Windows 上还没跑过（safeStorage、系统代理在 15 号验）** |
+| 10–15 | 未开始（2026-12-02 把原来的 8–15 号合并成 8 个分支，见 `功能分支.md`；代码注释里的旧编号按该文第 7 节换算） |

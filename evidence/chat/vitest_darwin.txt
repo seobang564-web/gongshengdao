@@ -1,0 +1,64 @@
+RUN  v5.1.2 <仓库>
+
+ ✓ tests/llm-sse.test.ts > SSE 解析 > 整段一次喂和按任意字节切开（包括切在汉字中间）结果一样
+ ✓ tests/llm-sse.test.ts > SSE 解析 > [DONE] 记下结束；注释行忽略；坏行跳过
+ ✓ tests/llm-sse.test.ts > SSE 解析 > CRLF 换行也行；最后一段没有空行也处理
+ ✓ tests/llm-sse.test.ts > SSE 解析 > 工具调用分段：名字、参数分几段来
+ ✓ tests/llm-sse.test.ts > SSE 解析 > 推理过程和用量单独记
+ ✓ tests/llm-sse.test.ts > SSE 解析 > 错误码只留安全字符，不留说明
+ ✓ tests/llm-latency.test.ts > 首字耗时测试（SPEC-AI-4） > 50 句不同的测试话；中位数、P90
+ ✓ tests/llm-latency.test.ts > 首字耗时测试（SPEC-AI-4） > 依次调 50 次，不带聊天记录；中位数 ≤ 2 秒算通过
+ ✓ tests/llm-latency.test.ts > 首字耗时测试（SPEC-AI-4） > 有离线的（没出字）就不算通过；超过 2 秒不通过
+ ✓ tests/llm-keys.test.ts > 密钥保存 > 加密写文件，文件里没有明文；新实例读回来一样
+ ✓ tests/llm-keys.test.ts > 密钥保存 > 清除只清那一家
+ ✓ tests/llm-keys.test.ts > 密钥保存 > 加密不可用时不保存，也不写明文
+ ✓ tests/llm-keys.test.ts > 密钥保存 > 解不开（换了电脑）当作没填
+ ✓ tests/llm-keys.test.ts > 密钥保存 > 格式检查：空、带空格、太短都不收
+ ✓ tests/llm-keys.test.ts > 密钥保存 > KeyStore 没有把密钥交给页面的方法：status 只有布尔值
+ ✓ tests/llm-keys.test.ts > 模型配置 > 默认值、坏值回默认
+ ✓ tests/llm-keys.test.ts > 模型配置 > 地址只收 https（本机可以 http），不收带用户名、问号的
+ ✓ tests/chat-context.test.ts > 上下文拼装 > 顺序：人设 → 规则 → 现在 → 记忆 → 摘要，然后是最近的对话
+ ✓ tests/chat-context.test.ts > 上下文拼装 > 没有记忆、没有摘要时这两节不出现（记忆是 11 号的空位）
+ ✓ tests/chat-context.test.ts > 上下文拼装 > 最多 20 轮；firstTurnId 指第 20 轮之前的都该进摘要
+ ✓ tests/chat-context.test.ts > 上下文拼装 > 总字数不超过 6000：长对话从最老的一轮往外挤，最新一轮一定在
+ ✓ tests/chat-context.test.ts > 上下文拼装 > 一句特别长的话截断到 1500 字，照样放进去
+ ✓ tests/chat-context.test.ts > 上下文拼装 > 切轮：一句用户的话开一轮；开头没有用户的话的回复自成一轮
+ ✓ tests/chat-context.test.ts > 日程快照 > 开题 4.3 的周四：第 8 周双周、三门课、上完的标出来、待办和截止
+ ✓ tests/chat-context.test.ts > 日程快照 > 没设学期：说不知道第几周
+ ✓ tests/import-vlm.test.ts > 课表 AI 核验（通义千问 VL） > 没同意：一个请求都不发（SPEC-0-3、TT-7）
+ ✓ tests/import-vlm.test.ts > 课表 AI 核验（通义千问 VL） > 同意并打开：发一个请求给通义千问的 VL 模型，带这张图（data URL）和固定提示词；结果对比进草稿
+ ✓ tests/import-vlm.test.ts > 课表 AI 核验（通义千问 VL） > AI 出错（通义千问 500）：只用本地结果，提示原因
+ ✓ tests/import-vlm.test.ts > 课表 AI 核验（通义千问 VL） > 没填通义千问密钥：AI 核验打开了也是「还没接上」，不发请求
+ ✓ tests/import-vlm.test.ts > 「没认出来」时用 AI 识别（多模态兜底，SPEC-TT-4） > AI 核验关着：识别结果是 failed、没发请求；点「用 AI 识别」并同意 → 发一张图，结果 method = vlm 进核对页
+ ✓ tests/import-vlm.test.ts > 「没认出来」时用 AI 识别（多模态兜底，SPEC-TT-4） > 会话已经没了 / 没接 AI：给原因，不发请求
+ ✓ tests/llm-client.test.ts > 模型调用层 > 默认超时是 10 秒（开题 5.8）
+ ✓ tests/chat-service.test.ts > 聊天服务 > 一轮：存用户这句 → start / delta… / done → 存回复；上下文带日程快照
+ ✓ tests/chat-service.test.ts > 聊天服务 > 正在回的时候再发 → 报错；空话、太长报错
+ ✓ tests/chat-service.test.ts > 聊天服务 > 两家都不可用 → 存一句固定的离线回复（status offline），不进以后的上下文
+ ✓ tests/chat-service.test.ts > 聊天服务 > 换模型从头答：restart 原样推给页面
+ ✓ tests/chat-service.test.ts > 聊天服务 > 停止：说出的半句存成 stopped
+ ✓ tests/chat-service.test.ts > 聊天服务 > 超过 20 轮：攒够 4 轮做一次摘要，只发被挤出去的那几轮；之后上下文带摘要、不带那几轮
+ ✓ tests/chat-service.test.ts > 聊天服务 > 摘要失败不影响聊天，下次再试
+ ✓ tests/chat-service.test.ts > 聊天服务 > 记忆空位：11 号接上以后进【相关记忆】；检索出错当作没有
+ ✓ tests/chat-service.test.ts > 聊天记录表 > 翻页、清空
+ ✓ tests/chat-spec.test.ts > SPEC-0-3：发给模型的只有当次要用的文字 > 聊天：60 轮历史 + 摘要 → 请求里只有最近 20 轮、没有图片；摘要请求只带刚挤出去的几轮
+ ✓ tests/chat-spec.test.ts > SPEC-0-3：发给模型的只有当次要用的文字 > 课表导入：AI 核验关着 → 0 个请求；打开并同意 → 只发 1 张图，不带聊天内容
+ ✓ tests/llm-client.test.ts > 模型调用层 > 正常：DeepSeek 流式逐段回来，记首字耗时；请求是 OpenAI 格式
+ ✓ tests/llm-client.test.ts > 模型调用层 > keep-alive 注释不算首字
+ ✓ tests/llm-client.test.ts > 模型调用层 > 主模型出错（500）→ 换通义千问
+ ✓ tests/llm-client.test.ts > 模型调用层 > 密钥不对（401 invalid_api_key）→ 换备用，记错误码
+ ✓ tests/llm-client.test.ts > 模型调用层 > 主模型不响应（超过首字超时）→ 换备用
+ ✓ tests/llm-client.test.ts > 模型调用层 > 答到一半断开 → onRestart 后备用从头答
+ ✓ tests/llm-client.test.ts > 模型调用层 > 答到一半停住超过卡住超时 → 换备用
+ ✓ tests/llm-client.test.ts > 模型调用层 > 两家都失败 → offline: unreachable
+ ✓ tests/llm-client.test.ts > 模型调用层 > 没填 DeepSeek 密钥 → 直接用通义千问，不算切换、不等
+ ✓ tests/llm-client.test.ts > 模型调用层 > 两家都没填密钥 → offline: no_key，一个请求都不发
+ ✓ tests/llm-client.test.ts > 模型调用层 > 用户中止 → 不切换、不算离线
+ ✓ tests/llm-client.test.ts > 模型调用层 > tools 原样发出去，分段的 tool_calls 拼回来（10 号用）
+ ✓ tests/llm-client.test.ts > 模型调用层 > 不流式（摘要、VL）：一次拿到整段，用请求自己的超时
+ ✓ tests/llm-client.test.ts > 模型调用层 > 日志：每次一行，有模型、首字耗时、是否切换、工具名；没有内容和密钥
+ ✓ tests/chat-spec.test.ts > SPEC-AI-5：主模型不可用时切换或提示，日程不受影响 > 主模型 10 秒不响应 → 第 10 秒切到通义千问（真的等 10 秒）
+ ✓ tests/chat-spec.test.ts > SPEC-AI-5：主模型不可用时切换或提示，日程不受影响 > 主模型出错（500）→ 马上换通义千问；两家都不可用 → 离线回复，课表、待办、勾选照常
+
+ Test Files  8 passed (8)
+      Tests  59 passed (59)

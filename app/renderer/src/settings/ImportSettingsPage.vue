@@ -3,19 +3,22 @@
  * 设置 → 课表导入（8 号分支）：AI 核验开关。
  * 本地识别为主；打开后，导入时把同一张课表图片发给通义千问再认一遍，和本地结果不一致的地方在核对页标黄，由用户选用或改。
  * 第一次打开先弹说明框，点「同意并打开」才存（主进程也查：没有同意时刻不让打开，SPEC-0-3）。
- * 通义千问的调用和密钥在 9 号分支；那之前打开了也只会在核对页提示「还没接上」。
+ * 通义千问的调用和密钥在 9 号分支（设置 → 模型密钥）：没填密钥时打开了也只会在核对页提示「还没接上」。
  */
 import { onMounted, ref } from 'vue'
 import type { ImportConfig } from '@shared/timetable-import'
 import { errorText } from '../timetable'
 
 const config = ref<ImportConfig | null>(null)
+/** 填了通义千问的密钥没有（9 号分支） */
+const qwenKey = ref(true)
 const error = ref<string | null>(null)
 const dialog = ref<HTMLDialogElement | null>(null)
 
 onMounted(async () => {
   try {
     config.value = await window.gsd.invoke('import:getConfig')
+    qwenKey.value = (await window.gsd.invoke('model:getConfig')).hasKey.qwen
   } catch (e) {
     error.value = errorText(e)
   }
@@ -58,7 +61,9 @@ async function agree() {
         <li>会上传的：只有这次导入的那张课表图片。</li>
         <li>不会上传的：已有的课表、待办、聊天记录。</li>
         <li>没网、没填模型密钥或者 AI 出错时，自动跳过核验，只用本地结果。</li>
-        <li class="pending">通义千问的调用和密钥由 9 号分支（聊天）接入；接上之前打开这里，核对页会提示「还没接上」。</li>
+        <li v-if="!qwenKey" class="pending">
+          还没填通义千问的密钥，打开了也用不上：先去 <RouterLink to="/settings/model">设置 → 模型密钥</RouterLink> 填好。
+        </li>
       </ul>
       <p v-if="config.aiConsentAt" class="consent">已于 {{ new Date(config.aiConsentAt).toLocaleString() }} 同意上传课表图片。</p>
     </div>

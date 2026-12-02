@@ -41,7 +41,7 @@
 | T-P2-02 | 预处理 + 表格线检测切单元格 | 10 张切格成功率 | 8 timetable-import | ✅ Mac 上通过：`services/ocr/timetable/preprocess.py`（透视校正、缩放、二值化）、`grid.py`（横竖线、补外框、合并单元格行跨度）；合成的有线截图、拍照 12 张都切格成功，Python 单元测试 7 个（`services/ocr/tests/`）。真实课表待测；**Windows 上还没跑过** |
 | T-P2-03 | PaddleOCR 子进程 + JSON 通信 | 单元格文字输出 | 8 timetable-import | ✅ RapidOCR（PaddleOCR 的 PP-OCRv6 模型，ADR-010）：`timetable.recognize / deps / warmup`，输出带置信度和坐标的 JSON（`docs/04_Harness/课表导入说明.md`）；同一张图两次结果逐字节一致；依赖在 `.venv`，没装时服务照样起来。**Windows 上还没跑过（PyInstaller 打包在 15 号）** |
 | T-P2-04 | 字段解析（课程名 / 教师 / 周次 / 教室） | SPEC-TT-2 | 8 timetable-import | ✅ `app/shared/timetable-import/`（表头、字段、O/l 纠正、一格两门拆分、去掉教学班号、格子里的「1-2节」定节次）；合成课表字段级准确率 96.9%、真实课表 1 张 100%，61 个字段规则测试 |
-| T-P2-05 | 兜底：坐标聚类、多模态模型 | SPEC-TT-4 | 8 timetable-import（坐标聚类）、9 chat（多模态） | ✅（8 号部分）**坐标聚类完成**：`cluster.ts`（表头分列、节次分行、彩色卡片、漏认的星期 / 节次推算），合成无边框 + 卡片 12 张都得到可核对结果；**多模态部分留给 9 号**：AI 核验的对比和界面、固定 JSON 格式、`ImportService.setVlm` 接口已做好，9 号只实现调用 |
+| T-P2-05 | 兜底：坐标聚类、多模态模型 | SPEC-TT-4 | 8 timetable-import（坐标聚类）、9 chat（多模态） | ✅（8 号）坐标聚类；🟡（9 号）多模态：`ImportService.setVlm(makeVlm(llm))` 接上通义千问 VL，「没认出来」时同意后「用 AI 识别」进核对页、AI 核验对比，本机假接口测试全过（`tests/import-vlm.test.ts`）。真实课表 + 真密钥的 AI 核验做过（TT-7 ✅）；「没认出来 → 用 AI 识别」的真实调用没走到（那张本地就认出来了），待补 |
 | T-P2-06 | 核对页（标黄规则） | SPEC-TT-5/6 | 8 timetable-import | ✅ Mac 上通过：`/timetable/import`（左原图 + 框、右网格、编辑、AI 核验不一致并排采用）、设置 → 课表导入（AI 核验开关 + 同意）；替换 / 追加两种保存（保留时段 id 和调课记录）；SPEC-TT-5、TT-6 ✅；smoke 12 项全过（`evidence/timetable_import/`）。**Windows 上还没跑过** |
 | T-P2-07 | 课表数据表、教学周与节次换算、按天查课 | SPEC-TM-1/2 | 2 timetable-core | ✅ 迁移 002、`app/shared/timetable/`、`app/main/db/timetable.ts`；调课由 3 号接上（`evidence/timetable_core/`） |
 | T-P2-08 | 周次位图解析（从 T-P2-04 拆出） | SPEC-TT-3 | 2 timetable-core | ✅ `app/shared/timetable/weeks.ts`，45/45 |
@@ -51,8 +51,8 @@
 ## 4. P3 AI 聊天
 | 编号 | 任务 | 验证 | 分支 | 状态 |
 |---|---|---|---|---|
-| T-P3-01 | 模型调用层（主 / 备切换、流式输出） | SPEC-AI-4/5 | 9 chat | ⬜ |
-| T-P3-02 | 聊天窗口与上下文拼接（课表、待办、记忆、人设） | 对话样例 | 9 chat | ⬜ |
+| T-P3-01 | 模型调用层（主 / 备切换、流式输出） | SPEC-AI-4/5 | 9 chat | ✅ Mac 上：`app/main/llm/`（OpenAI 兼容、流式 SSE、DeepSeek → 通义千问 → 离线回复，10 秒无首字 / 出错 / 断流切换，密钥 safeStorage，日志只记模型、耗时、工具名、是否切换），本机假接口测试全过，SPEC-AI-5 ✅（`evidence/chat/`）。12-02 真密钥：两家测试连接都通，50 次首字中位数 1110 ms（SPEC-AI-4 ✅，`latency.json`）；故意填错密钥的切换演示待补；Windows 上还没跑过（safeStorage 用 DPAPI、net.fetch 走系统代理，15 号验） |
+| T-P3-02 | 聊天窗口与上下文拼接（课表、待办、记忆、人设） | 对话样例 | 9 chat | ✅ Mac 上：右边聊天面板接真数据、流式逐字、停止；迁移 008（chat_message、chat_summary），记录只在本机；上下文「人设 → 规则 → 日程快照 → 记忆空位 → 摘要 → 最近 20 轮」≤ 6000 字；伊蕾娜人设卡；smoke 的 chat 一项全过。12-02 用户和真模型聊过（8 句，首字中位数 1550 ms，`real_run.json` 只记耗时）；记忆、老师人设在 11 号；Windows 上还没跑过 |
 | T-P3-03 | 工具调用：新增任务、记录进度、调课 + 口头答应检测 | SPEC-AI-1/2、SC-5 | 10 chat-tools | ⬜ |
 | T-P3-04 | 记忆抽取、检索、删除 | SPEC-AI-3（删除部分） | 11 memory | ⬜ |
 | T-P3-05 | 人物主动消息：进度询问、截止风险、记忆到期跟进、每日问候（跟进从 T-P3-04 拆出） | SPEC-AI-3（跟进部分） | 11 memory | ⬜ |
