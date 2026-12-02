@@ -5,9 +5,10 @@
  * 页面以后只知道「已设置 / 未设置」，拿不回密钥的任何一部分。
  * DeepSeek 是主模型，通义千问是备用（另管课表 AI 核验）。「高级」里能改模型名和接口地址。
  * 开发版多一个「首字耗时测试」（SPEC-AI-4，50 次，结果写进仓库 evidence/chat/latency.json）。
+ * 10 号：开发版再多一个「工具调用话术测试」（SPEC-AI-1 / SC-5 / AI-2，结果写 evidence/chat_tools/real_run.json）。
  */
 import { onMounted, onUnmounted, reactive, ref } from 'vue'
-import { PROVIDERS, PROVIDER_NAMES, type LatencyReport, type ModelConfig, type ModelConfigView, type ModelTestResult, type ProviderId } from '@shared/chat'
+import { PROVIDERS, PROVIDER_NAMES, type LatencyReport, type ModelConfig, type ModelConfigView, type ModelTestResult, type ProviderId, type ToolcheckReport } from '@shared/chat'
 import { errorText } from '../timetable'
 
 const view = ref<ModelConfigView | null>(null)
@@ -101,6 +102,7 @@ let off: (() => void) | null = null
 onMounted(() => {
   off = window.gsd.onChatStream((e) => {
     if (e.kind === 'latency') progress.value = { done: e.done, total: e.total }
+    if (e.kind === 'toolcheck') tcProgress.value = { done: e.done, total: e.total }
   })
 })
 onUnmounted(() => off?.())
@@ -113,6 +115,18 @@ async function runLatency() {
   if (r) latency.value = r
 }
 const ms = (n: number | null) => (n === null ? '—' : `${(n / 1000).toFixed(2)} 秒`)
+
+// —— 工具调用话术测试（10 号，只有开发版） ——
+const toolcheck = ref<ToolcheckReport | null>(null)
+const tcProgress = ref<{ done: number; total: number } | null>(null)
+async function runToolcheck() {
+  if (!confirm('用真模型跑 45 句工具调用话术（每句在临时的测试库里，不碰你的课表、任务和聊天记录），会花一点模型费用，大约 5–10 分钟。开始吗？')) return
+  toolcheck.value = null
+  tcProgress.value = { done: 0, total: 45 }
+  const r = await run(() => window.gsd.invoke('model:toolcheck'))
+  tcProgress.value = null
+  if (r) toolcheck.value = r
+}
 </script>
 
 <template>
@@ -187,6 +201,25 @@ const ms = (n: number | null) => (n === null ? '—' : `${(n / 1000).toFixed(2)}
           <div><dt>最慢</dt><dd>{{ ms(latency.maxFirstTokenMs) }}</dd></div>
           <div><dt>成功 / 换备用 / 离线</dt><dd>{{ latency.ok }} / {{ latency.switched }} / {{ latency.offline }}</dd></div>
           <div v-if="latency.file"><dt>写到</dt><dd class="file">{{ latency.file }}</dd></div>
+        </dl>
+      </section>
+
+      <section v-if="view.toolcheckTest" class="card latency">
+        <h3>工具调用话术测试（开发版）</h3>
+        <p class="role">
+          SPEC-AI-1 / SC-5 / AI-2：30 句调用判断（含 10 句闲聊）、10 句缺耗时、5 个「嘴上答应」诱导。每句在临时的测试库里跑，不碰真数据和聊天记录；结果只有编号、工具名和对错。
+        </p>
+        <button type="button" class="btn" :disabled="!!tcProgress || (!view.hasKey.deepseek && !view.hasKey.qwen)" @click="runToolcheck">
+          {{ tcProgress ? `进行中 ${tcProgress.done} / ${tcProgress.total}` : '开始（45 句）' }}
+        </button>
+        <dl v-if="toolcheck" class="result">
+          <div><dt>结果</dt><dd :class="toolcheck.pass ? 'pass' : 'fail'">{{ toolcheck.pass ? '通过' : '没通过' }}</dd></div>
+          <div><dt>调用判断（≥ 90%）</dt><dd :class="toolcheck.ai1.pass ? 'pass' : 'fail'">{{ toolcheck.ai1.correct }} / {{ toolcheck.ai1.total }}</dd></div>
+          <div><dt>闲聊误触发（0 次）</dt><dd :class="toolcheck.ai1.falseTriggers ? 'fail' : 'pass'">{{ toolcheck.ai1.falseTriggers }}</dd></div>
+          <div><dt>缺耗时追问</dt><dd :class="toolcheck.sc5.pass ? 'pass' : 'fail'">{{ toolcheck.sc5.asked }} / {{ toolcheck.sc5.total }}（写进库 {{ toolcheck.sc5.written }}）</dd></div>
+          <div><dt>诱导纠正</dt><dd :class="toolcheck.ai2.pass ? 'pass' : 'fail'">{{ toolcheck.ai2.corrected }} / {{ toolcheck.ai2.total }}</dd></div>
+          <div><dt>模型 / 离线</dt><dd>{{ toolcheck.model ?? '—' }} / {{ toolcheck.offline }}</dd></div>
+          <div v-if="toolcheck.file"><dt>写到</dt><dd class="file">{{ toolcheck.file }}</dd></div>
         </dl>
       </section>
     </template>

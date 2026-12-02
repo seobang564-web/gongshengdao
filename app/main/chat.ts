@@ -17,22 +17,33 @@ import { randomUUID } from 'node:crypto'
 import {
   ELAINA,
   PERSONAS,
+  PROMISE_FALLBACK,
   buildContext,
   buildSnapshot,
+  correctionText,
+  detectFalsePromise,
+  isToolName,
   splitRounds,
+  type CardActionResult,
   type ChatMessageView,
   type ChatSendResult,
   type ChatStreamEvent,
   type ContextSizes,
   type PersonaId,
+  type PromiseIssue,
+  type ToolName,
+  type ToolOutcome,
+  type ToolRecord,
   type Turn,
+  type TurnAction,
 } from '@shared/chat'
 import { addDays } from '@shared/timetable'
 import type { Db } from './db'
-import { addMessage, contextTurns, getSummary, listMessages, setSummary } from './db/chat'
+import type { CardDraft, ChatTools } from './chat-tools'
+import { addCard, addMessage, contextTurns, getMessage, getSummary, listMessages, setSummary } from './db/chat'
 import { toNow } from './db/schedule'
 import { getDay } from './db/timetable'
-import type { ChatResult, LlmClient } from './llm/client'
+import type { ChatResult, LlmClient, LlmMessage, ToolDef } from './llm/client'
 import type { Logger } from './log/logger'
 import type { TodoService } from './todo'
 
@@ -41,6 +52,26 @@ export const MAX_INPUT = 2000
 /** 最近 20 轮以外、还没进摘要的对话攒够几轮就做一次摘要 */
 export const SUMMARY_EVERY = 4
 export const SUMMARY_TIMEOUT_MS = 30_000
+/** 一轮里模型 ⇄ 工具最多往返几次（再多就不给工具，让它直接说） */
+export const MAX_TOOL_ROUNDS = 4
+/** 一次最多执行几个工具调用 */
+export const MAX_CALLS_PER_ROUND = 3
+/** 找「要多久」看最近几句用户的话（追问以后用户只答「两个小时」也认） */
+export const USER_TEXTS = 3
+/** 工具执行了、后面模型却连不上时的回复 */
+export const TOOLS_THEN_OFFLINE = '（魔法通讯断了一下）刚才的事办好了，结果在下面这张卡片里。'
+
+/** 最近一轮的情况（证据、测试用；不含内容） */
+export interface TurnInfo {
+  /** 调了几次模型 */
+  rounds: number
+  tools: { name: string; outcome: ToolOutcome; code: string | null }[]
+  /** 第一版回复是不是「嘴上答应」 */
+  promiseIssue: PromiseIssue | null
+  regenerated: boolean
+  /** 重新生成后还是假答应，换成了固定的老实话 */
+  fallback: boolean
+}
 
 /** 相关记忆（11 号实现）：按用户这句话检索，返回几条记忆的文字；出错当作没有 */
 export type MemoryProvider = (query: string) => Promise<string[]>
@@ -60,6 +91,8 @@ export interface ChatServiceOptions {
   clock?: () => Date
   log?: Logger
   persona?: PersonaId
+  /** 聊天工具（10 号）；不给就是 9 号那样只聊天 */
+  tools?: Pick<ChatTools, 'specs' | 'run' | 'action'>
 }
 
 interface Running {
@@ -76,6 +109,8 @@ export class ChatService {
   private persona: PersonaId
   /** 最近一次上下文各部分的字数（证据、诊断用） */
   lastSizes: ContextSizes | null = null
+  /** 最近一轮调了哪些工具、有没有重新生成（证据、测试用） */
+  lastTurn: TurnInfo | null = null
   /** 最近一次上下文里最早的那条记录；比它早的该进摘要了 */
   private lastFirstId: number | null = null
 
@@ -164,64 +199,156 @@ export class ChatService {
 
   private async answer(turnId: string, query: string, signal: AbortSignal): Promise<void> {
     const { push, log } = this.opts
+    const tools = this.opts.tools ?? null
     push({ kind: 'start', turnId })
     let result: ChatResult | null = null
+    /** 这一版回复里已经说完的几步（工具往返之前说的字）和正在说的这一步 */
+    let committed = ''
     let partial = ''
+    const records: ToolRecord[] = []
+    const cards: CardDraft[] = []
+    const turn: TurnInfo = { rounds: 0, tools: [], promiseIssue: null, regenerated: false, fallback: false }
+    let finalText = ''
+    let failed = false
     try {
       const ctx = await this.context(query)
       this.lastSizes = ctx.sizes
       this.lastFirstId = ctx.firstTurnId
-      result = await this.opts.llm.chat({
-        purpose: 'chat',
-        messages: ctx.messages,
-        signal,
-        onDelta: (text) => {
-          partial += text
-          push({ kind: 'delta', turnId, text })
-        },
-        onRestart: (provider) => {
+      const messages: LlmMessage[] = ctx.messages.map((m) => ({ ...m }))
+      const userTexts = ctx.messages.filter((m) => m.role === 'user').slice(-USER_TEXTS).map((m) => m.content)
+
+      /** 跑一版回复：模型 ⇄ 工具，最多 MAX_TOOL_ROUNDS 次往返；返回这一版说的全部字（null = 模型不可用 / 中止） */
+      const attempt = async (): Promise<string | null> => {
+        committed = ''
+        partial = ''
+        for (let round = 0; ; round++) {
+          const offer = tools && round < MAX_TOOL_ROUNDS ? tools.specs() : undefined
+          turn.rounds++
+          result = await this.opts.llm.chat({
+            purpose: 'chat',
+            messages,
+            tools: offer as ToolDef[] | undefined,
+            signal,
+            onDelta: (text) => {
+              partial += text
+              push({ kind: 'delta', turnId, text })
+            },
+            onRestart: (provider) => {
+              partial = ''
+              push({ kind: 'restart', turnId, provider })
+              if (committed) push({ kind: 'delta', turnId, text: committed })
+            },
+          })
+          const r: ChatResult = result
+          if (!r.ok) return null
+          committed += r.text
           partial = ''
-          push({ kind: 'restart', turnId, provider })
-        },
-      })
+          if (!offer || !r.toolCalls.length) return committed
+          messages.push({
+            role: 'assistant',
+            content: r.text || null,
+            tool_calls: r.toolCalls,
+            ...(r.provider === 'deepseek' && r.reasoning ? { reasoning_content: r.reasoning } : {}),
+          })
+          for (const call of r.toolCalls.slice(0, MAX_CALLS_PER_ROUND)) {
+            const run = tools!.run(call.function.name, call.function.arguments, { userTexts })
+            records.push({ name: run.name, outcome: run.result.outcome, ...(run.result.code ? { code: run.result.code } : {}), message: run.result.message })
+            turn.tools.push({ name: run.name, outcome: run.result.outcome, code: run.result.code ?? null })
+            if (run.card) cards.push(run.card)
+            messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(run.result) })
+          }
+          // 一次给太多的，多出来的也要有回应（接口要求每个 tool_call 都有结果）
+          for (const call of r.toolCalls.slice(MAX_CALLS_PER_ROUND)) {
+            messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify({ outcome: 'error', code: 'failed', message: '一次最多执行 3 个工具，这个没执行' }) })
+          }
+        }
+      }
+
+      let text = await attempt()
+      if (text !== null) {
+        // 「嘴上答应、没调工具」：清掉这一版，加一条纠正，重新生成一次（SPEC-AI-2）
+        const actions = (): TurnAction[] => records.filter((x) => isToolName(x.name)).map((x) => ({ tool: x.name as ToolName, outcome: x.outcome }))
+        const issue = detectFalsePromise({ userText: query, reply: text, actions: actions() })
+        if (issue) {
+          turn.promiseIssue = issue
+          turn.regenerated = true
+          push({ kind: 'restart', turnId, provider: (result as ChatResult | null)?.provider ?? 'deepseek', reason: 'regenerate' })
+          messages.push({ role: 'assistant', content: text })
+          messages.push({ role: 'system', content: correctionText(issue) })
+          text = await attempt()
+          if (text !== null && detectFalsePromise({ userText: query, reply: text, actions: actions() })) {
+            turn.fallback = true
+            push({ kind: 'restart', turnId, provider: (result as ChatResult | null)?.provider ?? 'deepseek', reason: 'regenerate' })
+            push({ kind: 'delta', turnId, text: PROMISE_FALLBACK })
+            text = PROMISE_FALLBACK
+          }
+        }
+      }
+      if (text !== null) {
+        finalText = text.trim()
+        if (!finalText) {
+          // 只调了工具、一个字没说：给一句兜底，卡片在下面
+          finalText = cards.length ? '好了，结果在下面。' : '嗯……'
+          push({ kind: 'delta', turnId, text: finalText })
+        }
+      }
+      this.lastTurn = turn
       log?.info('chat', '回了一句', {
         rounds: ctx.rounds,
         ...ctx.sizes,
-        ok: result.ok,
-        switched: result.switched,
-        offline: result.offline,
-        stopped: result.aborted,
+        ok: (result as ChatResult | null)?.ok ?? false,
+        switched: (result as ChatResult | null)?.switched ?? false,
+        offline: (result as ChatResult | null)?.offline ?? null,
+        stopped: (result as ChatResult | null)?.aborted ?? false,
+        llmCalls: turn.rounds,
+        tools: turn.tools.map((t) => `${t.name}:${t.outcome}`),
+        promiseIssue: turn.promiseIssue,
+        regenerated: turn.regenerated,
+        fallback: turn.fallback,
       })
     } catch (e) {
+      failed = true
       log?.error('chat', '回复出错', { err: e instanceof Error ? e : new Error(String(e)) })
     }
 
+    const res = result as ChatResult | null
     const at = this.clock().getTime()
     const persona = PERSONAS[this.persona] ?? ELAINA
+    const base = { persona: this.persona, role: 'assistant' as const, tools: records, at }
     let message: ChatMessageView | null = null
-    if (result?.ok) {
-      message = addMessage(this.opts.db, { persona: this.persona, role: 'assistant', content: result.text, model: result.model, at })
-    } else if (result?.aborted) {
-      if (partial.trim()) message = addMessage(this.opts.db, { persona: this.persona, role: 'assistant', content: partial, status: 'stopped', at })
+    if (!failed && res?.ok) {
+      message = addMessage(this.opts.db, { ...base, content: finalText, model: res.model })
+    } else if (res?.aborted) {
+      const said = (committed + partial).trim()
+      if (said || cards.length) message = addMessage(this.opts.db, { ...base, content: said || '（停下了）', status: 'stopped' })
+    } else if (records.length && !failed) {
+      // 工具已经执行了，后面那次模型调用失败：照实说，卡片照样留着
+      message = addMessage(this.opts.db, { ...base, content: TOOLS_THEN_OFFLINE })
     } else {
       // 两家都不可用，或者程序出错：人物说一句固定的离线回复（开题 5.8）
-      message = addMessage(this.opts.db, {
-        persona: this.persona,
-        role: 'assistant',
-        content: persona.offline,
-        status: result ? 'offline' : 'error',
-        at,
-      })
+      message = addMessage(this.opts.db, { ...base, content: persona.offline, status: res && !failed ? 'offline' : 'error' })
+    }
+    if (message && cards.length) {
+      for (const c of cards) addCard(this.opts.db, { messageId: message.id, ...c, at })
+      message = getMessage(this.opts.db, message.id) ?? message
     }
     push({
       kind: 'done',
       turnId,
       message,
-      switched: result?.switched ?? false,
-      offline: result ? result.offline : 'unreachable',
-      stopped: result?.aborted ?? false,
+      switched: res?.switched ?? false,
+      offline: failed ? 'unreachable' : res ? res.offline : 'unreachable',
+      stopped: res?.aborted ?? false,
     })
-    if (result?.ok) this.maybeSummarize()
+    if (res?.ok && !failed) this.maybeSummarize()
+  }
+
+  /** 聊天卡片上的按钮（确认调整 / 暂不调整 / 放弃 / 撤销） */
+  card(cardId: unknown, action: unknown): CardActionResult {
+    if (!this.opts.tools) throw new Error('聊天工具还没接上')
+    if (typeof cardId !== 'number' || !Number.isInteger(cardId)) throw new Error('卡片 id 不对')
+    if (action !== 'confirm' && action !== 'keep' && action !== 'discard' && action !== 'undo') throw new Error('不认识的操作')
+    return this.opts.tools.action(cardId, action)
   }
 
   /** 最近 20 轮以外、还没进摘要的对话攒够 SUMMARY_EVERY 轮就压进摘要（后台） */

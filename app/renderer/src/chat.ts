@@ -4,10 +4,13 @@
  *   delta    追加
  *   restart  主模型答到一半断了、换通义千问从头答：清掉已经显示的字
  *   done     定稿：换成库里存的那一条；换了模型 / 离线 / 停止的在气泡下面写一行小字
+ *   changed  主进程里改了待办 / 课表（10 号：聊天工具、卡片按钮）：重读
+ * 10 号：回复下面可以有卡片（结果卡可撤销、待确认卡三个按钮），按钮走 chat:card，主进程处理完换成新的卡片。
  */
 import { ref } from 'vue'
-import { ELAINA, type ChatMessageView, type ChatStreamEvent, type OfflineReason } from '@shared/chat'
-import { errorText } from './timetable'
+import { ELAINA, type CardAction, type ChatCardView, type ChatMessageView, type ChatStreamEvent, type OfflineReason } from '@shared/chat'
+import { errorText, reloadTimetable } from './timetable'
+import { reloadTodo } from './todo'
 
 export interface UiMessage {
   /** 列表的 key：库里的用 id，还没存好的用临时的 */
@@ -21,6 +24,8 @@ export interface UiMessage {
   hint?: string
   /** 离线时给「去设置填密钥」的链接 */
   needKey?: boolean
+  /** 这句回复下面的卡片（10 号） */
+  cards?: ChatCardView[]
 }
 
 const PAGE = 50
@@ -39,6 +44,7 @@ export const OFFLINE_HINT: Record<OfflineReason, string> = {
 
 function fromView(m: ChatMessageView): UiMessage {
   const ui: UiMessage = { key: `m${m.id}`, id: m.id, from: m.role === 'user' ? 'me' : 'her', text: m.content }
+  if (m.cards?.length) ui.cards = m.cards
   if (m.status === 'offline' || m.status === 'error') ui.hint = '离线回复'
   if (m.status === 'stopped') ui.hint = '已停止'
   return ui
@@ -50,7 +56,12 @@ let tmp = 0
 let early: ChatStreamEvent[] = []
 
 function onStream(e: ChatStreamEvent): void {
-  if (e.kind === 'latency') return
+  if (e.kind === 'latency' || e.kind === 'toolcheck') return
+  if (e.kind === 'changed') {
+    if (e.scopes.includes('timetable')) void reloadTimetable()
+    if (e.scopes.includes('todo')) void reloadTodo()
+    return
+  }
   if (e.turnId !== turnId.value) {
     if (early.length < 2000) early.push(e)
     return
@@ -65,7 +76,7 @@ function onStream(e: ChatStreamEvent): void {
   if (e.kind === 'restart') {
     if (bubble) {
       bubble.text = ''
-      bubble.hint = '主模型没响应，换通义千问重新回答'
+      if (e.reason !== 'regenerate') bubble.hint = '主模型没响应，换通义千问重新回答'
     }
     return
   }
@@ -123,7 +134,7 @@ export async function sendChat(text: string): Promise<boolean> {
     messages.value.push(fromView(r.message))
     messages.value.push({ key: `t${++tmp}`, id: null, from: 'her', text: '', streaming: true })
     chatError.value = null
-    const mine = early.filter((x) => x.kind !== 'latency' && x.turnId === r.turnId)
+    const mine = early.filter((x) => 'turnId' in x && x.turnId === r.turnId)
     early = []
     for (const x of mine) onStream(x)
     return true
@@ -135,6 +146,26 @@ export async function sendChat(text: string): Promise<boolean> {
 
 export async function stopChat(): Promise<void> {
   if (turnId.value) await window.gsd.invoke('chat:stop', turnId.value)
+}
+
+/** 卡片按钮的出错提示（卡片 id → 一句话） */
+export const cardErrors = ref<Record<number, string>>({})
+
+/** 点卡片上的按钮：确认调整 / 暂不调整 / 放弃 / 撤销；主进程处理完把卡片换成新的样子 */
+export async function cardAction(cardId: number, action: CardAction): Promise<void> {
+  try {
+    const r = await window.gsd.invoke('chat:card', cardId, action)
+    for (const m of messages.value) {
+      const i = m.cards?.findIndex((c) => c.id === cardId) ?? -1
+      if (i >= 0) m.cards!.splice(i, 1, r.card)
+    }
+    const next = { ...cardErrors.value }
+    if (r.error) next[cardId] = r.error
+    else delete next[cardId]
+    cardErrors.value = next
+  } catch (e) {
+    cardErrors.value = { ...cardErrors.value, [cardId]: errorText(e) }
+  }
 }
 
 /** 还没有记录时显示的开场白（不存库，不发给模型） */

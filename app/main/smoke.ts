@@ -26,6 +26,8 @@
  *   chat          聊天（9 号分支）：模型地址换成本机的假接口（假密钥，不连外网）→ 在聊天面板里打字发送 → 气泡一段段长出来（流式）→
  *                 库里存了一问一答，请求里有人设和今天的日程、没有图片；主模型出错 → 通义千问接上、气泡下写「通义千问回的」；
  *                 两家都出错 → 固定离线回复，这时今日待办照常能读（SPEC-AI-5）；刷新页面记录还在
+ *   chat_tools    聊天工具（10 号分支）：假接口让模型调 add_task → 聊天里出结果卡片、库里有这个任务 → 点「撤销」→ 删掉；
+ *                 再让模型调一个压在已有阶段上的 add_event → 待确认卡片、库里还没有活动 → 点「确认调整」→ 活动写进库、阶段挪开
  *   event         主进程发的事件，页面收到了（走 preload 的 onEvent）
  *   log           日志文件写出来了
  *
@@ -42,7 +44,7 @@ import { join } from 'node:path'
 import type { ScheduleStateEvent } from '@shared/events'
 import type { Db } from './db'
 import { MIGRATIONS } from './db'
-import { buildPlanInput, deleteTask, listBlocks, listTasks, replan, saveTask, toNow } from './db/schedule'
+import { buildPlanInput, deleteTask, listBlocks, listEvents, listTasks, removeEvent, replan, saveTask, toNow } from './db/schedule'
 import { getSetting, setSetting } from './db/settings'
 import { checkPlan, spanText } from '@shared/schedule'
 import { addDays, todayOf } from '@shared/timetable'
@@ -89,6 +91,7 @@ export interface LlmOverride {
   keys: Partial<Record<ProviderId, string>> | null
 }
 
+const clockMinutes = (c: string) => Number(c.slice(0, 2)) * 60 + Number(c.slice(3, 5))
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** 每 100 毫秒在页面里求一次值，直到结果为真或超时 */
@@ -816,6 +819,109 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
         requests: fake.requests.map((r) => r.provider),
       }
     } finally {
+      ctx.llmOverride.config = null
+      ctx.llmOverride.keys = null
+      ctx.refreshVlm()
+      await fake.close()
+    }
+  })
+
+  await check('chat_tools', async () => {
+    const js = <T = unknown>(code: string) => win.webContents.executeJavaScript(code, true) as Promise<T>
+    const shoot = (process.env.GSD_SMOKE_SHOTS ?? '').split(',').includes('/chat')
+    const shot = async (name: string) => {
+      if (!shoot) return
+      await sleep(600)
+      mkdirSync(outDir, { recursive: true })
+      writeFileSync(join(outDir, `smoke_${tag}_${name}.png`), (await win.webContents.capturePage()).toPNG())
+    }
+    const fake = new FakeOpenAi()
+    await fake.start()
+    ctx.llmOverride.config = {
+      deepseek: { ...DEFAULT_MODEL_CONFIG.deepseek, baseUrl: fake.baseUrl('deepseek') },
+      qwen: { ...DEFAULT_MODEL_CONFIG.qwen, baseUrl: fake.baseUrl('qwen') },
+    }
+    ctx.llmOverride.keys = { deepseek: 'sk-smoke-fake-deepseek-0000', qwen: 'sk-smoke-fake-qwen-0000' }
+    const now = toNow(new Date())
+    const tomorrow = addDays(now.date, 1)
+    let eventArgs: { title: string; date: string; start: string; end: string } | null = null
+    const helper = ctx.todo.saveTask({ title: '冒烟测试报告', kind: 'homework', estimateMin: 30, deadline: { date: addDays(now.date, 2), time: '23:59' } })
+    const lastUser = (body: Record<string, unknown>) => String([...(body.messages as { role: string; content: unknown }[])].reverse().find((m) => m.role === 'user')?.content ?? '')
+    fake.respond('deepseek', (body) => {
+      const msgs = body.messages as { role: string; content: unknown }[]
+      const last = msgs.at(-1)!
+      if (last.role === 'tool') {
+        const r = JSON.parse(String(last.content)) as { outcome: string }
+        return { mode: 'ok', reply: r.outcome === 'proposal' ? '方案放在下面了，你确认一下。' : '加好了，结果在下面。' }
+      }
+      if (lastUser(body).includes('冒烟测试作业')) {
+        return { mode: 'ok', toolCall: { name: 'add_task', arguments: JSON.stringify({ title: '冒烟测试作业', kind: 'homework', estimate_min: 40, deadline_date: tomorrow, deadline_time: '23:59' }) } }
+      }
+      if (lastUser(body).includes('冒烟测试班会') && eventArgs) return { mode: 'ok', toolCall: { name: 'add_event', arguments: JSON.stringify(eventArgs) } }
+      return { mode: 'ok', reply: '嗯。' }
+    })
+    const cleanup: (() => void)[] = []
+    try {
+      await js(`location.hash = '#/'`)
+      await waitInPage(win, `!!document.querySelector('[data-smoke="chat-input"]')`, 5_000)
+      const say = async (text: string) => {
+        await js(`(() => {
+          const i = document.querySelector('[data-smoke="chat-input"]')
+          i.value = ${JSON.stringify(text)}
+          i.dispatchEvent(new Event('input'))
+          document.querySelector('[data-smoke="chat-send"]').click()
+        })()`)
+      }
+      const cardSel = (tool: string) => `[...document.querySelectorAll('[data-smoke="chat-card"][data-tool="${tool}"]')].at(-1)`
+
+      // 1. 加任务：模型调 add_task → 结果卡片 → 库里有、首页今日安排重读 → 点「撤销」→ 删掉
+      await say('帮我加个冒烟测试作业，明天交，四十分钟')
+      await waitInPage(win, `(() => { const c = ${cardSel('add_task')}; return c && c.dataset.status === 'done' })()`, 15_000)
+      const added = listTasks(db).find((t) => t.title === '冒烟测试作业')
+      if (!added) throw new Error('卡片出来了，库里却没有这个任务')
+      cleanup.push(() => {
+        if (listTasks(db).some((t) => t.id === added.id)) ctx.todo.deleteTask(added.id)
+      })
+      await shot('chat_tools')
+      await js(`${cardSel('add_task')}.querySelector('[data-smoke="chat-card-undo"]').click()`)
+      await waitInPage(win, `(() => { const c = ${cardSel('add_task')}; return c && c.dataset.status === 'undone' })()`, 5_000)
+      if (listTasks(db).some((t) => t.id === added.id)) throw new Error('撤销以后任务还在')
+
+      // 2. 冲突的活动：压在「冒烟测试报告」第一段上 → 待确认卡片，库里没有活动 → 点「确认调整」→ 写进库
+      const block = listBlocks(db, { taskId: helper.id }).find((b) => b.status === 'planned')
+      let proposal: Record<string, unknown> = { skipped: '没有空档排出测试段，跳过冲突活动这一步' }
+      if (block) {
+        const hh = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+        eventArgs = { title: '冒烟测试班会', date: block.date, start: hh(block.startMin), end: hh(Math.min(block.endMin, block.startMin + 20)) }
+        const eventsBefore = listEvents(db).length
+        await say('明天有个冒烟测试班会')
+        await waitInPage(win, `(() => { const c = ${cardSel('add_event')}; return c && c.dataset.status === 'pending' })()`, 15_000)
+        if (listEvents(db).length !== eventsBefore) throw new Error('还没确认，活动就写进库了')
+        await shot('chat_tools_proposal')
+        await js(`${cardSel('add_event')}.querySelector('[data-smoke="chat-card-confirm"]').click()`)
+        await waitInPage(win, `(() => { const c = ${cardSel('add_event')}; return c && c.dataset.status === 'applied' })()`, 5_000)
+        const ev = listEvents(db).find((e) => e.title === '冒烟测试班会')
+        if (!ev) throw new Error('确认以后库里没有这个活动')
+        cleanup.push(() => removeEvent(db, ev.id))
+        const moved = listBlocks(db, { taskId: helper.id }).every((b) => b.date !== ev.date || b.endMin <= clockMinutes(ev.start) || b.startMin >= clockMinutes(ev.end))
+        if (!moved) throw new Error('确认以后测试段还压在活动上')
+        proposal = { pendingThenApplied: true, eventWritten: true, blockMoved: moved }
+      }
+      return { addTask: { card: true, written: true, undone: true }, addEvent: proposal, requests: fake.requests.length }
+    } finally {
+      fake.respond('deepseek', null)
+      for (const f of cleanup) {
+        try {
+          f()
+        } catch {
+          // 清理失败不影响结果
+        }
+      }
+      try {
+        ctx.todo.deleteTask(helper.id)
+      } catch {
+        // 已经删了
+      }
       ctx.llmOverride.config = null
       ctx.llmOverride.keys = null
       ctx.refreshVlm()

@@ -1,0 +1,274 @@
+{
+  "ok": true,
+  "timedOut": false,
+  "at": "2026-12-02T09:10:00.493Z",
+  "app": "0.1.0",
+  "electron": "45.5.0",
+  "chrome": "156.0.8078.109",
+  "node": "24.22.3",
+  "platform": "darwin arm64",
+  "checks": [
+    {
+      "name": "window",
+      "ok": true,
+      "ms": 187,
+      "detail": {
+        "title": "共生岛",
+        "url": "out/renderer/index.html#/"
+      }
+    },
+    {
+      "name": "db",
+      "ok": true,
+      "ms": 6,
+      "detail": {
+        "version": 9,
+        "migrations": [
+          "001_init",
+          "002_timetable",
+          "003_course_override",
+          "004_scheduler",
+          "005_block_ids",
+          "006_reschedule",
+          "007_reminders",
+          "008_chat",
+          "009_chat_card"
+        ]
+      }
+    },
+    {
+      "name": "ocr_ping",
+      "ok": true,
+      "ms": 3,
+      "detail": {
+        "roundTripMs": 2.4,
+        "service": "0.2.0",
+        "python": "3.13.9",
+        "restarts": 0
+      }
+    },
+    {
+      "name": "timetable",
+      "ok": true,
+      "ms": 1256,
+      "detail": {
+        "today": "2026-12-02",
+        "week1Monday": "2026-10-12",
+        "courses": 6,
+        "todayCourses": [
+          "08:30-10:10 高等数学",
+          "10:30-12:10 计算机网络",
+          "14:00-15:40 大学物理实验"
+        ],
+        "blocks": 7,
+        "todayCard": 3
+      }
+    },
+    {
+      "name": "override",
+      "ok": true,
+      "ms": 651,
+      "detail": {
+        "after": [
+          "10:30-12:10 计算机网络 C305",
+          "16:00-17:40 高等数学 B201",
+          "19:00-20:40 线性代数 C101"
+        ],
+        "removed": [
+          "08:30-10:10 高等数学 A203",
+          "14:00-15:40 大学物理实验 实验楼402"
+        ],
+        "listed": 4,
+        "marked": {
+          "blocks": 5,
+          "gone": 2
+        },
+        "undo": [
+          {
+            "undo": 3,
+            "courses": 3,
+            "removed": 2
+          },
+          {
+            "undo": 1,
+            "courses": 4,
+            "removed": 1
+          },
+          {
+            "undo": 4,
+            "courses": 3,
+            "removed": 1
+          },
+          {
+            "undo": 2,
+            "courses": 3,
+            "removed": 0
+          }
+        ],
+        "restored": true
+      }
+    },
+    {
+      "name": "schedule",
+      "ok": true,
+      "ms": 5,
+      "detail": {
+        "free": [
+          "07:10–07:35",
+          "16:15–17:30",
+          "19:30–23:00"
+        ],
+        "today": [
+          "07:10–07:35 背单词",
+          "16:15–17:15 实验报告",
+          "19:30–20:30 实验报告"
+        ],
+        "blocks": 4,
+        "risks": 0,
+        "violations": 0
+      }
+    },
+    {
+      "name": "todo",
+      "ok": true,
+      "ms": 859,
+      "detail": {
+        "row": "19:30–19:50 冒烟·整理笔记",
+        "event": {
+          "type": "task_done",
+          "source": "card"
+        },
+        "finished": "done"
+      }
+    },
+    {
+      "name": "reschedule",
+      "ok": true,
+      "ms": 37,
+      "detail": {
+        "card": [
+          "冒烟·复习 → 20:00–20:40"
+        ],
+        "first": {
+          "date": "2026-12-02",
+          "startMin": 1170,
+          "endMin": 1210
+        },
+        "moved": {
+          "date": "2026-12-02",
+          "startMin": 1200,
+          "endMin": 1240
+        },
+        "event": "2026-12-02 19:30–19:50"
+      }
+    },
+    {
+      "name": "reminders",
+      "ok": true,
+      "ms": 215,
+      "detail": {
+        "fired": [
+          "progress_check",
+          "deadline_risk"
+        ],
+        "events": [
+          {
+            "type": "reminder",
+            "kind": "progress_check",
+            "title": "冒烟·读论文",
+            "level": null
+          },
+          {
+            "type": "deadline_risk",
+            "kind": null,
+            "title": "冒烟·赶报告",
+            "level": 3
+          }
+        ],
+        "progressRow": "进度\n18:09\n\n「冒烟·读论文」17:34–17:54 这一段结束了，做得怎么样？做完了就勾掉，没做也告诉我一声。\n\n做完了\n没做\n知道了",
+        "riskRow": "截止风险\n18:09\n\n「冒烟·赶报告」12 月 2 日 19:09 截止，按现在的安排截止前还差 10 小时排不进去，今天能推进多少就推进多少。\n\n暂停到今晚\n暂停到明早\n知道了",
+        "badge": "2",
+        "acked": 1,
+        "snoozedUntil": "2026-12-02T15:00:00.000Z"
+      }
+    },
+    {
+      "name": "import",
+      "ok": true,
+      "ms": 4197,
+      "detail": {
+        "recognized": 22,
+        "pendingAtFirst": 4,
+        "warnings": true,
+        "savedDisabledAtFirst": true,
+        "handled": 4,
+        "saved": 18,
+        "courses": 18
+      }
+    },
+    {
+      "name": "chat",
+      "ok": true,
+      "ms": 3468,
+      "detail": {
+        "streamedPartial": 2,
+        "reply": 26,
+        "request": {
+          "provider": "deepseek",
+          "messages": 2,
+          "hasPersona": true,
+          "hasSnapshot": true,
+          "lastIsUser": true,
+          "hasImage": false,
+          "chars": 4667
+        },
+        "switchedHint": "主模型没响应，这句是通义千问回的",
+        "offlineHint": "两个模型都没连上（网络或服务出错），这是离线回复；课表和待办不受影响",
+        "todoReadableWhileOffline": true,
+        "stored": 6,
+        "requests": [
+          "deepseek",
+          "deepseek",
+          "qwen",
+          "deepseek",
+          "qwen"
+        ]
+      }
+    },
+    {
+      "name": "chat_tools",
+      "ok": true,
+      "ms": 2154,
+      "detail": {
+        "addTask": {
+          "card": true,
+          "written": true,
+          "undone": true
+        },
+        "addEvent": {
+          "pendingThenApplied": true,
+          "eventWritten": true,
+          "blockMoved": true
+        },
+        "requests": 4
+      }
+    },
+    {
+      "name": "event",
+      "ok": true,
+      "ms": 216,
+      "detail": {
+        "sent": "schedule_state",
+        "pageShows": "schedule_state（18:09:59，共 1 条）"
+      }
+    },
+    {
+      "name": "log",
+      "ok": true,
+      "ms": 0,
+      "detail": {
+        "file": "<数据目录>/logs/main-2026-12-02.log"
+      }
+    }
+  ]
+}

@@ -26,7 +26,7 @@ import {
   type Task,
   type TaskInput,
 } from '@shared/schedule'
-import type { AppEvent } from '@shared/events'
+import type { AppEvent, TaskDoneSource } from '@shared/events'
 import { isDateStr, todayOf } from '@shared/timetable'
 import {
   awaitingConfirm,
@@ -224,8 +224,8 @@ export class TodoService {
     )
   }
 
-  /** 勾掉一段：扣剩余耗时、重排、发 task_done；剩余扣到 0 时 askFinished */
-  check(blockId: number): CheckResult {
+  /** 勾掉一段：扣剩余耗时、重排、发 task_done；剩余扣到 0 时 askFinished。source：在哪勾的（聊天里说做完了是 chat，10 号） */
+  check(blockId: number, opts: { source?: TaskDoneSource } = {}): CheckResult {
     const b = this.block(blockId)
     if (b.status === 'done') {
       // 已经勾过（比如两个窗口同时点）：不重复扣、不重复发事件
@@ -240,7 +240,7 @@ export class TodoService {
     })
     const task = getTask(this.db, t.id)!
     this.log?.info('todo', '勾了一段', { block: blockId, task: t.id })
-    this.emit({ type: 'task_done', taskId: task.id, title: task.title, source: 'card', at: this.clock().getTime() })
+    this.emit({ type: 'task_done', taskId: task.id, title: task.title, source: opts.source ?? 'card', at: this.clock().getTime() })
     return { task, askFinished: awaitingConfirm(task) }
   }
 
@@ -273,7 +273,7 @@ export class TodoService {
    *           扣到 0 的那次勾选已经发过了，不重复发。
    *   还有剩余：剩余 = moreMin，回到排程队列。
    */
-  finish(taskId: number, answer: FinishAnswer): Task {
+  finish(taskId: number, answer: FinishAnswer, opts: { source?: TaskDoneSource } = {}): Task {
     const t = this.activeTask(taskId)
     if (t.kind === 'daily') throw new TodoError('每日必做按天算，不用标记完成')
     if (answer.done) {
@@ -284,7 +284,7 @@ export class TodoService {
       })
       this.log?.info('todo', '任务写完了', { task: t.id, early })
       const task = getTask(this.db, t.id)!
-      if (early) this.emit({ type: 'task_done', taskId: task.id, title: task.title, source: 'card', at: this.clock().getTime() })
+      if (early) this.emit({ type: 'task_done', taskId: task.id, title: task.title, source: opts.source ?? 'card', at: this.clock().getTime() })
       return task
     }
     const more = (answer as { moreMin: unknown }).moreMin
@@ -294,6 +294,24 @@ export class TodoService {
     this.mutate('more', () => this.setRemaining(t, more, 'active'))
     this.log?.info('todo', '还有剩余，回到排程队列', { task: t.id, minutes: more })
     return getTask(this.db, t.id)!
+  }
+
+  /**
+   * 撤销「写完了 / 还剩 N 分钟」（10 号聊天卡片的一键撤销）：任务回到进行中、剩余恢复成原来的，重排（删掉的段会重新排出来）。
+   * 不发事件。
+   */
+  restoreProgress(taskId: number, remainingMin: number): Task {
+    const t = getTask(this.db, taskId)
+    if (!t) throw new TodoError('这个任务已经不在了')
+    if (!Number.isInteger(remainingMin) || remainingMin < 0 || remainingMin > MAX_MIN) throw new ScheduleInputError('剩余耗时不对')
+    this.mutate('restore', () => this.setRemaining(t, remainingMin, 'active'))
+    this.log?.info('todo', '恢复了任务进度', { task: t.id })
+    return getTask(this.db, t.id)!
+  }
+
+  /** 这个任务有没有勾过的段（撤销新建任务前看一眼） */
+  hasDoneBlocks(taskId: number): boolean {
+    return !!this.db.get("SELECT 1 AS x FROM schedule_block WHERE task_id = ? AND status = 'done' LIMIT 1", taskId)
   }
 
   /**

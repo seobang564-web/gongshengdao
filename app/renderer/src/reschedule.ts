@@ -6,7 +6,7 @@
  * submitChange 返回用户最后的选择；做完重读待办，调课相关的再重读课表。
  */
 import { ref } from 'vue'
-import type { Change, ChangeKind, Proposal } from '@shared/reschedule'
+import { outcomeText as sharedOutcomeText, type Change, type ChangeKind, type Proposal } from '@shared/reschedule'
 import { errorText, reloadTimetable } from './timetable'
 import { reloadTodo } from './todo'
 
@@ -24,34 +24,9 @@ export const notice = ref<string | null>(null)
 let settle: ((o: Outcome) => void) | null = null
 let noticeTimer: number | undefined
 
-/** 一句话说清这次怎么样了 */
+/** 一句话说清这次怎么样了（文案在 @shared/reschedule，聊天卡片也用） */
 export function outcomeText(o: Outcome): string {
-  const p = o.proposal
-  const what = p.cause.text
-  const moved = p.moves.length + p.removed.length + p.added.length > 0
-  const tail = moved ? '，安排已按建议调整' : ''
-  if (o.result === 'discarded') {
-    return { add_event: '没有加这个活动', remove_event: '活动留着没删', add_override: '没有记这条调课', remove_override: '调课留着没撤销', reduce_daily: '先不减量', resolve: '先留在原处' }[p.kind]
-  }
-  if (o.result === 'kept') {
-    const stay = '，冲突的段留在原处（待办卡上标红）'
-    return {
-      add_event: `已加上「${what}」${stay}`,
-      remove_event: `已取消「${what}」，其他安排没动`,
-      add_override: `已记上调课：${what}${stay}`,
-      remove_override: `已撤销调课：${what}${stay}`,
-      reduce_daily: '先不减量',
-      resolve: '先留在原处',
-    }[p.kind]
-  }
-  return {
-    add_event: `已加上「${what}」${tail}`,
-    remove_event: `已取消「${what}」${tail}`,
-    add_override: `已记上调课：${what}${tail}`,
-    remove_override: `已撤销调课：${what}${tail}`,
-    reduce_daily: '已按建议减量',
-    resolve: '已重新安排',
-  }[p.kind]
+  return sharedOutcomeText(o.result, o.proposal)
 }
 
 function say(o: Outcome) {

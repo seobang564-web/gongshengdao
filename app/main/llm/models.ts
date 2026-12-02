@@ -16,6 +16,7 @@ import {
   type ModelConfigView,
   type ModelTestResult,
   type ProviderId,
+  type ToolcheckReport,
 } from '@shared/chat'
 import type { Db } from '../db'
 import { getSetting, setSetting } from '../db/settings'
@@ -23,6 +24,7 @@ import type { Logger } from '../log/logger'
 import { attemptText, type LlmClient } from './client'
 import type { KeyStore } from './keys'
 import { runLatency } from './latency'
+import { runToolcheck } from '../toolcheck/run'
 
 export function readModelConfig(db: Db): ModelConfig {
   return normalizeModelConfig(getSetting(db, MODEL_CONFIG_KEY))
@@ -37,11 +39,15 @@ export interface ModelServiceOptions {
   /** 首字耗时测试的结果写到哪（开发版：仓库的 evidence/chat/latency.json）；null = 不能测 */
   latencyFile: string | null
   onLatencyProgress?: (done: number, total: number, lastMs: number | null) => void
+  /** 工具调用话术测试的结果写到哪（开发版：仓库的 evidence/chat_tools/real_run.json）；null = 不能测（10 号） */
+  toolcheckFile?: string | null
+  onToolcheckProgress?: (done: number, total: number) => void
   log?: Logger
 }
 
 export class ModelService {
   private latencyRunning = false
+  private toolcheckRunning = false
 
   constructor(private opts: ModelServiceOptions) {}
 
@@ -52,6 +58,7 @@ export class ModelService {
       hasKey: this.opts.keys.status(),
       encryption: this.opts.keys.encryptionAvailable(),
       latencyTest: this.opts.latencyFile !== null,
+      toolcheckTest: !!this.opts.toolcheckFile,
     }
   }
 
@@ -117,6 +124,46 @@ export class ModelService {
       return full
     } finally {
       this.latencyRunning = false
+    }
+  }
+
+  /**
+   * 工具调用话术测试（SPEC-AI-1、SC-5、AI-2，开发版）：话术集 45 句，每句在一个全新的内存库里用真模型走一轮，
+   * 不碰用户的数据和聊天记录；结果只有编号、工具名、计数和对错。
+   */
+  async toolcheck(): Promise<ToolcheckReport> {
+    const file = this.opts.toolcheckFile
+    if (!file) throw new Error('工具调用话术测试只在开发版里能用')
+    if (this.toolcheckRunning) throw new Error('测试已经在跑了')
+    this.toolcheckRunning = true
+    try {
+      const report = await runToolcheck({ llm: this.opts.llm, onProgress: this.opts.onToolcheckProgress })
+      mkdirSync(dirname(file), { recursive: true })
+      writeFileSync(
+        file,
+        JSON.stringify(
+          {
+            spec: ['SPEC-AI-1', 'SPEC-SC-5', 'SPEC-AI-2'],
+            note: '真模型跑工具调用话术集（句子在 app/main/toolcheck/corpus.ts）；每句一个全新的内存库，固定时钟 2026-10-22 周四 15:58；只有编号、工具名、计数和对错，不含回复内容',
+            ...report,
+          },
+          null,
+          2,
+        ) + '\n',
+        'utf8',
+      )
+      this.opts.log?.info('model', '工具调用话术测试完成', {
+        model: report.model,
+        ai1: `${report.ai1.correct}/${report.ai1.total}`,
+        falseTriggers: report.ai1.falseTriggers,
+        sc5: `${report.sc5.asked}/${report.sc5.total}`,
+        ai2: `${report.ai2.corrected}/${report.ai2.total}`,
+        offline: report.offline,
+        pass: report.pass,
+      })
+      return { ...report, file }
+    } finally {
+      this.toolcheckRunning = false
     }
   }
 }

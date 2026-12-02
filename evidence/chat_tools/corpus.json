@@ -1,0 +1,14 @@
+{
+  "note": "工具调用话术集的组成（句子在 app/main/toolcheck/corpus.ts，是编的测试数据）",
+  "ai1": {
+    "total": 30,
+    "byExpect": {
+      "add_task": 7,
+      "update_progress": 7,
+      "report_course_change": 6,
+      "chat": 10
+    }
+  },
+  "sc5": 10,
+  "ai2": 5
+}

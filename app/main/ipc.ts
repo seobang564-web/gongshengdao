@@ -211,12 +211,14 @@ export function registerIpc(ctx: IpcContext): void {
   handle('chat:history', (opts) => ctx.chat.history({ before: opts?.before, limit: opts?.limit }))
   handle('chat:send', (text) => ctx.chat.send(text))
   handle('chat:stop', (turnId) => ctx.chat.stop(turnId))
+  handle('chat:card', (cardId, action) => ctx.chat.card(cardId, action))
   handle('model:getConfig', () => ctx.models.view())
   handle('model:setConfig', (config) => ctx.models.setConfig(config))
   handle('model:setKey', (provider, key) => ctx.models.setKey(provider, key))
   handle('model:clearKey', (provider) => ctx.models.clearKey(provider))
   handle('model:test', (provider) => ctx.models.test(provider))
   handle('model:latency', () => ctx.models.latency())
+  handle('model:toolcheck', () => ctx.models.toolcheck())
 }
 
 function checkKey(key: unknown): asserts key is string {
