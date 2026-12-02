@@ -68,6 +68,18 @@ const brief = (rec: Recognition, n = 12) =>
   parseRecognition(rec, n).drafts.map((d) => `${d.weekday} ${d.startPeriod}-${d.endPeriod} ${d.name}`)
 
 describe('表头和节次（开题 3.2「确定行列含义」）', () => {
+  it('金智教务：一门 4 节课在两个格子里各画一张卡片，文字写着 5-8 节 → 合成一条；课程名前的「本」去掉', () => {
+    const card = (r: number, d: number, name: string, when: string) => cell([r, r], [d, d], `本${name}`, '[01]', '张三', `1-18周,星期${d},${when}`, '节,明德楼101')
+    const rec = grid(5, 4, [
+      cell([0, 0], [1, 1], '星期一'), cell([0, 0], [2, 2], '星期二'), cell([0, 0], [3, 3], '星期三'),
+      cell([1, 1], [0, 0], '1-2节'), cell([2, 2], [0, 0], '3-4节'), cell([3, 3], [0, 0], '5-6节'), cell([4, 4], [0, 0], '7-8节'),
+      card(1, 1, '高等代数', '1-2'), card(2, 2, '数据结构', '3-4'), card(3, 3, '形势与政策', '5-8'), card(4, 3, '形势与政策', '5-8'),
+    ])
+    const r = parseRecognition(rec, 12)
+    expect(brief(rec)).toEqual(['1 1-2 高等代数', '2 3-4 数据结构', '3 5-8 形势与政策'])
+    expect(r.drafts[2].box).toEqual([300, 300, 100, 200]) // 两张卡片的框合起来
+  })
+
   it('合并单元格跨几行就是几节；「上午 / 下午」分组列跳过', () => {
     const rec = grid(5, 5, [
       cell([0, 0], [2, 2], '星期一'), cell([0, 0], [3, 3], '星期二'), cell([0, 0], [4, 4], '星期三'),

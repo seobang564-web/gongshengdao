@@ -19,6 +19,8 @@ const ICONS = {
   image: '<rect x="3.6" y="5" width="16.8" height="14" rx="2.4"/><circle cx="8.6" cy="9.8" r="1.5"/><path d="m20.4 15.4-4.5-4.5L7.2 19"/>',
   expand: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
   shrink: '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>',
+  stop: '<rect x="6.6" y="6.6" width="10.8" height="10.8" rx="2.2" fill="currentColor" stroke="none"/>',
+  key: '<circle cx="8" cy="15.5" r="4"/><path d="m10.9 12.6 8.6-8.6M16.6 7l2.4 2.4M14.2 9.4l2 2"/>',
   send: '<path fill="currentColor" stroke="none" d="M3.2 4.2 21.4 12 3.2 19.8l2.6-6.6L14.6 12l-8.8-1.2z"/>',
   system: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>',
   light:

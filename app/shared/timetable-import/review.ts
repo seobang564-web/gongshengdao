@@ -284,3 +284,24 @@ export function editDraft<K extends Field | 'weekday' | 'startPeriod' | 'endPeri
 export function confirmDraft(d: Draft): Draft {
   return { ...d, confirmedSig: signature(d) }
 }
+
+/**
+ * 「全部确认无误」：还黄着的草稿里，没解除的原因都能靠「确认无误」解除的，一次全部确认（用户 12-02 要的）。
+ * 周次没看懂、重复、不合法这几种确认也没用，原样留着；`left` 是还要自己改的条数。
+ */
+export function confirmAll(drafts: Draft[], ctx: ReviewContext): { drafts: Draft[]; confirmed: number; left: number } {
+  const s = reviewState(drafts, ctx)
+  let confirmed = 0
+  const out = drafts.map((d) => {
+    if (!s.pending.includes(d.key)) return d
+    if (!s.flags[d.key].filter((f) => !f.resolved).every((f) => f.canConfirm)) return d
+    confirmed++
+    return confirmDraft(d)
+  })
+  return { drafts: out, confirmed, left: reviewState(out, ctx).pending.length }
+}
+
+/** 还黄着、但能一键确认的条数（按钮上显示） */
+export function confirmableCount(state: ReviewState): number {
+  return state.pending.filter((k) => state.flags[k].filter((f) => !f.resolved).every((f) => f.canConfirm)).length
+}

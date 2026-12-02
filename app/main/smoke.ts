@@ -23,6 +23,9 @@
  *                 识别服务切格 + OCR → 核对页出现原图和网格；有标黄 / 提示没点「知道了」时「保存进课表」不可用（SPEC-TT-5）→
  *                 点「知道了」、逐条确认（确认不了的删掉）→ 保存按钮变可用 → 保存（替换）→ 课程表里是导入的课。
  *                 识别依赖没装（没有 .venv）时：页面显示「没能识别」、课表照常（SPEC-0-4），这一项记为跳过
+ *   chat          聊天（9 号分支）：模型地址换成本机的假接口（假密钥，不连外网）→ 在聊天面板里打字发送 → 气泡一段段长出来（流式）→
+ *                 库里存了一问一答，请求里有人设和今天的日程、没有图片；主模型出错 → 通义千问接上、气泡下写「通义千问回的」；
+ *                 两家都出错 → 固定离线回复，这时今日待办照常能读（SPEC-AI-5）；刷新页面记录还在
  *   event         主进程发的事件，页面收到了（走 preload 的 onEvent）
  *   log           日志文件写出来了
  *
@@ -50,6 +53,10 @@ import type { ReminderService } from './reminders'
 import type { RescheduleService } from './reschedule'
 import type { TodoService } from './todo'
 import type { ImportService } from './timetable-import'
+import type { ChatService } from './chat'
+import { countMessages } from './db/chat'
+import { FakeOpenAi } from './llm/fake-server'
+import { DEFAULT_MODEL_CONFIG, ELAINA, type ModelConfig, type ProviderId } from '@shared/chat'
 
 const TOTAL_TIMEOUT_MS = 180_000
 
@@ -70,6 +77,16 @@ export interface SmokeContext {
   reschedule: RescheduleService
   reminders: ReminderService
   importer: ImportService
+  chat: ChatService
+  llmOverride: LlmOverride
+  refreshVlm: () => void
+  logDir: string
+}
+
+/** 启动验证时把模型调用层换到本机假接口（只在 GSD_SMOKE=1 时生效，见 index.ts） */
+export interface LlmOverride {
+  config: ModelConfig | null
+  keys: Partial<Record<ProviderId, string>> | null
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -704,6 +721,108 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
     return { recognized: first.total, pendingAtFirst: first.pending, warnings: first.warnings, savedDisabledAtFirst: first.disabled, handled: edited, saved: ready.total, courses: tt.courses.length }
   })
 
+  await check('chat', async () => {
+    const js = <T = unknown>(code: string) => win.webContents.executeJavaScript(code, true) as Promise<T>
+    // GSD_SMOKE_SHOTS 里写了 /chat 才截聊天的图
+    const shoot = (process.env.GSD_SMOKE_SHOTS ?? '').split(',').includes('/chat')
+    const shot = async (name: string) => {
+      if (!shoot) return
+      await sleep(600)
+      mkdirSync(outDir, { recursive: true })
+      writeFileSync(join(outDir, `smoke_${tag}_${name}.png`), (await win.webContents.capturePage()).toPNG())
+    }
+    const fake = new FakeOpenAi()
+    await fake.start()
+    ctx.llmOverride.config = {
+      deepseek: { ...DEFAULT_MODEL_CONFIG.deepseek, baseUrl: fake.baseUrl('deepseek') },
+      qwen: { ...DEFAULT_MODEL_CONFIG.qwen, baseUrl: fake.baseUrl('qwen') },
+    }
+    ctx.llmOverride.keys = { deepseek: 'sk-smoke-fake-deepseek-0000', qwen: 'sk-smoke-fake-qwen-0000' }
+    ctx.refreshVlm()
+    try {
+      const before = countMessages(db)
+      await js(`location.hash = '#/'`)
+      await waitInPage(win, `!!document.querySelector('[data-smoke="chat-input"]')`, 5_000)
+      const say = async (text: string) => {
+        await js(`(() => {
+          const i = document.querySelector('[data-smoke="chat-input"]')
+          i.value = ${JSON.stringify(text)}
+          i.dispatchEvent(new Event('input'))
+          document.querySelector('[data-smoke="chat-send"]').click()
+        })()`)
+      }
+      const lastHer = `(() => { const l = [...document.querySelectorAll('[data-smoke="chat-msg"][data-from="her"]')].at(-1); return l ? { text: l.querySelector('p').innerText.trim(), streaming: l.dataset.streaming === '1', hint: l.querySelector('[data-smoke="chat-hint"]')?.innerText.trim() ?? '' } : null })()`
+      const waitDone = async (count: number) => {
+        await waitInPage(win, `document.querySelectorAll('[data-smoke="chat-msg"][data-from="her"][data-streaming="0"]').length >= ${count}`, 15_000)
+        return js<{ text: string; streaming: boolean; hint: string }>(lastHer)
+      }
+      const herDone = () => js<number>(`document.querySelectorAll('[data-smoke="chat-msg"][data-from="her"][data-streaming="0"]').length`)
+
+      // 1. 正常：DeepSeek 慢慢吐字，页面上能看到半句（流式）
+      const reply = '在呢。今天的课我都记着，先把实验报告的第一段写了吧。'
+      fake.set('deepseek', { mode: 'ok', reply, delayMs: 150, chunkDelayMs: 90 })
+      const n0 = await herDone()
+      await say('今天还有什么安排？')
+      const partial = (await waitInPage(
+        win,
+        `(() => { const h = ${lastHer}; return h && h.streaming && h.text.length > 0 && h.text.length < ${[...reply].length} ? h.text : '' })()`,
+        8_000,
+      )) as string
+      const first = await waitDone(n0 + 1)
+      if (first.text !== reply) throw new Error(`回复不对：${first.text}`)
+      await shot('chat')
+      const req = fake.requests.at(-1)!
+      const msgs = req.body.messages as { role: string; content: unknown }[]
+      const sys = String(msgs[0].content)
+      const sent = {
+        provider: req.provider,
+        messages: msgs.length,
+        hasPersona: sys.includes('【人设】') && sys.includes('伊蕾娜'),
+        hasSnapshot: sys.includes('【现在】') && sys.includes('【今日课程】'),
+        lastIsUser: msgs.at(-1)?.role === 'user' && msgs.at(-1)?.content === '今天还有什么安排？',
+        hasImage: JSON.stringify(req.body).includes('image_url'),
+        chars: JSON.stringify(req.body).length,
+      }
+      if (!sent.hasPersona || !sent.hasSnapshot || !sent.lastIsUser || sent.hasImage) throw new Error(`请求内容不对：${JSON.stringify(sent)}`)
+
+      // 2. 主模型出错 → 通义千问接上
+      fake.set('deepseek', { mode: 'error', status: 500 })
+      fake.set('qwen', { mode: 'ok', reply: '我换了条魔法线路，照样在。' })
+      await say('你还在吗？')
+      const second = await waitDone(n0 + 2)
+      if (!second.hint.includes('通义千问')) throw new Error(`换了备用模型却没有提示：${JSON.stringify(second)}`)
+
+      // 3. 两家都出错 → 离线回复；日程照常（SPEC-AI-5）
+      fake.set('qwen', { mode: 'error', status: 503 })
+      await say('再说一句')
+      const third = await waitDone(n0 + 3)
+      if (third.text !== ELAINA.offline) throw new Error(`离线回复不对：${third.text}`)
+      const today = await js<{ blocks: unknown[] }>(`window.gsd.invoke('todo:today')`)
+      await shot('chat_offline')
+
+      // 4. 刷新页面，记录还在
+      await js(`location.reload()`)
+      await waitInPage(win, `document.querySelectorAll('[data-smoke="chat-msg"]').length >= ${n0 * 2 + 6}`, 10_000)
+      const stored = countMessages(db) - before
+      if (stored !== 6) throw new Error(`库里新存了 ${stored} 条，应为 6 条`)
+      return {
+        streamedPartial: partial.length,
+        reply: first.text.length,
+        request: sent,
+        switchedHint: second.hint,
+        offlineHint: third.hint,
+        todoReadableWhileOffline: Array.isArray(today.blocks),
+        stored,
+        requests: fake.requests.map((r) => r.provider),
+      }
+    } finally {
+      ctx.llmOverride.config = null
+      ctx.llmOverride.keys = null
+      ctx.refreshVlm()
+      await fake.close()
+    }
+  })
+
   await check('event', async () => {
     await win.webContents.executeJavaScript(`location.hash = '#/settings/diag'`, true)
     await waitInPage(win, `!!document.querySelector('[data-smoke="last-event"]')`, 5_000)
@@ -731,7 +850,7 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
     const image = await win.webContents.capturePage()
     mkdirSync(outDir, { recursive: true })
     writeFileSync(join(outDir, `smoke_${tag}.png`), image.toPNG())
-    const shots = (process.env.GSD_SMOKE_SHOTS ?? '').split(',').filter((r) => /^\/[a-z/-]*$/.test(r) && r !== '/timetable' && r !== '/settings/override')
+    const shots = (process.env.GSD_SMOKE_SHOTS ?? '').split(',').filter((r) => /^\/[a-z/-]*$/.test(r) && r !== '/timetable' && r !== '/settings/override' && r !== '/chat')
     for (const route of shots) {
       await win.webContents.executeJavaScript(`location.hash = '#${route}'`, true)
       // 等换页过渡和卡片进场的动画走完

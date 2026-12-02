@@ -1,0 +1,49 @@
+{
+  "note": "12-02 用户在开发版里填了自己的密钥后手动测的（密钥只在 safeStorage）。从 llm 日志里摘出来，只有模型名、耗时、计数，不含任何内容",
+  "connectionTest": [
+    {
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "ok": true,
+      "totalMs": 1806
+    },
+    {
+      "provider": "qwen",
+      "model": "qwen-plus",
+      "ok": true,
+      "totalMs": 1743
+    }
+  ],
+  "chat": {
+    "calls": 8,
+    "models": [
+      "deepseek-flash"
+    ],
+    "switched": 0,
+    "offline": 0,
+    "medianFirstTokenMs": 1550.0,
+    "maxFirstTokenMs": 2463,
+    "maxInChars": 1176
+  },
+  "latency": {
+    "file": "latency.json",
+    "runs": 50,
+    "pass": true,
+    "note": "第一次跑时 maxTokens=80，deepseek-flash 的思考把上限用完，3 次没出字判不过（中位数 1032 ms）；改成 600 后重跑通过"
+  },
+  "timetableAiCheck": {
+    "model": "qwen3-vl-plus",
+    "calls": 1,
+    "ms": [
+      33588
+    ],
+    "images": 1,
+    "drafts": 17,
+    "flaggedForReview": 10,
+    "note": "drafts / flagged 是核对页上显示的条数（用户截图）"
+  },
+  "notDone": [
+    "故意填错 DeepSeek 密钥的切换演示（SPEC-AI-5 的人工演示）",
+    "「没认出来」时「用 AI 识别」的真实调用（SPEC-TT-4 多模态，真实课表本地就认出来了，没走到）"
+  ]
+}

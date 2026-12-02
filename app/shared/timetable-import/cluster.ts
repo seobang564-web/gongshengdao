@@ -160,7 +160,7 @@ export function fromCluster(rec: Recognition, periodCount: number): ParseResult 
     for (const p of parseCell(lines)) {
       // 文字里写了「1-2节」就按它，比按位置推可靠
       const [s, e] = p.periods ?? ps
-      drafts.push(makeDraft('', 'cluster', p, { weekday: day, startPeriod: s, endPeriod: e, box }))
+      drafts.push(makeDraft('', 'cluster', p, { weekday: p.weekday ?? day, startPeriod: s, endPeriod: e, box }))
     }
   }
 

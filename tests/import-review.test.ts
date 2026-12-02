@@ -5,6 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   adoptAi,
+  confirmAll,
+  confirmableCount,
   confirmDraft,
   crossCheck,
   editDraft,
@@ -125,6 +127,31 @@ describe('SPEC-TT-5：三类问题各 2 个全部标黄，未确认不能保存'
     const s = reviewState([confirmDraft(a), confirmDraft(b)], CTX)
     expect(s.canSave).toBe(false)
     expect(s.flags[b.key][0].message).toMatch(/一天只有 11 节/)
+  })
+
+  it('全部确认无误：能确认的一次确认，周次没看懂 / 重复 / 不合法的留着自己改', () => {
+    const low = { ...draft({ name: '高数', weekday: 1 }), conf: { name: 0.6, teacher: 0.99, weeksText: 0.99, room: 0.99 } }
+    const ov1 = draft({ name: '选修A', weekday: 2, startPeriod: 9, endPeriod: 10 })
+    const ov2 = draft({ name: '选修B', weekday: 2, startPeriod: 9, endPeriod: 10, teacher: '王五' })
+    const badWeeks = draft({ name: '英语', weekday: 3, weeksText: '1-16节' })
+    const dup1 = draft({ name: '数据结构', weekday: 4 })
+    const dup2 = draft({ name: '数据结构', weekday: 4, startPeriod: 2, endPeriod: 3 })
+    const empty = draft({ name: '', weekday: 5 })
+    const ok = draft({ name: '正常', weekday: 6 })
+    const ds = [low, ov1, ov2, badWeeks, dup1, dup2, empty, ok]
+    const before = reviewState(ds, CTX)
+    expect(before.pending).toHaveLength(7)
+    expect(confirmableCount(before)).toBe(3)
+
+    const r = confirmAll(ds, CTX)
+    expect(r.confirmed).toBe(3)
+    expect(r.left).toBe(4)
+    const after = reviewState(r.drafts, CTX)
+    expect(after.pending).toEqual([badWeeks.key, dup1.key, dup2.key, empty.key])
+    expect(r.drafts.find((d) => d.key === ok.key)).toBe(ok) // 本来没黄的不动
+    expect(confirmableCount(after)).toBe(0)
+    // 一键确认之后再改某条：那条的确认照样作废
+    expect(reviewState(r.drafts.map((d) => (d.key === low.key ? editDraft(d, 'room', 'B1') : d)), CTX).pending).toContain(low.key)
   })
 
   it('全局提示没点「知道了」不能保存', () => {

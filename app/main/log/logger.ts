@@ -73,8 +73,8 @@ export function redact(value: unknown, depth = 0): unknown {
   if (Array.isArray(value)) return value.map((v) => redact(v, depth + 1))
   const out: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(value)) {
-    // 数字和布尔不可能是密钥，照常记——否则 firstTokenMs（首字耗时）、tokens（用量）也会被打码
-    if (SECRET_KEY.test(k) && typeof v !== 'number' && typeof v !== 'boolean') out[k] = MASK
+    // 数字、布尔、null 不可能是密钥，照常记——否则 firstTokenMs（首字耗时，没出字时是 null）、tokens（用量）也会被打码
+    if (SECRET_KEY.test(k) && typeof v !== 'number' && typeof v !== 'boolean' && v !== null && v !== undefined) out[k] = MASK
     else if (CONTENT_KEY.test(k)) out[k] = sizeOf(v)
     else out[k] = redact(v, depth + 1)
   }

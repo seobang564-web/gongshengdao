@@ -1,0 +1,32 @@
+{
+  "spec": "SPEC-AI-5",
+  "note": "本机假接口模拟主模型不响应 / 出错、两家都不可用；首字超时用默认的 10 秒",
+  "timeline": [
+    {
+      "case": "主模型不响应",
+      "switched": true,
+      "offline": null,
+      "switchAfterMs": 10009,
+      "replyModel": "qwen-plus"
+    },
+    {
+      "case": "主模型出错 500",
+      "switched": true,
+      "offline": null,
+      "switchAfterMs": 6,
+      "replyModel": "qwen-plus"
+    },
+    {
+      "case": "两家都出错",
+      "switched": false,
+      "offline": "unreachable",
+      "switchAfterMs": 2,
+      "replyModel": null
+    }
+  ],
+  "scheduleWhileOffline": {
+    "todayCourses": 3,
+    "taskSaved": true,
+    "blockChecked": true
+  }
+}

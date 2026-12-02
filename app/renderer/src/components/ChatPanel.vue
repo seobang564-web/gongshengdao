@@ -1,15 +1,16 @@
 <script setup lang="ts">
 /**
- * 右边的聊天面板。
- * 现在只有样子：记录是 sample.ts 里的示例，能打字、能发出去显示成自己的气泡，但没有人回——
- * 模型调用是 12 号分支，聊天是 13 号分支。接上以后把 SAMPLE_CHAT 换成真的记录，把 send() 换成真的发送。
+ * 右边的聊天面板（9 号分支接上真数据）。
+ * 记录从主进程读（只存在本机）；发一句以后伊蕾娜的回复一个字一个字地出来（流式）。
+ * 回复的时候发送键变成「停止」。换了备用模型、离线回复、停止的，气泡下面有一行小字。状态在 src/chat.ts。
  */
-import { nextTick, ref } from 'vue'
-import { SAMPLE_CHAT, type ChatMessage } from '../sample'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { ELAINA } from '@shared/chat'
+import { GREETING, chatError, hasMore, initChat, loadOlder, loaded, messages, sendChat, stopChat, turnId } from '../chat'
 import AppIcon from './AppIcon.vue'
 import LeafSprig from './LeafSprig.vue'
 
-const NAME = '伊蕾娜'
+const NAME = ELAINA.name
 /**
  * 头像放在 public/local/avatar.png，那个文件夹不进仓库（人物形象有版权）。
  * 没有这个文件时显示一顶魔女帽的剪影。
@@ -17,23 +18,59 @@ const NAME = '伊蕾娜'
 const avatarUrl = new URL('local/avatar.png', document.baseURI).href
 const avatarOk = ref(true)
 
-const messages = ref<ChatMessage[]>([...SAMPLE_CHAT])
 const draft = ref('')
 const list = ref<HTMLElement | null>(null)
-let noted = false
+const busy = computed(() => turnId.value !== null)
+/** 用户往上翻了就不自动滚到底，免得读旧记录时被拽下去 */
+let stick = true
+
+function toBottom(smooth = true) {
+  void nextTick(() => list.value?.scrollTo({ top: list.value.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }))
+}
 
 async function send() {
+  if (busy.value) {
+    await stopChat()
+    return
+  }
   const text = draft.value.trim()
   if (!text) return
-  messages.value.push({ from: 'me', text })
-  draft.value = ''
-  if (!noted) {
-    noted = true
-    messages.value.push({ from: 'note', text: `${NAME}还没接上：聊天功能还在做，现在发出去的话不会有回复。` })
-  }
-  await nextTick()
-  list.value?.scrollTo({ top: list.value.scrollHeight, behavior: 'smooth' })
+  stick = true
+  if (await sendChat(text)) draft.value = ''
+  toBottom()
 }
+
+let loadingOlder = false
+async function onScroll() {
+  const el = list.value
+  if (!el) return
+  stick = el.scrollHeight - el.scrollTop - el.clientHeight < 60
+  if (el.scrollTop < 40 && hasMore.value && !loadingOlder) {
+    loadingOlder = true
+    const before = el.scrollHeight
+    try {
+      if (await loadOlder()) await nextTick(() => (el.scrollTop = el.scrollHeight - before + el.scrollTop))
+    } finally {
+      loadingOlder = false
+    }
+  }
+}
+
+// 回复一段段长出来时跟着滚
+watch(
+  () => {
+    const last = messages.value[messages.value.length - 1]
+    return `${messages.value.length}:${last?.text.length ?? 0}:${last?.hint ?? ''}`
+  },
+  () => {
+    if (stick) toBottom(false)
+  },
+)
+
+onMounted(async () => {
+  await initChat()
+  toBottom(false)
+})
 </script>
 
 <template>
@@ -48,26 +85,53 @@ async function send() {
         </span>
         <div>
           <h2>{{ NAME }}</h2>
-          <p class="status"><span class="dot" aria-hidden="true"></span>在线</p>
+          <p class="status"><span class="dot" aria-hidden="true"></span>{{ busy ? '正在回复…' : '在线' }}</p>
         </div>
         <LeafSprig class="corner" />
       </header>
 
-      <ol ref="list" class="messages" aria-live="polite">
-        <li v-for="(m, i) in messages" :key="i" :class="m.from">
+      <ol ref="list" class="messages" aria-live="polite" data-smoke="chat-list" @scroll.passive="onScroll">
+        <li v-if="loaded && !messages.length" class="her">
+          <span class="avatar small">
+            <img v-if="avatarOk" :src="avatarUrl" alt="" />
+            <svg v-else viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M32 9c5 6 9 15 10.5 25.5L56 39c-6 5-15 8-24 8S14 44 8 39l13.5-4.5C23 24 27 15 32 9z" />
+            </svg>
+          </span>
+          <div class="bubble"><p>{{ GREETING }}</p></div>
+        </li>
+        <li v-for="m in messages" :key="m.key" :class="m.from" data-smoke="chat-msg" :data-from="m.from" :data-streaming="m.streaming ? '1' : '0'">
           <span v-if="m.from === 'her'" class="avatar small">
             <img v-if="avatarOk" :src="avatarUrl" alt="" />
             <svg v-else viewBox="0 0 64 64" aria-hidden="true">
               <path d="M32 9c5 6 9 15 10.5 25.5L56 39c-6 5-15 8-24 8S14 44 8 39l13.5-4.5C23 24 27 15 32 9z" />
             </svg>
           </span>
-          <p>{{ m.text }}</p>
+          <div class="bubble">
+            <p :class="{ typing: m.streaming }">
+              <template v-if="m.text">{{ m.text }}</template>
+              <span v-else-if="m.streaming" class="dots" aria-label="正在输入"><i></i><i></i><i></i></span>
+            </p>
+            <small v-if="m.hint" class="hint" data-smoke="chat-hint">
+              {{ m.hint }}<template v-if="m.needKey">（<RouterLink to="/settings/model">去设置填密钥</RouterLink>）</template>
+            </small>
+          </div>
         </li>
+        <li v-if="chatError" class="note"><p data-smoke="chat-error">{{ chatError }}</p></li>
       </ol>
 
       <form @submit.prevent="send">
-        <input v-model="draft" type="text" :placeholder="`和${NAME}聊聊…`" :aria-label="`想对${NAME}说的话`" />
-        <button type="submit" aria-label="发送"><AppIcon name="send" /></button>
+        <input
+          v-model="draft"
+          type="text"
+          maxlength="2000"
+          :placeholder="`和${NAME}聊聊…`"
+          :aria-label="`想对${NAME}说的话`"
+          data-smoke="chat-input"
+        />
+        <button type="submit" :aria-label="busy ? '停止' : '发送'" :title="busy ? '停止' : '发送'" :class="{ stop: busy }" data-smoke="chat-send">
+          <AppIcon :name="busy ? 'stop' : 'send'" />
+        </button>
       </form>
     </div>
   </aside>
@@ -192,10 +256,49 @@ h2 {
   padding: 14px 17px;
   border-radius: 15px;
 }
+.bubble {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.me .bubble {
+  flex: none;
+  max-width: 88%;
+  align-items: flex-end;
+}
 .her p {
   background: var(--bubble);
   border: 1.5px solid var(--line-strong);
-  flex: 1;
+}
+.hint {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  padding: 0 6px;
+}
+.hint a {
+  color: var(--moss);
+}
+/* 回复还没出字时：三个点一跳一跳 */
+.dots {
+  display: inline-flex;
+  gap: 5px;
+  padding: 4px 0;
+}
+.dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  animation: blink 1.2s ease-in-out infinite;
+}
+.dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.dots i:nth-child(3) {
+  animation-delay: 0.4s;
 }
 /* 气泡指向头像的小尖角：一个转了 45° 的小方块，露出左下两条边 */
 .her p::before {
@@ -216,7 +319,6 @@ h2 {
 .me p {
   background: var(--leaf);
   color: var(--leaf-ink);
-  max-width: 88%;
   padding: 11px 22px;
 }
 .note p {
@@ -278,7 +380,22 @@ button:hover {
 button:active {
   transform: scale(0.92);
 }
+button.stop:hover {
+  transform: none;
+}
 
+@keyframes blink {
+  0%,
+  80%,
+  to {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
 @keyframes ripple {
   from {
     opacity: 0.5;

@@ -14,6 +14,8 @@ import type { OcrBridge } from './ocr-bridge'
 import type { ReminderService } from './reminders'
 import type { RescheduleService } from './reschedule'
 import type { TodoService } from './todo'
+import type { ChatService } from './chat'
+import type { ModelService } from './llm/models'
 import { IMAGE_TYPES, type ImportService } from './timetable-import'
 
 export interface IpcContext {
@@ -26,6 +28,8 @@ export interface IpcContext {
   reschedule: RescheduleService
   reminders: ReminderService
   importer: ImportService
+  chat: ChatService
+  models: ModelService
   /** 开发时渲染进程的地址（electron-vite 的开发服务器）；打包后是 undefined */
   devUrl: string | undefined
 }
@@ -161,6 +165,7 @@ export function registerIpc(ctx: IpcContext): void {
   handle('import:preview', (courses, mode) => ctx.importer.preview(courses, mode).summary)
   handle('import:save', (sessionId, courses, mode) => ctx.importer.save(sessionId, courses, mode))
   handle('import:discard', (sessionId) => ctx.importer.discard(sessionId))
+  handle('import:aiRecognize', (sessionId, consent) => ctx.importer.aiRecognize(sessionId, consent))
   handle('import:getConfig', () => ctx.importer.getConfig())
   handle('import:setConfig', (patch) => ctx.importer.setConfig(patch))
 
@@ -201,6 +206,17 @@ export function registerIpc(ctx: IpcContext): void {
     return config
   })
   handle('reminders:testNotify', () => ctx.reminders.testNotify())
+
+  // —— 聊天与模型（9 号分支）。聊天内容、密钥都不进日志；模型调用那一行由 LlmClient 记 ——
+  handle('chat:history', (opts) => ctx.chat.history({ before: opts?.before, limit: opts?.limit }))
+  handle('chat:send', (text) => ctx.chat.send(text))
+  handle('chat:stop', (turnId) => ctx.chat.stop(turnId))
+  handle('model:getConfig', () => ctx.models.view())
+  handle('model:setConfig', (config) => ctx.models.setConfig(config))
+  handle('model:setKey', (provider, key) => ctx.models.setKey(provider, key))
+  handle('model:clearKey', (provider) => ctx.models.clearKey(provider))
+  handle('model:test', (provider) => ctx.models.test(provider))
+  handle('model:latency', () => ctx.models.latency())
 }
 
 function checkKey(key: unknown): asserts key is string {

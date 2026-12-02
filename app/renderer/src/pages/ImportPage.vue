@@ -6,6 +6,8 @@
  * 核对（开题 3.4、SPEC-TT-5）：左边校正后的原图和每门课的框，右边「星期 × 节次」网格，点哪边都选中同一条；
  *   下面编辑选中的那条。标黄规则在 @shared/timetable-import/review.ts，标黄没处理完「保存进课表」不可用。
  * AI 核验（设置 → 课表导入）：开了且接上 AI 时，主进程已经把 AI 的说法对比进草稿，这里只负责显示和「采用 AI」。
+ * 「没认出来」时可以「用 AI 识别」（9 号分支）：先弹框说明会上传这一张图片，同意才调通义千问 VL，结果进同一个核对页。
+ * 「全部确认无误」：还黄着的里能靠确认解除的一次全确认（用户 12-02 要的）；周次没看懂、重复、不合法的照样要自己改。
  * 保存：课表里已经有课时选「替换 / 追加」（默认替换），先看影响再确认；保存后回课程表。
  * 草稿只在这个页面的内存里；离开页面前提醒，确认离开就删掉这次的临时文件。
  */
@@ -13,6 +15,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { parseWeeks } from '@shared/timetable'
 import {
+  confirmAll,
+  confirmableCount,
   reviewState,
   toCourseInputs,
   type Draft,
@@ -87,17 +91,52 @@ async function run(input: ImportInput) {
       step.value = 'error'
       return
     }
+    show(r)
+  } catch (e) {
+    error.value = { code: 'failed', message: errorText(e) }
+    step.value = 'error'
+  }
+}
+
+function show(r: Extract<ImportView, { ok: true }>) {
+  {
     view.value = r
     drafts.value = r.drafts
     acked.value = r.warnings.length === 0
+    bulkNote.value = null
     selected.value = null
     mode.value = 'replace'
     step.value = 'review'
     // 先选中第一条待确认的
     selected.value = state.value.pending[0] ?? drafts.value[0]?.key ?? null
+  }
+}
+
+// —— 「没认出来」时用 AI 识别（9 号分支）：只有填了通义千问密钥才能点；点了先弹框同意上传这一张 ——
+const qwenReady = ref(false)
+const aiDialog = ref<HTMLDialogElement | null>(null)
+const aiBusy = ref(false)
+const aiError = ref<string | null>(null)
+onMounted(async () => {
+  try {
+    qwenReady.value = (await window.gsd.invoke('model:getConfig')).hasKey.qwen
+  } catch {
+    qwenReady.value = false
+  }
+})
+async function aiRecognize() {
+  aiDialog.value?.close()
+  if (!view.value) return
+  aiBusy.value = true
+  aiError.value = null
+  try {
+    const r = await window.gsd.invoke('import:aiRecognize', view.value.sessionId, true)
+    if (r.ok) show(r)
+    else aiError.value = r.message
   } catch (e) {
-    error.value = { code: 'failed', message: errorText(e) }
-    step.value = 'error'
+    aiError.value = errorText(e)
+  } finally {
+    aiBusy.value = false
   }
 }
 
@@ -185,6 +224,21 @@ function nextPending() {
   const i = p.indexOf(selected.value ?? '')
   selected.value = p[(i + 1) % p.length]
 }
+const confirmable = computed(() => confirmableCount(state.value))
+const bulkNote = ref<string | null>(null)
+function confirmRest() {
+  const n = confirmable.value
+  if (!n) return
+  if (!window.confirm(`把 ${n} 条标黄的都当作没问题？\n\n确认前最好对着左边原图扫一眼。确认以后再改哪条，那条的确认就作废。`)) return
+  const r = confirmAll(drafts.value, ctx.value)
+  drafts.value = r.drafts
+  acked.value = true
+  bulkNote.value = r.left ? `已确认 ${r.confirmed} 条；还有 ${r.left} 条（周次没看懂、重复或不合法）要改了才能保存` : null
+  if (r.left) selected.value = state.value.pending[0] ?? selected.value
+}
+watch(confirmable, (n) => {
+  if (n === 0 && state.value.pending.length === 0) bulkNote.value = null
+})
 function applyFill() {
   if (!fillOk.value) return
   drafts.value = drafts.value.map((d) =>
@@ -243,7 +297,7 @@ const aiText = computed(() => {
   const a = view.value?.ai
   if (!a) return ''
   if (a.state === 'off') return '本次没用 AI 核验（设置 → 课表导入 里可以打开）'
-  if (a.state === 'unavailable') return 'AI 核验已打开，但还没接上通义千问（9 号分支接入），这次只用了本地识别'
+  if (a.state === 'unavailable') return 'AI 核验已打开，但还没填通义千问的密钥（设置 → 模型密钥），这次只用了本地识别'
   if (a.state === 'done') return '本次已用 AI 核验：课表图片发给了通义千问，和本地结果不一致的地方标黄了'
   return `AI 核验没成功（${'message' in a ? a.message : '原因不明'}），这次只用了本地识别`
 })
@@ -308,6 +362,16 @@ const errorHelp = computed(() => {
       <div class="bar rise">
         <span class="count" data-smoke="import-count">共 {{ total }} 条 · 待确认 <strong>{{ state.pending.length }}</strong> 条</span>
         <button type="button" class="btn small" :disabled="!state.pending.length" @click="nextPending">下一个待确认</button>
+        <button
+          v-if="confirmable"
+          type="button"
+          class="btn small"
+          title="还黄着的里，能靠「确认无误」解除的一次全部确认"
+          data-smoke="import-confirm-all"
+          @click="confirmRest"
+        >
+          <AppIcon name="check" />全部确认无误（{{ confirmable }}）
+        </button>
         <span class="spacer"></span>
         <div v-if="hasExisting" class="mode" role="radiogroup" aria-label="保存方式">
           <label><input v-model="mode" type="radio" value="replace" />替换现有课表</label>
@@ -327,6 +391,7 @@ const errorHelp = computed(() => {
       </div>
 
       <p class="ai-note" :class="view.ai.state" data-smoke="import-ai">{{ aiText }}</p>
+      <p v-if="bulkNote" class="ai-note bulk" role="status" data-smoke="import-bulk-note">{{ bulkNote }}</p>
       <div v-if="view.warnings.length" class="warnings card" :class="{ acked }" role="note" data-smoke="import-warnings">
         <ul>
           <li v-for="(w, i) in view.warnings" :key="i"><AppIcon name="alert" />{{ w }}</li>
@@ -343,8 +408,19 @@ const errorHelp = computed(() => {
       <div v-if="view.method === 'failed'" class="card err" role="alert" data-smoke="import-failed">
         <p><strong>没认出来：</strong>{{ view.failure }}</p>
         <p class="help">可以在右边网格里点空格一门一门加，或者换一张更清楚的图。</p>
+        <p v-if="aiError" class="help bad">{{ aiError }}</p>
+        <p v-else-if="!qwenReady" class="help">填了通义千问的密钥（设置 → 模型密钥）以后，可以让 AI 来认这张图。</p>
         <div class="actions">
-          <button type="button" class="btn" disabled title="9 号分支接上通义千问以后可用（会上传这张图片，先征得同意）">用 AI 识别</button>
+          <button
+            type="button"
+            class="btn"
+            :disabled="!qwenReady || aiBusy"
+            :title="qwenReady ? '把这张图片发给通义千问识别（会先问你）' : '先在 设置 → 模型密钥 里填通义千问的密钥'"
+            data-smoke="import-ai-recognize"
+            @click="aiDialog?.showModal()"
+          >
+            {{ aiBusy ? 'AI 识别中…' : '用 AI 识别' }}
+          </button>
           <RouterLink class="btn" to="/timetable">去手动录入</RouterLink>
         </div>
       </div>
@@ -380,6 +456,17 @@ const errorHelp = computed(() => {
         @next="nextPending"
       />
     </template>
+
+    <dialog ref="aiDialog" class="save-dialog" aria-labelledby="ai-title" data-smoke="import-ai-dialog">
+      <h2 id="ai-title">用 AI 识别这张课表？</h2>
+      <p class="sub">会把这张课表图片发给通义千问（阿里云的模型）识别。图片里有你的课程、老师、教室这些信息。</p>
+      <p class="sub">只发这一张，不发别的，也不会改设置。识别出来的结果照样要你逐条核对。</p>
+      <footer>
+        <button type="button" class="btn" @click="aiDialog?.close()">先不了</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn leaf" data-smoke="import-ai-go" @click="aiRecognize">同意并识别</button>
+      </footer>
+    </dialog>
 
     <dialog ref="dialog" class="save-dialog" aria-labelledby="save-title" data-smoke="import-save-dialog">
       <h2 id="save-title">保存进课表</h2>
@@ -473,6 +560,9 @@ const errorHelp = computed(() => {
 .help {
   color: var(--ink-2);
   font-size: 14px;
+}
+.help.bad {
+  color: var(--bad);
 }
 .actions {
   display: flex;

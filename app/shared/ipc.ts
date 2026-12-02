@@ -20,11 +20,23 @@ import type { Change, ConfirmResult, KeepResult, Proposal } from './reschedule'
 import type { ReminderConfig, ReminderItem, ReminderSettingsView, SnoozeUntil } from './reminders'
 import type { CheckResult, FinishAnswer, ScheduleSettings, TaskSummary, TodayView } from './todo'
 import type { ImportConfig, ImportInput, ImportMode, ImportSummary, ImportView } from './timetable-import'
+import type {
+  ChatMessageView,
+  ChatSendResult,
+  ChatStreamEvent,
+  LatencyReport,
+  ModelConfig,
+  ModelConfigView,
+  ModelTestResult,
+  ProviderId,
+} from './chat'
 
 /** 主进程把事件广播给所有窗口用的通道 */
 export const EVENT_CHANNEL = 'gsd:event'
 /** 主进程让页面跳到某一页（点系统通知打开今日待办） */
 export const NAVIGATE_CHANNEL = 'gsd:navigate'
+/** 聊天回复的流（9 号分支）：主进程一段段推给页面，见 @shared/chat 的 ChatStreamEvent */
+export const CHAT_STREAM_CHANNEL = 'gsd:chat'
 
 /** 识别服务（Python 子进程）的状态 */
 export interface OcrStatus {
@@ -90,6 +102,11 @@ export interface IpcInvokeMap {
   'import:save': { args: [sessionId: string | null, courses: CourseInput[], mode: ImportMode]; result: ImportSummary }
   /** 取消这次导入：删临时文件 */
   'import:discard': { args: [sessionId: string]; result: void }
+  /**
+   * 「没认出来」时用 AI（通义千问 VL）识别这次导入的图片（9 号分支）。consent 必须是 true：
+   * 页面先弹确认框说明会上传这一张图片，用户点了才调（只对这一张，不改设置）
+   */
+  'import:aiRecognize': { args: [sessionId: string, consent: true]; result: ImportView }
   /** 设置 → 课表导入：AI 核验开关和同意记录 */
   'import:getConfig': { args: []; result: ImportConfig }
   'import:setConfig': { args: [patch: Partial<ImportConfig>]; result: ImportConfig }
@@ -143,6 +160,22 @@ export interface IpcInvokeMap {
   'reminders:setConfig': { args: [patch: Partial<ReminderConfig>]; result: ReminderConfig }
   /** 试发一条系统通知（诊断页，手动演示用）；返回有没有发出去 */
   'reminders:testNotify': { args: []; result: boolean }
+  /** 聊天（9 号分支）：翻记录，比 before 早的最近 limit 条（默认最新 50 条），从早到晚 */
+  'chat:history': { args: [opts: { before?: number; limit?: number }]; result: ChatMessageView[] }
+  /** 发一句：存好马上返回 turnId，回复走 CHAT_STREAM_CHANNEL；正在回上一句时抛错 */
+  'chat:send': { args: [text: string]; result: ChatSendResult }
+  /** 停止正在回的这一轮；返回有没有停 */
+  'chat:stop': { args: [turnId: string]; result: boolean }
+  /** 设置 → 模型密钥：模型名、地址、有没有填密钥（密钥本身不给页面） */
+  'model:getConfig': { args: []; result: ModelConfigView }
+  'model:setConfig': { args: [config: ModelConfig]; result: ModelConfigView }
+  /** 保存密钥（只进不出：加密存进本机，页面拿不回来） */
+  'model:setKey': { args: [provider: ProviderId, key: string]; result: ModelConfigView }
+  'model:clearKey': { args: [provider: ProviderId]; result: ModelConfigView }
+  /** 测试连接：发一句固定的话，看通不通、首字多久 */
+  'model:test': { args: [provider: ProviderId]; result: ModelTestResult }
+  /** 首字耗时测试 50 次（SPEC-AI-4，只有开发版能用）；进度走 CHAT_STREAM_CHANNEL 的 latency */
+  'model:latency': { args: []; result: LatencyReport }
 }
 
 export type IpcChannel = keyof IpcInvokeMap
@@ -189,6 +222,16 @@ export const IPC_CHANNELS = [
   'reminders:getSettings',
   'reminders:setConfig',
   'reminders:testNotify',
+  'import:aiRecognize',
+  'chat:history',
+  'chat:send',
+  'chat:stop',
+  'model:getConfig',
+  'model:setConfig',
+  'model:setKey',
+  'model:clearKey',
+  'model:test',
+  'model:latency',
 ] as const satisfies readonly IpcChannel[]
 
 /** preload 暴露给页面的接口（window.gsd） */
@@ -201,6 +244,8 @@ export interface GsdApi {
   onEvent(handler: (event: AppEvent) => void): () => void
   /** 主进程让页面跳到某一页（点系统通知）；返回值是取消订阅的函数 */
   onNavigate(handler: (path: string) => void): () => void
+  /** 聊天回复的流（9 号分支）；返回值是取消订阅的函数 */
+  onChatStream(handler: (event: ChatStreamEvent) => void): () => void
   /** 拖进窗口的文件在本机的路径（课表导入用）；不是本机文件返回空字符串 */
   pathForFile(file: File): string
 }

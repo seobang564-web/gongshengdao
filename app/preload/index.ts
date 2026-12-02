@@ -4,7 +4,8 @@
  */
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import { isAppEvent, type AppEvent } from '@shared/events'
-import { EVENT_CHANNEL, IPC_CHANNELS, NAVIGATE_CHANNEL, type GsdApi } from '@shared/ipc'
+import { isChatStreamEvent } from '@shared/chat'
+import { CHAT_STREAM_CHANNEL, EVENT_CHANNEL, IPC_CHANNELS, NAVIGATE_CHANNEL, type GsdApi } from '@shared/ipc'
 
 const allowed: readonly string[] = IPC_CHANNELS
 
@@ -27,6 +28,13 @@ const api: GsdApi = {
     }
     ipcRenderer.on(NAVIGATE_CHANNEL, listener)
     return () => ipcRenderer.removeListener(NAVIGATE_CHANNEL, listener)
+  },
+  onChatStream(handler) {
+    const listener = (_e: IpcRendererEvent, event: unknown) => {
+      if (isChatStreamEvent(event)) handler(event)
+    }
+    ipcRenderer.on(CHAT_STREAM_CHANNEL, listener)
+    return () => ipcRenderer.removeListener(CHAT_STREAM_CHANNEL, listener)
   },
   pathForFile(file) {
     try {

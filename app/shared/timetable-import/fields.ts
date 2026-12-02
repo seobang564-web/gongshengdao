@@ -12,6 +12,9 @@
  * 当前这门已经有周次和教室 / 教师、又遇到一个周次 → 下一门（没写课程名就沿用上一门的课程名和教师）。
  *
  * 折行：一行占满了格子宽度、下一行只有一两个字 → 是同一行折下来的，接回去（「图书馆2楼报告厅许红」+「燕」）。
+ *
+ * 「周次,星期N,节次,教室」写在一行、用逗号隔开的（金智教务 ehall 这类，12-02 用户的课表）：
+ *   「2-18周(双),星期1,1-2」+「节,力行楼3401」先按逗号 / 半截节次接回一行，再拆成周次、星期（记下来）、节次（记下来）、教室。
  */
 import { clean, fixDigits, unionBox } from './text'
 import type { Box, Field, TextLine } from './types'
@@ -27,6 +30,8 @@ export interface ParsedCourse {
   box: Box | null
   /** 格子里自己写了「1-2节」「第9-10节」：按它定节次（比按格子位置推更可靠）；没写是 null */
   periods: [number, number] | null
+  /** 格子里自己写了「星期1」：按它定星期；没写是 null */
+  weekday: number | null
 }
 
 /**
@@ -34,8 +39,18 @@ export interface ParsedCourse {
  * 只去「横线 / 下划线 + 1–3 位数字」结尾的；去完是空的就不去。
  */
 export function stripSection(name: string): string {
-  const s = name.replace(/\s*[-_－—]\s*\d{1,3}$/, '')
+  // 「-01」「_22」，以及金智教务的「[01]」「[46]」
+  const s = name.replace(/\s*[-_－—]\s*\d{1,3}$/, '').replace(/\s*[[【]\d{1,3}[\]】]$/, '')
   return s.trim() ? s : name
+}
+
+/** 「星期1」「星期三」→ 1–7 */
+const WEEKDAY_TOKEN = /^星期([1-7一二三四五六日天])$/
+const DAY_NUM: Record<string, number> = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 日: 7, 天: 7 }
+function weekdayToken(t: string): number | null {
+  const m = WEEKDAY_TOKEN.exec(t)
+  if (!m) return null
+  return /\d/.test(m[1]) ? Number(m[1]) : DAY_NUM[m[1]]
 }
 
 /** 「1-2节」「第9-10节」「[01-02节]」→ [起, 止] */
@@ -60,6 +75,7 @@ const ROOM_WORD = /楼|馆|室|厅|中心|机房|实验|场|栋|座|号楼|^教\
 const COURSE_WORD =
   /学|论|理|概|基础|原理|导论|实验|设计|英语|数|物理|化学|语文|体育|政治|历史|地理|生物|程序|工程|分析|系统|方法|技术|管理|经济|法|艺术|音乐|美术|文学|语文|文化|文献|写作|心理|健康|军事|形势|政策|思想|网络|电路|信号|数据|计算|统计|代数|几何|函数|课|讲座|训练|安全|教育|研究|专业|选修|项目|实践|综合|制图|编译|操作|创新|创业|游泳|篮球|排球|足球|羽毛球|乒乓|网球|武术|太极|舞|瑜伽|健美|田径|日语|德语|法语|俄语|汉语|阅读|听力|口语|翻译/
 const NOISE = [
+  WEEKDAY_TOKEN,
   /^\[?第?\d{1,2}(-\d{1,2})?节\]?$/,
   /^\[?\d{1,2}(-\d{1,2})?节\]?$/,
   /^(学分|学时|总学时|周学时)[:：]?\d*(\.\d+)?$/,
@@ -129,6 +145,8 @@ function splitStuck(t: string): string[] {
 /** 去掉整段包着的括号：(1-16周) → 1-16周，{第1-16周} → 第1-16周 */
 function unwrap(t: string): string {
   const m = /^[(\[{【](.*)[)\]}】]$/.exec(t)
+  // 「[01]」「(5)」这种括号里只有一两位数的是班号 / 期数，留着括号（课程名末尾的班号靠括号认出来去掉）
+  if (m && /^\d{1,3}$/.test(m[1])) return t
   return m && !/[()]/.test(m[1].replace(/\([单双]\)/g, '')) ? m[1] : t
 }
 
@@ -158,7 +176,12 @@ function joinWrapped(lines: TextLine[]): TextLine[] {
         // 人名被折断：「图书馆2楼报告厅许」+「玉梅」、「第一教学楼209 许」+「刚红」
         (/(^|\s|[楼馆室厅场])[\u4e00-\u9fa5]$/.test(p) && /^[\u4e00-\u9fa5]{1,3}$/.test(t)) ||
         (/^[0-9A-Za-z-]{1,3}$/.test(t) && /[0-9A-Za-z-]$/.test(p)) ||
-        /^(告厅|厅|馆|楼|室)/.test(t))
+        /^(告厅|厅|馆|楼|室)/.test(t) ||
+        // 「周次,星期N,节次,教室」一行写不下：上一行以逗号结尾，或节次被折断（「…1-2」+「节,…」、「…9-」+「10节,…」）
+        (/[,，]$/.test(p) && /星期|周|节/.test(p)) ||
+        (/星期/.test(p) && /[\d-]$/.test(p) && /^\d{0,2}节/.test(t)) ||
+        // 括号没关上：「力行楼1203(大阶梯」+「教室)」
+        (/\([^)]*$/.test(p) && /^[^(]*\)/.test(t) && t.length <= 8))
     if (join) {
       out[out.length - 1] = { text: prev.text + t, conf: Math.min(prev.conf, l.conf), box: unionBox([prev.box, l.box]) }
     } else out.push({ ...l })
@@ -169,7 +192,8 @@ function joinWrapped(lines: TextLine[]): TextLine[] {
 function tokenize(lines: TextLine[]): Token[] {
   const tokens: Token[] = []
   lines.forEach((l, i) => {
-    const text = clean(l.text)
+    // 「星期1」两边的逗号换成空格，免得和后面的「1-2节」粘成一段（「星期1,1-2节」）
+    const text = clean(l.text).replace(/[,，]?\s*(星期[1-7一二三四五六日天])\s*[,，]?/g, ' $1 ').trim()
     const parts = text.split(/\s+|[/|◆◇•·;；]|(?<!\d)[,，](?!\d)|(?<=\D)[,，](?=\d)/).filter(Boolean)
     for (const p of parts) {
       for (const raw of splitStuck(p)) {
@@ -196,9 +220,10 @@ interface Group {
   room: Token[]
   lines: Set<number>
   periods: [number, number] | null
+  weekday: number | null
 }
 
-const emptyGroup = (): Group => ({ name: [], teacher: [], weeks: [], room: [], lines: new Set(), periods: null })
+const emptyGroup = (): Group => ({ name: [], teacher: [], weeks: [], room: [], lines: new Set(), periods: null, weekday: null })
 
 function minConf(tokens: Token[]): number | null {
   return tokens.length ? Math.min(...tokens.map((t) => t.conf)) : null
@@ -215,6 +240,8 @@ export function parseCell(input: TextLine[]): ParsedCourse[] {
       // 「1-2节」记下来，后面按它定节次
       const p = periodsOf(t.text)
       if (p && !g.periods) g.periods = p
+      const d = weekdayToken(t.text)
+      if (d && !g.weekday) g.weekday = d
       continue
     }
     const hasBody = g.weeks.length > 0
@@ -245,6 +272,7 @@ export function parseCell(input: TextLine[]): ParsedCourse[] {
   for (const grp of groups) {
     if (!grp.name.length && !grp.weeks.length && !grp.room.length && !grp.teacher.length) {
       if (grp.periods && out.length && !out[out.length - 1].periods) out[out.length - 1].periods = grp.periods
+      if (grp.weekday && out.length && !out[out.length - 1].weekday) out[out.length - 1].weekday = grp.weekday
       continue
     }
     // 没有课程名、却有两个以上「像老师」的：第一个其实是课程名（「篮球」「高数」这类短课程名）
@@ -304,7 +332,28 @@ export function parseCell(input: TextLine[]): ParsedCourse[] {
       fixes,
       box: groupLines.length ? unionBox(groupLines.map((l) => l.box)) : null,
       periods: grp.periods ?? (!grp.name.length && prev ? prev.periods : null),
+      weekday: grp.weekday ?? (!grp.name.length && prev ? prev.weekday : null),
     })
   }
   return out
+}
+
+/** 课程名前面的标记字：金智教务圈起来的「本」（本专业），也见过「选 / 重 / 辅」；OCR 认成「本」「本)」「(本)」 */
+const MARKER = /^[(（]?([本选重辅修跨])[)）]?(?=[^\s)）])/
+
+/**
+ * 去掉课程名前的标记字（用户 12-02 的课表）。单个字可能就是课程名的一部分（「本草学」），所以只在整张表里
+ * 至少 3 门、且一半以上的课都以标记字开头时才去；写成「(本)」「本)」带括号的总是去。
+ */
+export function stripMarkers<T extends { name: string }>(items: T[]): T[] {
+  const marked = items.filter((d) => MARKER.test(d.name)).length
+  const table = marked >= 3 && marked * 2 >= items.length
+  return items.map((d) => {
+    const m = MARKER.exec(d.name)
+    if (!m) return d
+    const paren = /[)）]/.test(m[0])
+    if (!table && !paren) return d
+    const name = d.name.slice(m[0].length)
+    return name.trim() ? { ...d, name } : d
+  })
 }

@@ -1,0 +1,15 @@
+{
+  "spec": "SPEC-0-3 / SPEC-TT-7",
+  "aiCheckOff": {
+    "requests": 0
+  },
+  "aiCheckOnAfterConsent": {
+    "requests": 1,
+    "imagesPerRequest": [
+      1
+    ],
+    "provider": "qwen",
+    "model": "qwen3-vl-plus",
+    "containsChat": false
+  }
+}
