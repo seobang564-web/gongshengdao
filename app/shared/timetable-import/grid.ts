@@ -134,7 +134,7 @@ export function fromGrid(rec: Recognition): ParseResult {
     for (const p of parseCell(c.lines)) {
       // 格子里写了「1-2节」就按它（行线认错、合并格子没切开时也对）
       const [s, e] = p.periods ?? [Math.min(...periods), Math.max(...periods)]
-      drafts.push(makeDraft('', 'grid', p, { weekday, startPeriod: s, endPeriod: e, box: c.box }))
+      drafts.push(makeDraft('', 'grid', p, { weekday: p.weekday ?? weekday, startPeriod: s, endPeriod: e, box: c.box }))
     }
   }
   if (notes > 0) warnings.push(`有 ${notes} 个格子不在「星期 × 节次」里（多半是表格底下的备注），没有导入`)

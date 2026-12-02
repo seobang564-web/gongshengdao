@@ -3,7 +3,7 @@
  * 纯函数，不需要 Python。
  */
 import { describe, expect, it } from 'vitest'
-import { clean, fixDigits, mergeLines, parseCell, periodLabel, weekdayOf, type TextLine } from '@shared/timetable-import'
+import { clean, fixDigits, mergeLines, parseCell, periodLabel, stripMarkers, weekdayOf, type TextLine } from '@shared/timetable-import'
 
 /** 造几行文字（置信度默认 0.99，从上往下排） */
 function lines(...texts: (string | [string, number])[]): TextLine[] {
@@ -146,6 +146,30 @@ describe('一格文字 → 课程（开题 3.3，按特征不按位置）', () =
     expect(pick(['形势与政策(5)-22', '6-8周(双)'])[0].name).toBe('形势与政策(5)')
     expect(pick(['大学英语Ⅲ', '1-16周'])[0].name).toBe('大学英语III') // 全角罗马数字统一成半角
     expect(pick(['C语言程序设计', '1-16周'])[0].name).toBe('C语言程序设计')
+  })
+  it('金智教务的写法：「周次,星期N,节次,教室」一行、折行折在半截（用户 12-02 的课表；这里的课程名、老师、教室都是编的）', () => {
+    const one = (...t: string[]) => parseCell(lines(...t)).map(({ name, teacher, weeksText, room, periods, weekday }) => ({ name, teacher, weeksText, room, periods, weekday }))
+    // 「…,1-2」+「节,…」：节次折断
+    expect(one('本高等代数', '[01]', '张三', '2-18周(双),星期1,1-2', '节,明德楼3401')).toEqual([
+      { name: '本高等代数', teacher: '张三', weeksText: '2-18周(双)', room: '明德楼3401', periods: [1, 2], weekday: 1 },
+    ])
+    // 「…,9-」+「10节,…」
+    expect(one('本数据结构[02]', '李四', '2-18周(双),星期4,9-', '10节,明德楼2406')[0]).toMatchObject({ weeksText: '2-18周(双)', room: '明德楼2406', periods: [9, 10], weekday: 4 })
+    // 逗号结尾折行、教室的括号折到下一行
+    expect(one('本软件工程', '开发[02]', '王五', '1-18周,星期3,1-2节,', '明德楼1203(大阶梯', '教室)')[0]).toMatchObject({
+      name: '本软件工程开发',
+      room: '明德楼1203(大阶梯教室)',
+      periods: [1, 2],
+      weekday: 3,
+    })
+    // 「(5) [46]」：期数留着，班号去掉
+    expect(one('本形势与政策', '(5) [46]', '赵六', '6-8周(双),星期5,5-8', '节,明德楼4107')[0]).toMatchObject({ name: '本形势与政策(5)', periods: [5, 8], weekday: 5 })
+  })
+  it('课程名前的标记字「本」：整张表一半以上都有才去；带括号的总是去', () => {
+    const names = (...n: string[]) => stripMarkers(n.map((name) => ({ name }))).map((d) => d.name)
+    expect(names('本高等代数', '本数据结构', '本)软件工程', '专业综合能力提升')).toEqual(['高等代数', '数据结构', '软件工程', '专业综合能力提升'])
+    expect(names('本草学', '高等数学', '大学英语')).toEqual(['本草学', '高等数学', '大学英语'])
+    expect(names('(本)本草学', '高等数学', '大学英语')).toEqual(['本草学', '高等数学', '大学英语'])
   })
   it('空格子 → 没有课', () => {
     expect(parseCell([])).toEqual([])
