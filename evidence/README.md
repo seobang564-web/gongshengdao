@@ -48,6 +48,7 @@
 | reminders/vitest_darwin.txt | 提醒三组测试的输出（`npm run evidence:reminders`，67 个测试通过）：规则纯函数（档位边界、间隔、睡觉时段、暂停时刻、设置检查、有效期、去重键、模板）、主进程服务（全部场景 + 迁移 007 约束）、事件结构 | T-P1-08 |
 | timetable_import/accuracy_synthetic.json | 课表导入：合成课表 24 张（有线截图、拍照、无边框、彩色卡片各 6，固定种子 2026）识别 → 解析 → 和真值比：全部 96.9%、有线截图 + 拍照 97.4%、无边框 92.5%、彩色卡片 99.7%；每张的方法、格数、各字段对 / 总、耗时（约 2 秒一张） | SPEC-TT-1、TT-2、TT-4（聚类） |
 | timetable_import/accuracy_real.json | 真实课表 12 张的 SPEC-TT-1 / TT-2 / TT-4 / 0-2 判定（只有编号和计数）；现在写的是「还没有真实测试集」 | SPEC-TT-1、TT-2、TT-4 |
+| timetable_import/real_check.json | 用户提供的真实课表 1 张（教务网页截图，表格线很淡）：切格失败后坐标聚类，17 门课 68 个字段全对；图片不进仓库，只有计数 | SPEC-TT-1、TT-2、TT-4 |
 | timetable_import/determinism.json | 每张图识别 + 解析两次的结果哈希一致（24/24） | SPEC-0-2 |
 | timetable_import/parse_fixtures.json | 4 份录好的识别结果（测试夹具）→ 草稿的准确率 | T-P2-04 |
 | timetable_import/spec_tt_5.json | 置信度低、周次解析失败、同时段周次重叠各 2 个全部标黄；逐步处理，最后一个处理完才能保存 | SPEC-TT-5 |
