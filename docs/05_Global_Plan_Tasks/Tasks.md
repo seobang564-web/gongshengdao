@@ -1,7 +1,7 @@
 # Tasks · 任务分解
 
 > 拆分规则见 `任务分解规范.md`。
-> 功能开发按分支进行：分支划分、依赖和顺序见 `功能分支.md`。P1–P5 各表的「分支」一栏写的是分支编号和名字（省略前缀 `feat/`、`test/`）。
+> 功能开发按分支进行：分支划分、依赖和顺序见 `功能分支.md`（2026-12-02 起共 15 个分支，旧编号对照见该文第 7 节）。P1–P5 各表的「分支」一栏写的是分支编号和名字（省略前缀 `feat/`、`test/`）。
 
 ## 1. 美术管线（A）
 | 编号 | 任务 | 产出物 | 验证 | 状态 |
@@ -37,12 +37,12 @@
 ## 3. P2 课表识别
 | 编号 | 任务 | 验证 | 分支 | 状态 |
 |---|---|---|---|---|
-| T-P2-01 | 收集 10 张课表并人工标注真值 | 数据集 | 9 timetable-parse | ⬜ |
-| T-P2-02 | 预处理 + 表格线检测切单元格 | 10 张切格成功率 | 8 ocr-service | ⬜ |
-| T-P2-03 | PaddleOCR 子进程 + JSON 通信 | 单元格文字输出 | 8 ocr-service | ⬜ |
-| T-P2-04 | 字段解析（课程名 / 教师 / 周次 / 教室） | SPEC-TT-2 | 9 timetable-parse | ⬜ |
-| T-P2-05 | 兜底：坐标聚类、多模态模型 | SPEC-TT-4 | 11 ocr-fallback | ⬜ |
-| T-P2-06 | 核对页（标黄规则） | SPEC-TT-5/6 | 10 timetable-review | ⬜ |
+| T-P2-01 | 收集 10 张课表并人工标注真值 | 数据集 | 8 timetable-import | ⬜ |
+| T-P2-02 | 预处理 + 表格线检测切单元格 | 10 张切格成功率 | 8 timetable-import | ⬜ |
+| T-P2-03 | PaddleOCR 子进程 + JSON 通信 | 单元格文字输出 | 8 timetable-import | ⬜ |
+| T-P2-04 | 字段解析（课程名 / 教师 / 周次 / 教室） | SPEC-TT-2 | 8 timetable-import | ⬜ |
+| T-P2-05 | 兜底：坐标聚类、多模态模型 | SPEC-TT-4 | 8 timetable-import（坐标聚类）、9 chat（多模态） | ⬜ |
+| T-P2-06 | 核对页（标黄规则） | SPEC-TT-5/6 | 8 timetable-import | ⬜ |
 | T-P2-07 | 课表数据表、教学周与节次换算、按天查课 | SPEC-TM-1/2 | 2 timetable-core | ✅ 迁移 002、`app/shared/timetable/`、`app/main/db/timetable.ts`；调课由 3 号接上（`evidence/timetable_core/`） |
 | T-P2-08 | 周次位图解析（从 T-P2-04 拆出） | SPEC-TT-3 | 2 timetable-core | ✅ `app/shared/timetable/weeks.ts`，45/45 |
 | T-P2-09 | 调课覆盖（从 T-P2-07 拆出） | SPEC-TM-3 | 3 course-override | ✅ Mac 上通过：迁移 003（course_override）、叠加规则 `app/shared/timetable/day.ts`、录入检查与描述 `override.ts`、数据接口 `app/main/db/overrides.ts`（14、6 号复用）；设置 → 调课页，周视图和今日课程卡标出调课；SPEC-TM-3 逐步核对 9/9（`evidence/course_override/`）。**Windows 上还没跑过** |
@@ -51,28 +51,28 @@
 ## 4. P3 AI 聊天
 | 编号 | 任务 | 验证 | 分支 | 状态 |
 |---|---|---|---|---|
-| T-P3-01 | 模型调用层（主 / 备切换、流式输出） | SPEC-AI-4/5 | 12 llm-client | ⬜ |
-| T-P3-02 | 聊天窗口与上下文拼接（课表、待办、记忆、人设） | 对话样例 | 13 chat | ⬜ |
-| T-P3-03 | 工具调用：新增任务、记录进度、调课 + 口头答应检测 | SPEC-AI-1/2、SC-5 | 14 chat-tools | ⬜ |
-| T-P3-04 | 记忆抽取、检索、删除 | SPEC-AI-3（删除部分） | 15 memory | ⬜ |
-| T-P3-05 | 人物主动消息：进度询问、截止风险、记忆到期跟进、每日问候（跟进从 T-P3-04 拆出） | SPEC-AI-3（跟进部分） | 16 proactive | ⬜ |
-| T-P3-06 | 人设卡（伊蕾娜、老师）与切换 | 规约里没有对应条目 | 17 persona | ⬜ |
+| T-P3-01 | 模型调用层（主 / 备切换、流式输出） | SPEC-AI-4/5 | 9 chat | ⬜ |
+| T-P3-02 | 聊天窗口与上下文拼接（课表、待办、记忆、人设） | 对话样例 | 9 chat | ⬜ |
+| T-P3-03 | 工具调用：新增任务、记录进度、调课 + 口头答应检测 | SPEC-AI-1/2、SC-5 | 10 chat-tools | ⬜ |
+| T-P3-04 | 记忆抽取、检索、删除 | SPEC-AI-3（删除部分） | 11 memory | ⬜ |
+| T-P3-05 | 人物主动消息：进度询问、截止风险、记忆到期跟进、每日问候（跟进从 T-P3-04 拆出） | SPEC-AI-3（跟进部分） | 11 memory | ⬜ |
+| T-P3-06 | 人设卡（伊蕾娜、老师）与切换 | 规约里没有对应条目 | 11 memory | ⬜ |
 
 ## 5. P4 桌面
 | 编号 | 任务 | 验证 | 分支 | 状态 |
 |---|---|---|---|---|
-| T-P4-01 | 桌面层窗口：嵌入壁纸层、Explorer 重启后恢复、普通窗口兜底、托盘（ADR-008） | SPEC-DS-1 | 18 desktop-window | ⬜ |
-| T-P4-02 | 视频播放器：背景循环 + 人物层（双 video 交替）+ 读 clips JSON | SPEC-DS-3/6 | 20 clip-player | ⬜ |
-| T-P4-03 | 人物状态机（事件 > 日程 > 时段，位置图走路） | SPEC-DS-9 | 21 island-fsm | ⬜ |
-| T-P4-04 | 时段光照切换 | SPEC-DS-2 | 21 island-fsm | ⬜ |
-| T-P4-05 | 鼠标转发：桌面上的卡片可悬停 / 勾选，人物可点（ADR-008） | 手动演示 | 19 desktop-input | ⬜ |
-| T-P4-06 | 日程状态推导与三场景串联（岛屿 ↔ 教室 ↔ 木屋） | SPEC-DS-9 | 22 day-flow | ⬜ |
-| T-P4-07 | 桌面卡片（今日课程、今日待办）与人物气泡 | 手动演示 | 23 desktop-widgets | ⬜ |
-| T-P4-08 | 性能与省电：遮挡 / 全屏暂停、电池静态、帧率计数（从 T-P4-04 拆出） | SPEC-DS-10 | 24 perf-power | ⬜ |
+| T-P4-01 | 桌面层窗口：嵌入壁纸层、Explorer 重启后恢复、普通窗口兜底、托盘（ADR-008） | SPEC-DS-1 | 12 desktop-window | ⬜ |
+| T-P4-02 | 视频播放器：背景循环 + 人物层（双 video 交替）+ 读 clips JSON | SPEC-DS-3/6 | 13 player | ⬜ |
+| T-P4-03 | 人物状态机（事件 > 日程 > 时段，位置图走路） | SPEC-DS-9 | 13 player | ⬜ |
+| T-P4-04 | 时段光照切换 | SPEC-DS-2 | 13 player | ⬜ |
+| T-P4-05 | 鼠标转发：桌面上的卡片可悬停 / 勾选，人物可点（ADR-008） | 手动演示 | 12 desktop-window | ⬜ |
+| T-P4-06 | 日程状态推导与三场景串联（岛屿 ↔ 教室 ↔ 木屋） | SPEC-DS-9 | 14 day-flow | ⬜ |
+| T-P4-07 | 桌面卡片（今日课程、今日待办）与人物气泡 | 手动演示 | 14 day-flow | ⬜ |
+| T-P4-08 | 性能与省电：遮挡 / 全屏暂停、电池静态、帧率计数（从 T-P4-04 拆出） | SPEC-DS-10 | 12 desktop-window | ⬜ |
 
 ## 6. P5 交付
 | 编号 | 任务 | 验证 | 分支 | 状态 |
 |---|---|---|---|---|
-| T-P5-01 | Windows 安装包（electron-builder + PyInstaller）、首次启动向导 | SPEC-DL-1 | 25 packaging | ⬜ |
-| T-P5-02 | 按验收规约逐条测试并补齐证据（含断网、抓包、断主模型） | SPEC-0-1～0-4 | 26 acceptance | ⬜ |
-| T-P5-03 | 演示流程与项目报告 | SPEC-DL-2/3 | 26 acceptance | ⬜ |
+| T-P5-01 | Windows 安装包（electron-builder + PyInstaller）、首次启动向导 | SPEC-DL-1 | 15 release | ⬜ |
+| T-P5-02 | 按验收规约逐条测试并补齐证据（含断网、抓包、断主模型） | SPEC-0-1～0-4 | 15 release | ⬜ |
+| T-P5-03 | 演示流程与项目报告 | SPEC-DL-2/3 | 15 release | ⬜ |

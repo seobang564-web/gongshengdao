@@ -6,7 +6,7 @@
 ## 1. 先读什么
 | 要做的事 | 读 |
 |---|---|
-| 开一个新分支 | `docs/05_Global_Plan_Tasks/功能分支.md`：26 个分支各做什么、验收、依赖、顺序 |
+| 开一个新分支 | `docs/05_Global_Plan_Tasks/功能分支.md`：15 个分支各做什么、验收、依赖、顺序 |
 | 判断做完没有 | `docs/02_规约/验收规约.md`（SPEC 编号）；任务状态在 `docs/05_Global_Plan_Tasks/Tasks.md` |
 | 接播放器、状态机 | `docs/04_Harness/播放器接入说明.md`、`木屋室内接入说明.md` |
 | 桌面窗口 | `docs/03_ADR/ADR-008_桌面层窗口.md` |
@@ -45,7 +45,7 @@ app/main/        主进程。index.ts 入口；db/ 数据库与迁移；log/ 日
 app/preload/     只暴露 window.gsd（invoke / onEvent / onNavigate）
 app/renderer/    Vue 3 页面，一个主窗口：左边栏（我的岛屿 / 今日待办 / 课程表 / 设置）｜中间的页面｜右边的聊天
                  src/pages.ts 页面表；src/pages/ 大栏目的页；src/settings/ 设置里的分页；
-                 src/components/ 标志、图标、小枝、草丛、聊天面板、待办卡、任务表单、临时活动表单、重排确认卡片、提醒条；src/sample.ts 示例聊天（13 号接上后删掉）
+                 src/components/ 标志、图标、小枝、草丛、聊天面板、待办卡、任务表单、临时活动表单、重排确认卡片、提醒条；src/sample.ts 示例聊天（9 号接上后删掉）
                  src/timetable.ts、src/todo.ts、src/reschedule.ts、src/reminders.ts 页面这头的课表 / 待办 / 重排确认 / 提醒状态
                  public/local/ 只放本机的素材（头像），不进仓库
 app/shared/      主进程、页面、测试共用：events.ts 事件，ipc.ts 通道和类型；
@@ -72,7 +72,7 @@ blender/         美术流水线（功能开发不动）
 - 只通过 `app/main/db/` 的 `Db` 接口访问，别处不直接 `import 'node:sqlite'`。
 - 加表、改表：在 `app/main/db/migrations/` 加一个新编号的 `.sql`（`002_xxx.sql`…）。**已经合并进 main 的迁移文件不能再改**；两个分支同时加了同一个编号，后合并的那个改号。
 - 迁移文件里不写 `BEGIN` / `COMMIT`；新表都加 `STRICT`。
-- 模型密钥不进 `settings` 表（12 号分支用 safeStorage）。
+- 模型密钥不进 `settings` 表（9 号分支用 safeStorage）。
 
 ### 日志
 - 用 `createLogger({ dir, name })`，`name` 只用 `main` / `ocr` / `llm` 三个（日志规范第 4 节）。
@@ -92,8 +92,8 @@ blender/         美术流水线（功能开发不动）
 ### 调课（3 号分支定的）
 - 表 `course_override`（迁移 003）。不改原课表，查某天时按 id 顺序叠加：停课、改时间（可跨天、可顺带改教室）、改教室、补课。撤销 = 删掉这条记录。
 - 一节课一天只能有一条（唯一索引 `slot_id, date`）；新时间存节次，不存钟点。课表改了周次或学期后对不上的记录标「已失效」、不叠加；删课 / 删时段时记录跟着删；有调课用到的节次不能被减掉。
-- 页面和聊天加、撤销调课都走重排确认（6 号，见下面「重排确认」）；库层只走 `app/main/db/overrides.ts`：`previewOverride`（检查 + 前后对比 + 撞课警告，不写库，给 14 号的待确认卡片）、`addOverride(db, 输入, { replace?, origin: 'chat' })`、`removeOverride`（返回被删的那条）、`listOverrides`。纯逻辑（`planOverride`、`describeOverride`、`findClashes`、`overrideProblem`）在 `@shared/timetable`，6 号检测调课冲突用 `findClashes`。
-- 改了调课以后页面调 `reloadTimetable()`；调课页每次打开都重读。14 号在主进程里加调课时，页面还不会自己刷新，到时候要发个通知。
+- 页面和聊天加、撤销调课都走重排确认（6 号，见下面「重排确认」）；库层只走 `app/main/db/overrides.ts`：`previewOverride`（检查 + 前后对比 + 撞课警告，不写库，给 10 号的待确认卡片）、`addOverride(db, 输入, { replace?, origin: 'chat' })`、`removeOverride`（返回被删的那条）、`listOverrides`。纯逻辑（`planOverride`、`describeOverride`、`findClashes`、`overrideProblem`）在 `@shared/timetable`，6 号检测调课冲突用 `findClashes`。
+- 改了调课以后页面调 `reloadTimetable()`；调课页每次打开都重读。10 号在主进程里加调课时，页面还不会自己刷新，到时候要发个通知。
 - 页面这头的课表状态在 `app/renderer/src/timetable.ts`：改了课、学期、节次以后调 `reloadTimetable()`，自己查某一天的组件看 `timetableVersion` 重查。
 
 ### 排程（4 号分支定的）
@@ -107,24 +107,24 @@ blender/         美术流水线（功能开发不动）
 - 要判断一个排程结果对不对，用 `checkPlan(input, result)`（独立的逐分钟校验器），别再写一套。
 
 ### 今日待办（5 号分支定的）
-- 录入、修改、删除、勾选、作息设置一律走主进程的 `TodoService`（`app/main/todo.ts`）：每个改动都是「一个事务里改库 + `replan`」，事务提交后再发事件。别的分支（14 号聊天工具、23 号桌面卡片）要改任务也调它，别直接 `saveTask` 再自己 `replan`。
+- 录入、修改、删除、勾选、作息设置一律走主进程的 `TodoService`（`app/main/todo.ts`）：每个改动都是「一个事务里改库 + `replan`」，事务提交后再发事件。别的分支（10 号聊天工具、14 号桌面卡片）要改任务也调它，别直接 `saveTask` 再自己 `replan`。
 - 页面走 `todo:*`（`today` / `tasks` / `saveTask` / `deleteTask` / `check` / `uncheck` / `skip` / `finish`）和 `schedule:*`（`get` / `setConfig` / `saveRoutine` / `deleteRoutine`）；页面这头的状态在 `app/renderer/src/todo.ts`，操作完调 `reloadTodo()`。
 - 勾选（`check`）：块改 `done`；作业 / 可调整活动的 `remaining_min` 扣掉这段（每日必做不扣，按天算）；**每勾一段发一次 `task_done`**（`source: 'card'`，人物欢呼 / 木屋 B6）。剩余扣到 0 → 返回 `askFinished`，页面弹「整个写完了吗」。撤销勾选（`uncheck`）把分钟加回来，不发事件。
 - 「整个写完了吗」（`finish`）：写完了 → 任务 `done`、还没勾的段删掉；剩余没扣完就说写完了（任务列表的「标记完成」）也算完成一项，发一次 `task_done`；扣到 0 那次已经发过，不重复。还有剩余 N 分钟 → `remaining_min = N`，回到排程队列。没回答的任务停在「待确认」（= active、非每日必做、剩余 0，不单独存），卡片和任务列表里都能再答。
 - 等待反馈（过了结束时间没勾）由 `blockState()` 按时间推出来；「没做」（`skip`）删掉这段，分钟回队列。系统不会自己认定做完、不会顺延。
 - 放不下、减量建议、截止风险不进库：`TodoService` 记最近一次排程结果（启动时、跨天时、每次改动都重排一次）。减量要走 6 号的确认卡片（`reduce_daily` 方案），确认了才写 `daily_reduction`（`TodoService.acceptReduction` 只留给测试）。
 - 课表、学期、节次（批量设置）改了以后，`ipc.ts` 里直接 `todo.replan()`；调课走 6 号的方案 → 确认。
-- 首页「今日安排」、待办卡都读 `todo:today`；以后桌面右上角的待办卡（23 号）直接用 `components/TodoCard.vue`。
+- 首页「今日安排」、待办卡都读 `todo:today`；以后桌面右上角的待办卡（14 号）直接用 `components/TodoCard.vue`。
 
 ### 重排确认（6 号分支定的）
 - 凡是会挪动已有安排的改动都先出「方案」，用户确认才生效（开题 4.6、5.4）。改动有六种（`@shared/reschedule` 的 `Change`）：`add_event` / `remove_event`（临时活动）、`add_override` / `remove_override`（调课）、`reduce_daily`（每日必做当天减量）、`resolve`（标红的段重新安排）。
   任务的录入 / 修改 / 勾选、作息设置、改课表 / 学期 / 节次**不**走这个流程，照 5 号直接重排（用户 12-02 定的）。
 - 主进程 `app/main/reschedule.ts` 的 `RescheduleService`：
   - `propose(改动, { origin })`：在 `db.peek`（一定回滚的保存点）里写改动 → 重排 → 和库里现在的块比，返回方案，**库里什么都不变**。方案存内存，id 是随机 UUID，1 小时过期，最多 20 个。
-  - `confirm(id)`：按现在重算，和方案一样才写（改动 + 重排一个事务，走 `TodoService.commit`）；不一样返回 `{ ok: false, reason: 'stale', proposal: 新方案 }`；找不到是 `expired`。返回的 `applied` 带新加的 `eventId` / `overrideId`（14 号一键撤销用）。
+  - `confirm(id)`：按现在重算，和方案一样才写（改动 + 重排一个事务，走 `TodoService.commit`）；不一样返回 `{ ok: false, reason: 'stale', proposal: 新方案 }`；找不到是 `expired`。返回的 `applied` 带新加的 `eventId` / `overrideId`（10 号一键撤销用）。
   - `keep(id)`：「暂不调整」——改动照写，方案里要挪 / 删的块钉住（`schedule_block.pinned = 1`），以后每次重排都当保留块；减量、重新安排的暂不调整什么都不写。
   - `discard(id)`：放弃，什么都不写。
-- 方案的 `needsConfirm = false`（什么都不用挪）时页面直接 `confirm`；14 号的 add_event 没冲突时也这样当新增类处理，有冲突、report_course_change、reduce_daily 出卡片。卡片文案用 `proposalLines(方案)`（原安排 / 中间一行 / 建议调整 / 底部提醒），页面卡片和聊天回复用同一套。
+- 方案的 `needsConfirm = false`（什么都不用挪）时页面直接 `confirm`；10 号的 add_event 没冲突时也这样当新增类处理，有冲突、report_course_change、reduce_daily 出卡片。卡片文案用 `proposalLines(方案)`（原安排 / 中间一行 / 建议调整 / 底部提醒），页面卡片和聊天回复用同一套。
 - 临时活动存表 `event`（迁移 006，日期 + 'HH:MM' 起止，不跨午夜）；`buildPlanInput` 把它放进每天的 `extra`，结束后留 `afterOther` 缓冲。库层 `listEvents` / `addEvent` / `removeEvent` 在 `db/schedule.ts`，但页面和聊天加删活动都走方案。
 - 冲突不存库，用 `findConflicts(排程输入)` 算：没做完、没过结束时间的块和课程 / 作息 / 活动（含缓冲）重叠。`todo:today` 的每段带 `pinned`、`conflict`（待办卡标红，钉住的有「重新安排」按钮），另带今天的 `events`。钉住的块要等勾选、没做或「重新安排」才松开。
 - 页面这头在 `app/renderer/src/reschedule.ts`：`submitChange(改动)`（= `proposeChange` + `present`）返回用户最后的选择；要挪时 App.vue 里的 `RescheduleCard` 弹出来（全局一张）。IPC：`reschedule:propose / confirm / keep / discard`、`event:list`（`override:add` / `override:remove`、`todo:acceptReduction` 已删掉）。
@@ -134,9 +134,9 @@ blender/         美术流水线（功能开发不动）
 - 规则：上课前 `classLead`（默认 10）分钟、阶段开始前 `blockLead`（默认 5）分钟，开始后 5 分钟还没发就不发；阶段结束 10 分钟没勾问进度，结束 2 小时后不补问，**每段只问一次**（不推断做完、不顺延）；截止风险间隔 = max(> 24 h 每 3 h / 6–24 h 每 1 h / ≤ 6 h 每 30 min, `riskMinInterval`)，第一次马上发，过了截止只说一次（`deadline_overdue`）。
 - 去重键：`class:日期:s时段id或o调课id:开始分钟`、`block_start:块id`、`progress:块id`、`overdue:任务id:截止`；块被挪会换新 id，调课改时间会换键，都按新时间再提醒。过期的不补、发过的不重发，所以重启、睡眠唤醒后不会补出一堆；风险最多来一条。
 - 「知道了」（`ack`）只把那一条标成已读，**不解除风险**；「暂停」（`snooze(任务, 'tonight' | 'morning')`）只对这个作业：今晚 = 今天 `eveningAt`（默认 19:00，过了就没有这个选项），明早 = 下一次作息的「几点开始安排」；暂停到点马上发一次。状态在表 `risk_alert`（作业删了跟着删）。
-- 睡觉时段 = 作息里「几点以后不再安排」→「几点开始安排」（用户 12-02 定的，不单独设）：上课 / 阶段 / 问进度只记 `quiet = 1`，不发事件、不弹；截止风险顺延到起床只发一次。桌面的「晚安模式」由 22 号做。
+- 睡觉时段 = 作息里「几点以后不再安排」→「几点开始安排」（用户 12-02 定的，不单独设）：上课 / 阶段 / 问进度只记 `quiet = 1`，不发事件、不弹；截止风险顺延到起床只发一次。桌面的「晚安模式」由 14 号做。
 - 系统通知只有截止风险发（Electron `Notification`，点了打开今日待办，走 `NAVIGATE_CHANNEL` / `window.gsd.onNavigate`），其余只在应用内显示。设置在 settings 表 `reminders.config`（`validateReminderConfig` / `normalizeReminderConfig`），页面是设置 → 提醒（含「试发一条系统通知」）。
-- 文案：`ReminderWriter.compose(草稿)`，现在是固定模板 `templateWriter`；16 号换成模型生成时调 `ReminderService.setWriter`（模型是异步的，可以先发模板、生成好再改写库里的 body）。草稿只有结构化数据（`ReminderDraft`）。
+- 文案：`ReminderWriter.compose(草稿)`，现在是固定模板 `templateWriter`；11 号换成模型生成时调 `ReminderService.setWriter`（模型是异步的，可以先发模板、生成好再改写库里的 body）。草稿只有结构化数据（`ReminderDraft`）。
 - 页面：`components/ReminderBar.vue`（今日待办页、首页）、左边栏「今日待办」上的个数，状态在 `src/reminders.ts`；IPC `reminders:list / ack / snooze / getSettings / setConfig / testNotify`。`list()` 只给还有意义的：上课 / 阶段开始的过了开始 30 分钟消失，问进度的块勾了 / 没做了就消失，风险每个作业只留最新一条、风险解除就消失。
 - 日志只记种类、id、是否 quiet、是否发了通知，不记课程名、任务名和提醒的话。
 
@@ -155,8 +155,8 @@ blender/         美术流水线（功能开发不动）
 - 颜色只用 `app/renderer/src/styles.css` 里的变量（`light-dark(浅, 深)`），组件里不直接写颜色值。
 - 现成的样式：`.page` / `.page-head` / `.page-title`（小枝 + 标题 + 副标题）、`.section-head`、`.card`、`.btn`（描边）和 `.btn.leaf`（草绿底）、`.rise`（进场上浮）。图标用 `<AppIcon name="…">`，加图标在 `components/AppIcon.vue` 的表里加一项。
 - 大栏目都已经有自己的页了（今日待办 `pages/TodoPage.vue`，`/todo` 和 `/todo/tasks` 两个标签）；设置里的分页做到时改 `src/pages.ts` 里对应那一项的 `component`。
-- 首页今日安排里的课和任务都是真的（2、5 号分支）；聊天记录还是 `src/sample.ts` 里的示例数据，13 号分支接聊天（`components/ChatPanel.vue` 里的 `send()`）；岛屿画面现在是一张夜景静帧，20 号分支换成视频。
-- 今日课程卡是 `components/TodayCourses.vue`（23 号分支的桌面卡片可以直接用）。
+- 首页今日安排里的课和任务都是真的（2、5 号分支）；聊天记录还是 `src/sample.ts` 里的示例数据，9 号分支接聊天（`components/ChatPanel.vue` 里的 `send()`）；岛屿画面现在是一张夜景静帧，13 号分支换成视频。
+- 今日课程卡是 `components/TodayCourses.vue`（14 号分支的桌面卡片可以直接用）。
 - 头像图片放 `app/renderer/public/local/avatar.png`（不进仓库，人物形象有版权）；没有这个文件时显示魔女帽剪影。
 - 动画都要在系统开了「减弱动态效果」时停掉（`styles.css` 末尾统一处理了，新加的动画用 `animation` / `transition` 写就会被覆盖到）。
 
@@ -167,7 +167,7 @@ blender/         美术流水线（功能开发不动）
 | 2 `feat/timetable-core` | Mac 上完成：迁移 002（term、period_config、course、course_slot）；周次 45/45、教学周 30/30、节次 3 组全对（`evidence/timetable_core/`）；课程表周视图、手动录入、今日课程卡、学期与节次设置页；210 个测试通过，`npm run smoke` 6 项全过。**Windows 上还没跑过** |
 | 3 `feat/course-override` | Mac 上完成：迁移 003（course_override）；四种调课按天叠加、可单独撤销；设置 → 调课页，周视图和今日课程卡标出调课；SPEC-TM-3 9/9（`evidence/course_override/`）；255 个测试通过，`npm run smoke` 7 项全过。**Windows 上还没跑过** |
 | 4 `feat/scheduler` | Mac 上完成：迁移 004（task、routine、schedule_block、daily_reduction）；空闲时段、三轮排程（截止优先）、截止风险都是纯函数（`app/shared/schedule/`），`replan` 写库；SPEC-SC-1 对拍一致，200 组随机 0 重叠 / 0 差异 / 分段 0 违反 / 排不完 79/79 有风险提示（`evidence/scheduler/`）；506 个测试通过，`npm run smoke` 8 项全过。不带界面（5 号接）。**Windows 上还没跑过** |
-| 5 `feat/todo` | Mac 上完成：今日待办页（待办卡、全部任务）、录入表单、「整个写完了吗」、设置 → 作息、首页今日安排接真数据；`TodoService` 改库 + 重排、勾选扣时、每段发 `task_done`、等待反馈 / 没做 / 撤销、同意减量、跨天重排；迁移 005（块 id 只增不复用），replan 保留没挪动的块的 id；583 个测试通过（待办 77 个，含 SPEC-0-4 断网），`npm run smoke` 9 项全过（`evidence/todo/`）。**Windows 上还没跑过；关掉 Wi-Fi 的人工断网演示留到 26 号** |
+| 5 `feat/todo` | Mac 上完成：今日待办页（待办卡、全部任务）、录入表单、「整个写完了吗」、设置 → 作息、首页今日安排接真数据；`TodoService` 改库 + 重排、勾选扣时、每段发 `task_done`、等待反馈 / 没做 / 撤销、同意减量、跨天重排；迁移 005（块 id 只增不复用），replan 保留没挪动的块的 id；583 个测试通过（待办 77 个，含 SPEC-0-4 断网），`npm run smoke` 9 项全过（`evidence/todo/`）。**Windows 上还没跑过；关掉 Wi-Fi 的人工断网演示留到 15 号** |
 | 6 `feat/reschedule-confirm` | Mac 上完成：迁移 006（event 表、schedule_block.pinned）；`RescheduleService` 出方案不写库（`db.peek`）、确认才写、暂不调整钉住、放弃、方案过时 / 过期；临时活动、调课增删、每日必做减量、标红的段重新安排都走三行确认卡片；待办卡显示临时活动、冲突段标红；SPEC-SC-6 三个场景（含开题 4.6 班会固定用例）+ 调课 2 个 + 减量 3 个用例；619 个测试通过，`npm run smoke` 10 项全过（`evidence/reschedule_confirm/`）。**Windows 上还没跑过** |
-| 7 `feat/reminders` | Mac 上完成：迁移 007（reminder、risk_alert）；`ReminderService` 每 30 秒 / 启动 / 唤醒按现在的状态算到点的提醒（纯函数 `dueReminders`）：上课前、阶段开始前、超时问进度（每段一次）、截止风险动态间隔与最短间隔、知道了不解除、暂停到今晚 / 明早、睡觉时段只记不弹、重启 / 唤醒不补发；截止风险同时发系统通知；事件 `reminder` / `deadline_risk` 补了 `reminderId` 等字段；提醒条、左边栏个数、设置 → 提醒；669 个测试通过，`npm run smoke` 11 项全过（`evidence/reminders/`）；系统通知的手动截图没拿到：开发版（没签名的 Electron）没有出现在 macOS 的通知列表里，主进程日志里是 `notified: true`；截图留到 25 号打包出安装包后补。**Windows 上还没跑过（Windows 的系统通知要设 AppUserModelID，25 号打包时做）** |
-| 8–26 | 未开始 |
+| 7 `feat/reminders` | Mac 上完成：迁移 007（reminder、risk_alert）；`ReminderService` 每 30 秒 / 启动 / 唤醒按现在的状态算到点的提醒（纯函数 `dueReminders`）：上课前、阶段开始前、超时问进度（每段一次）、截止风险动态间隔与最短间隔、知道了不解除、暂停到今晚 / 明早、睡觉时段只记不弹、重启 / 唤醒不补发；截止风险同时发系统通知；事件 `reminder` / `deadline_risk` 补了 `reminderId` 等字段；提醒条、左边栏个数、设置 → 提醒；669 个测试通过，`npm run smoke` 11 项全过（`evidence/reminders/`）；系统通知的手动截图没拿到：开发版（没签名的 Electron）没有出现在 macOS 的通知列表里，主进程日志里是 `notified: true`；截图留到 15 号打包出安装包后补。**Windows 上还没跑过（Windows 的系统通知要设 AppUserModelID，15 号打包时做）** |
+| 8–15 | 未开始（2026-12-02 把原来的 8–15 号合并成 8 个分支，见 `功能分支.md`；代码注释里的旧编号按该文第 7 节换算） |

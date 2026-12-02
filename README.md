@@ -12,7 +12,7 @@
 | 魔法教室人物动画：伊蕾娜听课 + 老师讲课 / 踱步，三层渲染 | ✅ 已渲染完成：1 段背景循环 + 3 段人物透明 WebM（`blender/classroom_anim/`） |
 | 木屋室内（自习、完成任务、睡觉、起床） | ✅ 已渲染完成：9 段背景循环 + 14 段人物透明 WebM（`blender/cabin_interior/`） |
 | 应用骨架（Electron + Vue 3 + TypeScript、SQLite 迁移、日志、Python 识别服务骨架、跨模块事件）和主窗口界面 | 🟡 1 号分支：Mac 上测试和启动验证通过，Windows 待验证（`evidence/app_scaffold/`） |
-| 课表识别、排程算法、AI 聊天、桌面窗口 | ⬜ 一个功能一个分支，共 26 个（见 `docs/05_Global_Plan_Tasks/功能分支.md`） |
+| 课表识别、排程算法、AI 聊天、桌面窗口 | ⬜ 一个功能一个分支，共 15 个，1–7 号已完成（见 `docs/05_Global_Plan_Tasks/功能分支.md`） |
 
 ## 目录
 ```
