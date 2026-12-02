@@ -18,7 +18,7 @@ import { ensureTodo, reloadTodo, todayView } from '../todo'
 interface AgendaItem {
   time: string
   title: string
-  kind: 'class' | 'task' | 'homework'
+  kind: 'class' | 'task' | 'homework' | 'event'
   done?: boolean
 }
 
@@ -62,7 +62,11 @@ const tasks = computed<AgendaItem[]>(() =>
       }))
     : [],
 )
-const agenda = computed(() => [...classes.value, ...tasks.value].sort((a, b) => a.time.localeCompare(b.time)))
+// 今天的临时活动（6 号分支）
+const events = computed<AgendaItem[]>(() =>
+  todayView.value?.date === todayStr.value ? todayView.value.events.map((x) => ({ time: x.start, title: x.title, kind: 'event' })) : [],
+)
+const agenda = computed(() => [...classes.value, ...events.value, ...tasks.value].sort((a, b) => a.time.localeCompare(b.time)))
 
 const scene = ref<HTMLElement | null>(null)
 const isFullscreen = ref(false)
@@ -216,6 +220,10 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
 }
 .class .dot {
   background: var(--dot-class);
+}
+.event .dot {
+  background: transparent;
+  border: 2.5px solid var(--dot-class);
 }
 .homework .dot {
   background: var(--dot-homework);

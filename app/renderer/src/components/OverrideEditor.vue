@@ -4,6 +4,7 @@
  * 停课 / 改时间 / 改教室：先选原来上课的日期，再从那天按课表的课里挑一节；补课：选课程、日期、节次。
  * 一边填一边用 planOverride（和主进程写库前同一套检查）算出错误、一句话描述和撞课警告；撞课只提醒、不拦。
  * 用原生 <dialog>，和课程录入弹窗一样。
+ * 保存（6 号分支）：不直接写库，先向主进程要重排方案（调课可能挪动已有安排，开题 4.6），交给页面去确认或直接生效。
  */
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
@@ -17,11 +18,14 @@ import {
   type OverrideInput,
   type TimetableSource,
 } from '@shared/timetable'
+import type { Proposal } from '@shared/reschedule'
+import { proposeChange } from '../reschedule'
 import { errorText, today } from '../timetable'
 import AppIcon from './AppIcon.vue'
 
 const props = defineProps<{ source: TimetableSource }>()
-const emit = defineEmits<{ saved: [summary: string, clashes: string[]]; close: [] }>()
+/** proposed：方案出来了（页面交给 present），表单随后关掉 */
+const emit = defineEmits<{ proposed: [proposal: Proposal]; close: [] }>()
 
 const ACTION_HINT: Record<OverrideAction, string> = {
   cancel: '这一次不上，原课表不动',
@@ -126,8 +130,9 @@ async function save() {
   if (plan.value.errors.length) return
   saving.value = true
   try {
-    const r = await window.gsd.invoke('override:add', JSON.parse(JSON.stringify(input.value)) as OverrideInput)
-    emit('saved', plan.value.summary, r.clashes.length ? clashText.value : [])
+    const p = await proposeChange({ kind: 'add_override', override: input.value as OverrideInput })
+    emit('proposed', p)
+    dialog.value?.close()
   } catch (e) {
     saveError.value = errorText(e)
   } finally {

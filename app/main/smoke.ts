@@ -14,6 +14,8 @@
  *   todo          今日待办（5 号分支）：在页面里点「添加任务」填表录一个可调整活动 → 待办卡出现这一段 → 点勾选框 →
  *                 页面收到 task_done、弹出「整个写完了吗」→ 点「写完了」→ 任务完成；全程只走本机 IPC。
  *                 为了任何时刻跑都有空档，先把作息窗口临时放宽到全天（跑完恢复）；最后留几条示例任务给截图用
+ *   reschedule    重排确认（6 号分支）：录一个作业 → 在页面里点「添加临时活动」填一个压在它第一段上的活动 → 弹出三行卡片，
+ *                 这时库里没有这个活动、作业没动 → 点「确认调整」→ 活动写进库、作业挪到活动之后。调课一项也改成走方案 → 确认
  *   event         主进程发的事件，页面收到了（走 preload 的 onEvent）
  *   log           日志文件写出来了
  *
@@ -37,9 +39,10 @@ import { addDays, todayOf } from '@shared/timetable'
 import type { EventBus } from './events'
 import type { Logger } from './log/logger'
 import type { OcrBridge } from './ocr-bridge'
+import type { RescheduleService } from './reschedule'
 import type { TodoService } from './todo'
 
-const TOTAL_TIMEOUT_MS = 60_000
+const TOTAL_TIMEOUT_MS = 90_000
 
 interface Check {
   name: string
@@ -55,6 +58,7 @@ export interface SmokeContext {
   ocr: OcrBridge
   log: Logger
   todo: TodoService
+  reschedule: RescheduleService
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -226,8 +230,16 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
           { action: 'room', date: today, slotId: slotOf('计算机网络'), newRoom: 'C305' },
           { action: 'makeup', date: today, courseId: courseOf('线性代数'), newStart: 9, newEnd: 10, newRoom: 'C101' },
         ]
+        // 调课走重排确认（6 号分支）：出方案 → 确认（这时还没有任务，没有要挪的段）
+        const apply = async (change) => {
+          const p = await window.gsd.invoke('reschedule:propose', change)
+          const r = await window.gsd.invoke('reschedule:confirm', p.id)
+          if (!r.ok) throw new Error('调课没生效：' + r.reason)
+          return r.applied
+        }
+        window.__smokeApply = apply
         const ids = []
-        for (const input of inputs) ids.push((await window.gsd.invoke('override:add', input)).override.id)
+        for (const input of inputs) ids.push((await apply({ kind: 'add_override', override: input })).overrideId)
         const after = await window.gsd.invoke('timetable:day', today)
         return {
           today,
@@ -290,9 +302,9 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
         const line = (c) => c.start + '-' + c.end + ' ' + c.name + ' ' + c.room
         const steps = []
         for (const id of [ids[2], ids[0], ids[3], ids[1]]) {
-          const r = await window.gsd.invoke('override:remove', id)
+          await window.__smokeApply({ kind: 'remove_override', id })
           const day = await window.gsd.invoke('timetable:day', '${added.today}')
-          steps.push({ undo: r && r.action, courses: day.courses.length, removed: day.removed.length })
+          steps.push({ undo: id, courses: day.courses.length, removed: day.removed.length })
         }
         const day = await window.gsd.invoke('timetable:day', '${added.today}')
         const left = (await window.gsd.invoke('timetable:get')).overrides.length
@@ -413,6 +425,90 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
             Date.now(),
           )
           todo.replan('smoke_demo') // 这段算已安排，放不下的分钟数跟着更新
+        }
+      }
+    }
+  })
+
+  await check('reschedule', async () => {
+    const shoot = (process.env.GSD_SMOKE_SHOTS ?? '').split(',').some((r) => r.startsWith('/todo'))
+    const js = <T>(code: string) => win.webContents.executeJavaScript(code, true) as Promise<T>
+    const shot = async (name: string) => {
+      if (!shoot) return
+      await sleep(700)
+      mkdirSync(outDir, { recursive: true })
+      writeFileSync(join(outDir, `smoke_${tag}_${name}.png`), (await win.webContents.capturePage()).toPNG())
+    }
+    type Next = { date: string; startMin: number; endMin: number } | null
+    const nextOf = async (title: string) =>
+      (await js<{ task: { id: number; title: string }; next: Next }[]>(`window.gsd.invoke('todo:tasks')`)).find((t) => t.task.title === title)
+    const original = await js<{ config: Record<string, unknown> }>(`window.gsd.invoke('schedule:get')`)
+    await js(`window.gsd.invoke('schedule:setConfig', { dayStart: '00:00', dayEnd: '24:00', minFreeSlot: 5, shortSlot: 5 })`)
+    let taskId: number | null = null
+    try {
+      // 一个明天 23:00 截止的作业，排出第一段
+      const tomorrow = addDays(todayOf(new Date()), 1)
+      taskId = (
+        await js<{ id: number }>(
+          `window.gsd.invoke('todo:saveTask', { title: '冒烟·复习', kind: 'homework', deadline: { date: '${tomorrow}', time: '23:00' }, estimateMin: 40, splittable: false })`,
+        )
+      ).id
+      const first = (await nextOf('冒烟·复习'))?.next
+      if (!first) throw new Error('作业没排出来')
+      const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+      const evStart = first.startMin
+      const evEnd = Math.min(1439, first.startMin + 20)
+      // 在页面里点「添加临时活动」，填一个正好压在这一段上的活动
+      await js(`location.hash = '#/todo'`)
+      await waitInPage(win, `!!document.querySelector('[data-smoke="event-add"]')`, 5_000)
+      await js(`document.querySelector('[data-smoke="event-add"]').click()`)
+      await waitInPage(win, `!!document.querySelector('[data-smoke="event-editor"][open]')`, 3_000)
+      await js(`(() => {
+        const set = (sel, v) => { const el = document.querySelector(sel); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }
+        set('[data-smoke="event-title"]', '冒烟·班会')
+        set('[data-smoke="event-date"]', '${first.date}')
+        set('[data-smoke="event-start"]', '${hhmm(evStart)}')
+        set('[data-smoke="event-end"]', '${hhmm(evEnd)}')
+      })()`)
+      await js(`document.querySelector('[data-smoke="event-save"]').click()`)
+      // 弹出三行卡片；这时库里还没有这个活动，作业还在原处（确认前日程不变）
+      const after = await waitInPage(
+        win,
+        `(() => { const c = document.querySelector('[data-smoke="reschedule-card"][open]'); return c ? c.querySelector('[data-smoke="reschedule-after"]').innerText.trim() : '' })()`,
+        5_000,
+      )
+      const pendingEvents = await js<{ title: string }[]>(`window.gsd.invoke('event:list', {})`)
+      if (pendingEvents.some((x) => x.title === '冒烟·班会')) throw new Error('还没确认，活动就写进库了')
+      const still = (await nextOf('冒烟·复习'))?.next
+      if (JSON.stringify(still) !== JSON.stringify(first)) throw new Error(`还没确认，作业就挪了：${JSON.stringify(still)}`)
+      await shot('reschedule_card')
+      // 点「确认调整」：活动写进库，作业挪到活动结束 + 缓冲之后
+      await js(`document.querySelector('[data-smoke="reschedule-confirm"]').click()`)
+      await waitInPage(win, `!document.querySelector('[data-smoke="reschedule-card"]')`, 5_000)
+      const events = await js<{ id: number; title: string; date: string; start: string; end: string }[]>(`window.gsd.invoke('event:list', {})`)
+      const ev = events.find((x) => x.title === '冒烟·班会')
+      if (!ev) throw new Error('确认以后活动没写进库')
+      const moved = (await nextOf('冒烟·复习'))?.next
+      if (!moved || (moved.date === first.date && moved.startMin < evEnd)) throw new Error(`确认以后作业没挪开：${JSON.stringify(moved)}`)
+      // 收尾：删作业、删活动（没有要挪的段了，直接生效）
+      await js(`window.gsd.invoke('todo:deleteTask', ${taskId})`)
+      taskId = null
+      await js(`window.__smokeApply({ kind: 'remove_event', id: ${ev.id} })`)
+      return { card: String(after).split('\n'), first, moved, event: `${ev.date} ${ev.start}–${ev.end}` }
+    } finally {
+      if (taskId !== null) await js(`window.gsd.invoke('todo:deleteTask', ${taskId})`)
+      await js(`window.gsd.invoke('schedule:setConfig', ${JSON.stringify(original.config)})`)
+      // 截图用的演示：给示例任务里今天的第一段压一个活动，选「暂不调整」→ 待办卡上标红（临时库，跑完就删）
+      if (shoot) {
+        const view = await js<{ blocks: { id: number; title: string; startMin: number; endMin: number; status: string }[]; date: string }>(`window.gsd.invoke('todo:today')`)
+        const nowMin = toNow(new Date()).minute
+        const b = view.blocks.find((x) => x.status === 'planned' && x.startMin > nowMin)
+        if (b) {
+          const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+          await js(`(async () => {
+            const p = await window.gsd.invoke('reschedule:propose', { kind: 'add_event', event: { title: '班会', date: '${view.date}', start: '${hhmm(b.startMin)}', end: '${hhmm(Math.min(1439, b.startMin + 30))}' } })
+            await window.gsd.invoke('reschedule:keep', p.id)
+          })()`)
         }
       }
     }

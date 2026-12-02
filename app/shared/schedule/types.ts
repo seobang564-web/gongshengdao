@@ -71,6 +71,11 @@ export interface Block {
   startMin: number
   endMin: number
   status: BlockStatus
+  /**
+   * 用户在重排确认卡片上点了「暂不调整」、要原样保留的块（6 号分支）：以后每次重排都当成保留块，不挪。
+   * 没写就是 false。
+   */
+  pinned?: boolean
 }
 
 /** 作息窗口和缓冲（settings 表的 schedule.config，都可在设置里改） */
@@ -126,7 +131,7 @@ export interface BusyItem {
   name: string
 }
 
-/** 某一天的课程（调用方从 getDay 取，已经叠加了调课）和临时活动（6 号分支） */
+/** 某一天的课程（调用方从 getDay 取，已经叠加了调课）和临时活动（6 号分支，表 event） */
 export interface DayCourses {
   date: DateStr
   courses: BusyItem[]
@@ -163,7 +168,7 @@ export interface PlanInput {
 export type Span = [number, number]
 
 export interface PlannedBlock extends Block {
-  /** true = 原来就有、这次没动（已勾选或已开始）；false = 这次新排的 */
+  /** true = 原来就有、这次没动（已勾选、已开始或钉住了）；false = 这次新排的 */
   kept: boolean
 }
 

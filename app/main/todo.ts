@@ -7,7 +7,8 @@
  *   撤销勾选     块回 planned，剩余加回来，不发事件。
  *   没做         等待反馈的段：删掉，分钟回到排程队列（系统不推断用户做完了，也不自动顺延）。
  *   写完了吗     写完了 → 任务 done；还有剩余 N 分钟 → 剩余 = N，回到排程队列。
- *   同意减量     每日必做的减量建议，用户点了才写 daily_reduction。
+ *   同意减量     每日必做的减量建议，用户点了才写 daily_reduction（页面上走 6 号的重排确认卡片）。
+ *   commit       改库 + 重排，6 号的重排确认服务（reschedule.ts）用它写「确认调整」「暂不调整」。
  *
  * 排程结果里的放不下、减量建议、截止风险不进库，留在内存里（每次重排更新）；启动时、跨天时各重排一次。
  * 这个文件不引用 electron：测试里用内存库、假时钟直接测（tests/todo-*.test.ts）。
@@ -15,6 +16,7 @@
  */
 import {
   DEFAULT_SCHEDULE_CONFIG,
+  findConflicts,
   type DailyReduction,
   type Now,
   type PlanResult,
@@ -39,11 +41,13 @@ import {
 import type { Db } from './db'
 import {
   ScheduleInputError,
+  buildPlanInput,
   deleteRoutine,
   deleteTask,
   getScheduleConfig,
   getTask,
   listBlocks,
+  listEvents,
   listReductions,
   listRoutine,
   listTasks,
@@ -134,6 +138,14 @@ export class TodoService {
     return true
   }
 
+  /**
+   * 改库 + 重排（一个事务），给 6 号的重排确认服务（app/main/reschedule.ts）写库用。
+   * 别的分支要改任务请用这里现成的方法，别直接 saveTask 再自己 replan。
+   */
+  commit<T>(reason: string, fn: () => T): T {
+    return this.mutate(reason, fn)
+  }
+
   /** 改库 + 重排放在一个事务里：重排失败，改动一起回滚 */
   private mutate<T>(reason: string, fn: () => T): T {
     return this.db.transaction(() => {
@@ -147,12 +159,16 @@ export class TodoService {
 
   today(): TodayView {
     this.tick()
+    const now = this.now()
     return buildTodayView({
-      date: this.now().date,
+      date: now.date,
       tasks: listTasks(this.db),
       blocks: listBlocks(this.db),
       reductions: listReductions(this.db),
       plan: this.lastPlan(),
+      events: listEvents(this.db, { from: now.date, to: now.date }),
+      // 和课程、作息、临时活动重叠的段（「暂不调整」钉住的、已经开始的）：待办卡标红（6 号分支）
+      conflicts: findConflicts(buildPlanInput(this.db, now)),
     })
   }
 
@@ -280,7 +296,10 @@ export class TodoService {
     return getTask(this.db, t.id)!
   }
 
-  /** 用户同意了一条每日必做减量建议 */
+  /**
+   * 直接写一条每日必做减量（不经确认卡片）。页面上的「同意减量」走 6 号的重排确认（reduce_daily 方案），
+   * 这个方法留给测试和以后不需要卡片的地方。
+   */
   acceptReduction(r: DailyReduction): void {
     if (!r || !isDateStr(r.date) || r.date < this.now().date) throw new ScheduleInputError('只能给今天以后减量')
     this.activeTask(r.taskId)

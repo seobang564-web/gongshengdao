@@ -31,6 +31,8 @@ function walk(dir: string): string[] {
 }
 const files = [
   join(ROOT, 'app/main/todo.ts'),
+  join(ROOT, 'app/main/reschedule.ts'),
+  ...walk(join(ROOT, 'app/shared/reschedule')),
   ...walk(join(ROOT, 'app/main/db')),
   ...walk(join(ROOT, 'app/shared/schedule')),
   ...walk(join(ROOT, 'app/shared/timetable')),
@@ -44,6 +46,10 @@ const files = [
   join(ROOT, 'app/renderer/src/components/FinishDialog.vue'),
   join(ROOT, 'app/renderer/src/components/TodayCourses.vue'),
   join(ROOT, 'app/renderer/src/settings/RoutinePage.vue'),
+  // 6 号分支：重排确认
+  join(ROOT, 'app/renderer/src/reschedule.ts'),
+  join(ROOT, 'app/renderer/src/components/RescheduleCard.vue'),
+  join(ROOT, 'app/renderer/src/components/EventEditor.vue'),
 ]
 
 describe('SPEC-0-4 断网可用', () => {

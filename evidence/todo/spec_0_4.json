@@ -28,6 +28,8 @@
   "passed": true,
   "staticCheck": [
     "app/main/todo.ts",
+    "app/main/reschedule.ts",
+    "app/shared/reschedule/index.ts",
     "app/main/db/db.ts",
     "app/main/db/index.ts",
     "app/main/db/migrate.ts",
@@ -36,6 +38,8 @@
     "app/main/db/settings.ts",
     "app/main/db/timetable.ts",
     "app/shared/schedule/check.ts",
+    "app/shared/schedule/conflict.ts",
+    "app/shared/schedule/event.ts",
     "app/shared/schedule/free.ts",
     "app/shared/schedule/index.ts",
     "app/shared/schedule/interval.ts",
@@ -59,6 +63,9 @@
     "app/renderer/src/components/TaskEditor.vue",
     "app/renderer/src/components/FinishDialog.vue",
     "app/renderer/src/components/TodayCourses.vue",
-    "app/renderer/src/settings/RoutinePage.vue"
+    "app/renderer/src/settings/RoutinePage.vue",
+    "app/renderer/src/reschedule.ts",
+    "app/renderer/src/components/RescheduleCard.vue",
+    "app/renderer/src/components/EventEditor.vue"
   ]
 }

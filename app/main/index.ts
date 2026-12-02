@@ -19,6 +19,7 @@ import { registerIpc } from './ipc'
 import { createLogger, type Logger } from './log/logger'
 import { OcrBridge } from './ocr-bridge'
 import { runSmoke } from './smoke'
+import { RescheduleService } from './reschedule'
 import { TodoService } from './todo'
 
 const SMOKE = process.env.GSD_SMOKE === '1'
@@ -135,10 +136,11 @@ function boot() {
     }
   }, 60_000)
 
-  registerIpc({ db, dbPath, logDir, log, ocr, todo, devUrl: DEV_URL })
+  const reschedule = new RescheduleService({ db, todo, log: mainLog })
+  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, devUrl: DEV_URL })
   mainWindow = createMainWindow()
 
-  if (SMOKE) void runSmoke({ win: mainWindow, db, bus, ocr, log, todo })
+  if (SMOKE) void runSmoke({ win: mainWindow, db, bus, ocr, log, todo, reschedule })
 }
 
 // 同一时间只开一个实例：两个实例同时写一个数据库、各拉一个识别服务，都会出问题

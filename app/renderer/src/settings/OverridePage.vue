@@ -2,12 +2,15 @@
 /**
  * 设置 → 调课（3 号分支）：调课记录的列表、添加、撤销。
  * 调课不改原课表，撤销一条就是删掉这条记录，那天的课恢复原样。
- * 列表在页面里用 overrideItems 直接算（课表缓存里带着全部记录），增删走 IPC，完了 reloadTimetable() 让周视图、今日课程卡一起更新。
+ * 列表在页面里用 overrideItems 直接算（课表缓存里带着全部记录），完了 reloadTimetable() 让周视图、今日课程卡一起更新。
+ * 增删走重排确认（6 号分支，开题 4.6）：调课可能挪动已有安排，先出方案，不用挪就直接生效，要挪就弹三行确认卡片。
  */
 import { computed, ref } from 'vue'
 import { OVERRIDE_ACTION_NAMES, overrideItems, type OverrideItem } from '@shared/timetable'
 import AppIcon from '../components/AppIcon.vue'
 import OverrideEditor from '../components/OverrideEditor.vue'
+import type { Proposal } from '@shared/reschedule'
+import { outcomeText, present, submitChange, type Outcome } from '../reschedule'
 import { errorText, reloadTimetable, timetable, timetableSource, today } from '../timetable'
 
 // 每次打开都重读一遍：调课以后也可能从别处加（14 号分支的聊天工具在主进程里加）
@@ -22,10 +25,16 @@ const noCourses = computed(() => timetable.value !== null && timetable.value.cou
 const adding = ref(false)
 const message = ref<{ ok: boolean; text: string; warnings?: string[] } | null>(null)
 
-async function afterSave(summary: string, clashes: string[]) {
+function show(o: Outcome) {
+  message.value = { ok: o.result !== 'discarded', text: outcomeText(o), warnings: o.result === 'discarded' ? [] : o.proposal.warnings }
+}
+async function onProposed(p: Proposal) {
   adding.value = false
-  await reloadTimetable()
-  message.value = { ok: true, text: `已添加：${summary}`, warnings: clashes }
+  try {
+    show(await present(p))
+  } catch (e) {
+    message.value = { ok: false, text: errorText(e) }
+  }
 }
 
 /** 撤销要点两下：第一下变成「确定撤销」 */
@@ -38,9 +47,7 @@ async function undo(item: OverrideItem) {
   }
   busy.value = item.id
   try {
-    await window.gsd.invoke('override:remove', item.id)
-    await reloadTimetable()
-    message.value = { ok: true, text: `已撤销：${item.summary}。这天的课恢复原样。` }
+    show(await submitChange({ kind: 'remove_override', id: item.id }))
   } catch (e) {
     message.value = { ok: false, text: errorText(e) }
   } finally {
@@ -136,7 +143,7 @@ async function undo(item: OverrideItem) {
       </p>
     </div>
 
-    <OverrideEditor v-if="adding && timetableSource" :source="timetableSource" @saved="afterSave" @close="adding = false" />
+    <OverrideEditor v-if="adding && timetableSource" :source="timetableSource" @proposed="onProposed" @close="adding = false" />
   </div>
 </template>
 

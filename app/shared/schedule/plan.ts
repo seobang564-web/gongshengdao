@@ -5,7 +5,8 @@
  * 所有排序都用 id 兜底，输入里任务、作息、块的先后顺序不影响结果。
  *
  * 流程
- *   1. 哪些块不动：已勾选的（不论时间）和已经开始的（开始 < 现在）。其余还没开始的 planned 块全部重算。
+ *   1. 哪些块不动：已勾选的（不论时间）、已经开始的（开始 < 现在）、钉住的（pinned，6 号「暂不调整」）。
+ *      其余还没开始的 planned 块全部重算。
  *   2. 排程范围：今天 → 最晚的作业截止日，最多 horizonDays 天（planHorizon）。
  *   3. 每天的空闲段 = 作息窗口 − 课程 − 作息固定项 − 缓冲 − 保留的块；今天从当前时刻（向上取整到 5 分钟）起。
  *   4. 逐天三轮，前一轮放好的后一轮不挤：
@@ -53,9 +54,9 @@ export function planHorizon(now: Now, tasks: readonly Task[], config: ScheduleCo
   return Array.from({ length: n }, (_, i) => addDays(now.date, i))
 }
 
-/** 这个块这次保留不动吗：已勾选，或者已经开始了 */
+/** 这个块这次保留不动吗：已勾选、已经开始了，或者用户「暂不调整」钉住了（6 号分支） */
 export function isKept(b: Block, now: Now): boolean {
-  return b.status === 'done' || b.date < now.date || (b.date === now.date && b.startMin < now.minute)
+  return b.status === 'done' || b.pinned === true || b.date < now.date || (b.date === now.date && b.startMin < now.minute)
 }
 
 const ceil10 = (n: number) => Math.ceil(n / 10) * 10

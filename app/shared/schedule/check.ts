@@ -11,7 +11,7 @@
  *   分段     可分段：每段 ≤ 单段最长；短于单段最短的最多一段，而且有它就说明任务排完了；
  *            不可分段：最多一块，长度等于要排的全部；同一任务同一天两块隔 ≥ gapSameTask；
  *            作业和可调整活动不进短于 shortSlot 的空闲段
- *   账目     保留的块原样留着；每日必做 已排 + 未排 = 当天要做的；作业新排的不超过要排的
+ *   账目     保留的块（已勾选、已开始、钉住的）原样留着；每日必做 已排 + 未排 = 当天要做的；作业新排的不超过要排的
  *   风险     截止在排程范围里的作业：截止前排不完 ⇔ 有风险提示，且 shortfall、planned、截止前空闲、gap 都对得上；
  *            已过截止的一定有提示
  */
@@ -99,7 +99,7 @@ export function checkPlan(input: PlanInput, result: PlanResult): CheckReport {
 
   // —— 保留的块：自己按规则重新判断 ——
   const keptIn = input.blocks.filter(
-    (b) => b.status === 'done' || b.date < now.date || (b.date === now.date && b.startMin < now.minute),
+    (b) => b.status === 'done' || b.pinned === true || b.date < now.date || (b.date === now.date && b.startMin < now.minute),
   )
   const keptOut = result.blocks.filter((b) => b.kept)
   const keptExpect = keptIn.filter((b) => inHorizon.has(b.date))
