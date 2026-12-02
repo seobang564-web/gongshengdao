@@ -2,7 +2,7 @@
  * preload：页面和主进程之间唯一的通道。页面里没有 Node，只有这里暴露的 window.gsd。
  * 通道名对着白名单查一遍——页面万一被注入了脚本，也调不到表以外的通道。
  */
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import { isAppEvent, type AppEvent } from '@shared/events'
 import { EVENT_CHANNEL, IPC_CHANNELS, NAVIGATE_CHANNEL, type GsdApi } from '@shared/ipc'
 
@@ -27,6 +27,13 @@ const api: GsdApi = {
     }
     ipcRenderer.on(NAVIGATE_CHANNEL, listener)
     return () => ipcRenderer.removeListener(NAVIGATE_CHANNEL, listener)
+  },
+  pathForFile(file) {
+    try {
+      return webUtils.getPathForFile(file)
+    } catch {
+      return ''
+    }
   },
 }
 

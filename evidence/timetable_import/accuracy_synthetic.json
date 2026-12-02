@@ -1,0 +1,613 @@
+{
+  "note": "程序生成的合成课表（固定种子 2026），课程名、老师、教室都是编的；真实课表的结果见 accuracy_real.json",
+  "total": {
+    "images": 24,
+    "courses": 556,
+    "accuracy": 0.9694,
+    "byField": {
+      "name": 537,
+      "teacher": 537,
+      "weeksText": 543,
+      "room": 539
+    },
+    "extra": 3,
+    "avgMs": 2120
+  },
+  "bordered": {
+    "images": 12,
+    "courses": 290,
+    "accuracy": 0.9741,
+    "byField": {
+      "name": 282,
+      "teacher": 281,
+      "weeksText": 284,
+      "room": 283
+    },
+    "extra": 2,
+    "avgMs": 2052
+  },
+  "groups": {
+    "有线截图": {
+      "images": 6,
+      "courses": 130,
+      "accuracy": 1,
+      "byField": {
+        "name": 130,
+        "teacher": 130,
+        "weeksText": 130,
+        "room": 130
+      },
+      "extra": 0,
+      "avgMs": 1960
+    },
+    "拍照": {
+      "images": 6,
+      "courses": 160,
+      "accuracy": 0.9531,
+      "byField": {
+        "name": 152,
+        "teacher": 151,
+        "weeksText": 154,
+        "room": 153
+      },
+      "extra": 2,
+      "avgMs": 2144
+    },
+    "无边框": {
+      "images": 6,
+      "courses": 120,
+      "accuracy": 0.925,
+      "byField": {
+        "name": 109,
+        "teacher": 112,
+        "weeksText": 113,
+        "room": 110
+      },
+      "extra": 1,
+      "avgMs": 1933
+    },
+    "彩色卡片": {
+      "images": 6,
+      "courses": 146,
+      "accuracy": 0.9966,
+      "byField": {
+        "name": 146,
+        "teacher": 144,
+        "weeksText": 146,
+        "room": 146
+      },
+      "extra": 0,
+      "avgMs": 2444
+    }
+  },
+  "rows": [
+    {
+      "id": "b01",
+      "kind": "无边框",
+      "method": "cluster",
+      "cells": 0,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 21,
+      "found": 21,
+      "placed": 20,
+      "extra": 0,
+      "correct": {
+        "name": 20,
+        "teacher": 20,
+        "weeksText": 20,
+        "room": 20
+      },
+      "accuracy": 0.9524,
+      "ms": 2209,
+      "hash": "089c00242f524a90",
+      "sameTwice": true
+    },
+    {
+      "id": "b02",
+      "kind": "无边框",
+      "method": "cluster",
+      "cells": 0,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 23,
+      "found": 23,
+      "placed": 22,
+      "extra": 0,
+      "correct": {
+        "name": 22,
+        "teacher": 22,
+        "weeksText": 22,
+        "room": 22
+      },
+      "accuracy": 0.9565,
+      "ms": 1929,
+      "hash": "9d16269ac23c4e6c",
+      "sameTwice": true
+    },
+    {
+      "id": "b03",
+      "kind": "无边框",
+      "method": "cluster",
+      "cells": 0,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 11,
+      "found": 11,
+      "placed": 9,
+      "extra": 0,
+      "correct": {
+        "name": 9,
+        "teacher": 9,
+        "weeksText": 9,
+        "room": 9
+      },
+      "accuracy": 0.8182,
+      "ms": 1449,
+      "hash": "782848859b14253e",
+      "sameTwice": true
+    },
+    {
+      "id": "b04",
+      "kind": "无边框",
+      "method": "cluster",
+      "cells": 0,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 18,
+      "found": 19,
+      "placed": 16,
+      "extra": 1,
+      "correct": {
+        "name": 16,
+        "teacher": 15,
+        "weeksText": 16,
+        "room": 15
+      },
+      "accuracy": 0.8611,
+      "ms": 2036,
+      "hash": "37c88003fe75437a",
+      "sameTwice": true
+    },
+    {
+      "id": "b05",
+      "kind": "无边框",
+      "method": "cluster",
+      "cells": 0,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 25,
+      "found": 25,
+      "placed": 25,
+      "extra": 0,
+      "correct": {
+        "name": 22,
+        "teacher": 25,
+        "weeksText": 25,
+        "room": 23
+      },
+      "accuracy": 0.95,
+      "ms": 2369,
+      "hash": "a3badf224431dc2b",
+      "sameTwice": true
+    },
+    {
+      "id": "b06",
+      "kind": "无边框",
+      "method": "cluster",
+      "cells": 0,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 22,
+      "found": 22,
+      "placed": 21,
+      "extra": 0,
+      "correct": {
+        "name": 20,
+        "teacher": 21,
+        "weeksText": 21,
+        "room": 21
+      },
+      "accuracy": 0.9432,
+      "ms": 1606,
+      "hash": "04af1d80e6b8867a",
+      "sameTwice": true
+    },
+    {
+      "id": "c01",
+      "kind": "彩色卡片",
+      "method": "cluster",
+      "cells": 30,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 33,
+      "found": 33,
+      "placed": 33,
+      "extra": 0,
+      "correct": {
+        "name": 33,
+        "teacher": 33,
+        "weeksText": 33,
+        "room": 33
+      },
+      "accuracy": 1,
+      "ms": 2889,
+      "hash": "e23005e00f65a3c0",
+      "sameTwice": true
+    },
+    {
+      "id": "c02",
+      "kind": "彩色卡片",
+      "method": "cluster",
+      "cells": 20,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 25,
+      "found": 25,
+      "placed": 25,
+      "extra": 0,
+      "correct": {
+        "name": 25,
+        "teacher": 24,
+        "weeksText": 25,
+        "room": 25
+      },
+      "accuracy": 0.99,
+      "ms": 2954,
+      "hash": "1a1e8c69ef0f1778",
+      "sameTwice": true
+    },
+    {
+      "id": "c03",
+      "kind": "彩色卡片",
+      "method": "cluster",
+      "cells": 28,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 23,
+      "found": 23,
+      "placed": 23,
+      "extra": 0,
+      "correct": {
+        "name": 23,
+        "teacher": 23,
+        "weeksText": 23,
+        "room": 23
+      },
+      "accuracy": 1,
+      "ms": 2249,
+      "hash": "c2c7f0cf47621706",
+      "sameTwice": true
+    },
+    {
+      "id": "c04",
+      "kind": "彩色卡片",
+      "method": "cluster",
+      "cells": 24,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 24,
+      "found": 24,
+      "placed": 24,
+      "extra": 0,
+      "correct": {
+        "name": 24,
+        "teacher": 23,
+        "weeksText": 24,
+        "room": 24
+      },
+      "accuracy": 0.9896,
+      "ms": 2184,
+      "hash": "58cdcf16e1eafde6",
+      "sameTwice": true
+    },
+    {
+      "id": "c05",
+      "kind": "彩色卡片",
+      "method": "cluster",
+      "cells": 21,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 23,
+      "found": 23,
+      "placed": 23,
+      "extra": 0,
+      "correct": {
+        "name": 23,
+        "teacher": 23,
+        "weeksText": 23,
+        "room": 23
+      },
+      "accuracy": 1,
+      "ms": 2404,
+      "hash": "74a1488d631d9ed2",
+      "sameTwice": true
+    },
+    {
+      "id": "c06",
+      "kind": "彩色卡片",
+      "method": "cluster",
+      "cells": 17,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 18,
+      "found": 18,
+      "placed": 18,
+      "extra": 0,
+      "correct": {
+        "name": 18,
+        "teacher": 18,
+        "weeksText": 18,
+        "room": 18
+      },
+      "accuracy": 1,
+      "ms": 1986,
+      "hash": "667adb6e104385e3",
+      "sameTwice": true
+    },
+    {
+      "id": "g01",
+      "kind": "有线截图",
+      "method": "grid",
+      "cells": 59,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 17,
+      "found": 17,
+      "placed": 17,
+      "extra": 0,
+      "correct": {
+        "name": 17,
+        "teacher": 17,
+        "weeksText": 17,
+        "room": 17
+      },
+      "accuracy": 1,
+      "ms": 1995,
+      "hash": "f4ef6d3fe20c692e",
+      "sameTwice": true
+    },
+    {
+      "id": "g02",
+      "kind": "有线截图",
+      "method": "grid",
+      "cells": 76,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 21,
+      "found": 21,
+      "placed": 21,
+      "extra": 0,
+      "correct": {
+        "name": 21,
+        "teacher": 21,
+        "weeksText": 21,
+        "room": 21
+      },
+      "accuracy": 1,
+      "ms": 1835,
+      "hash": "e727ab8123ea6487",
+      "sameTwice": true
+    },
+    {
+      "id": "g03",
+      "kind": "有线截图",
+      "method": "grid",
+      "cells": 78,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 24,
+      "found": 24,
+      "placed": 24,
+      "extra": 0,
+      "correct": {
+        "name": 24,
+        "teacher": 24,
+        "weeksText": 24,
+        "room": 24
+      },
+      "accuracy": 1,
+      "ms": 1921,
+      "hash": "31a0c687c7e99fc3",
+      "sameTwice": true
+    },
+    {
+      "id": "g04",
+      "kind": "有线截图",
+      "method": "grid",
+      "cells": 84,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 24,
+      "found": 24,
+      "placed": 24,
+      "extra": 0,
+      "correct": {
+        "name": 24,
+        "teacher": 24,
+        "weeksText": 24,
+        "room": 24
+      },
+      "accuracy": 1,
+      "ms": 2152,
+      "hash": "17e5716dc8391b0f",
+      "sameTwice": true
+    },
+    {
+      "id": "g05",
+      "kind": "有线截图",
+      "method": "grid",
+      "cells": 80,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 27,
+      "found": 27,
+      "placed": 27,
+      "extra": 0,
+      "correct": {
+        "name": 27,
+        "teacher": 27,
+        "weeksText": 27,
+        "room": 27
+      },
+      "accuracy": 1,
+      "ms": 2138,
+      "hash": "6e75415335f120c5",
+      "sameTwice": true
+    },
+    {
+      "id": "g06",
+      "kind": "有线截图",
+      "method": "grid",
+      "cells": 64,
+      "warped": false,
+      "reachedReview": true,
+      "truth": 17,
+      "found": 17,
+      "placed": 17,
+      "extra": 0,
+      "correct": {
+        "name": 17,
+        "teacher": 17,
+        "weeksText": 17,
+        "room": 17
+      },
+      "accuracy": 1,
+      "ms": 1719,
+      "hash": "2ef03fd3e63dcd88",
+      "sameTwice": true
+    },
+    {
+      "id": "p01",
+      "kind": "拍照",
+      "method": "grid",
+      "cells": 75,
+      "warped": true,
+      "reachedReview": true,
+      "truth": 30,
+      "found": 24,
+      "placed": 24,
+      "extra": 0,
+      "correct": {
+        "name": 24,
+        "teacher": 24,
+        "weeksText": 24,
+        "room": 24
+      },
+      "accuracy": 0.8,
+      "ms": 2219,
+      "hash": "4f49e44554151e3d",
+      "sameTwice": true
+    },
+    {
+      "id": "p02",
+      "kind": "拍照",
+      "method": "grid",
+      "cells": 67,
+      "warped": true,
+      "reachedReview": true,
+      "truth": 31,
+      "found": 32,
+      "placed": 31,
+      "extra": 1,
+      "correct": {
+        "name": 29,
+        "teacher": 29,
+        "weeksText": 31,
+        "room": 31
+      },
+      "accuracy": 0.9677,
+      "ms": 2675,
+      "hash": "7a4fbe0fcc18f9ef",
+      "sameTwice": true
+    },
+    {
+      "id": "p03",
+      "kind": "拍照",
+      "method": "grid",
+      "cells": 77,
+      "warped": true,
+      "reachedReview": true,
+      "truth": 22,
+      "found": 22,
+      "placed": 22,
+      "extra": 0,
+      "correct": {
+        "name": 22,
+        "teacher": 22,
+        "weeksText": 22,
+        "room": 22
+      },
+      "accuracy": 1,
+      "ms": 1554,
+      "hash": "33091f38a5164c42",
+      "sameTwice": true
+    },
+    {
+      "id": "p04",
+      "kind": "拍照",
+      "method": "grid",
+      "cells": 78,
+      "warped": true,
+      "reachedReview": true,
+      "truth": 21,
+      "found": 21,
+      "placed": 21,
+      "extra": 0,
+      "correct": {
+        "name": 21,
+        "teacher": 21,
+        "weeksText": 21,
+        "room": 21
+      },
+      "accuracy": 1,
+      "ms": 1900,
+      "hash": "72ec5e3a1b8b742e",
+      "sameTwice": true
+    },
+    {
+      "id": "p05",
+      "kind": "拍照",
+      "method": "grid",
+      "cells": 85,
+      "warped": true,
+      "reachedReview": true,
+      "truth": 28,
+      "found": 28,
+      "placed": 28,
+      "extra": 0,
+      "correct": {
+        "name": 28,
+        "teacher": 28,
+        "weeksText": 28,
+        "room": 28
+      },
+      "accuracy": 1,
+      "ms": 2095,
+      "hash": "555cb0058e351544",
+      "sameTwice": true
+    },
+    {
+      "id": "p06",
+      "kind": "拍照",
+      "method": "grid",
+      "cells": 81,
+      "warped": true,
+      "reachedReview": true,
+      "truth": 28,
+      "found": 29,
+      "placed": 28,
+      "extra": 1,
+      "correct": {
+        "name": 28,
+        "teacher": 27,
+        "weeksText": 28,
+        "room": 27
+      },
+      "accuracy": 0.9821,
+      "ms": 2423,
+      "hash": "82580eb854e3a87f",
+      "sameTwice": true
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+{
+ "image": "cards",
+ "kind": "cards",
+ "periods": 10,
+ "courses": [
+  {
+   "name": "马克思主义基本原理概论",
+   "teacher": "唐刚娜",
+   "weeksText": "3-14周",
+   "room": "实验楼614",
+   "weekday": 1,
+   "startPeriod": 1,
+   "endPeriod": 3
+  },
+  {
+   "name": "计算机网络",
+   "teacher": "潘磊敏",
+   "weeksText": "1-8周",
+   "room": "教6-303",
+   "weekday": 1,
+   "startPeriod": 9,
+   "endPeriod": 10
+  },
+  {
+   "name": "创新创业基础",
+   "teacher": "杜红",
+   "weeksText": "9-16周",
+   "room": "A510",
+   "weekday": 1,
+   "startPeriod": 9,
+   "endPeriod": 10
+  },
+  {
+   "name": "大学英语Ⅲ",
+   "teacher": "杨超梅",
+   "weeksText": "1-16周(单)",
+   "room": "实验楼609",
+   "weekday": 2,
+   "startPeriod": 1,
+   "endPeriod": 2
+  },
+  {
+   "name": "数据库系统原理",
+   "teacher": "谢鹏",
+   "weeksText": "1-16周(双)",
+   "room": "教2-226",
+   "weekday": 2,
+   "startPeriod": 1,
+   "endPeriod": 2
+  },
+  {
+   "name": "人工智能导论",
+   "teacher": "彭春建",
+   "weeksText": "1-16周",
+   "room": "体育馆",
+   "weekday": 2,
+   "startPeriod": 3,
+   "endPeriod": 4
+  },
+  {
+   "name": "C语言程序设计",
+   "teacher": "林桂建",
+   "weeksText": "1-16周",
+   "room": "图书馆5楼报告厅",
+   "weekday": 2,
+   "startPeriod": 5,
+   "endPeriod": 6
+  },
+  {
+   "name": "数据库系统原理",
+   "teacher": "孙军玉",
+   "weeksText": "9-16周",
+   "room": "教6-423",
+   "weekday": 2,
+   "startPeriod": 7,
+   "endPeriod": 7
+  },
+  {
+   "name": "离散数学",
+   "teacher": "唐秀兰",
+   "weeksText": "1-8,10-16周",
+   "room": "6-410",
+   "weekday": 2,
+   "startPeriod": 9,
+   "endPeriod": 10
+  },
+  {
+   "name": "形势与政策",
+   "teacher": "蒋鹏建",
+   "weeksText": "1-16周(单)",
+   "room": "教5-224",
+   "weekday": 3,
+   "startPeriod": 1,
+   "endPeriod": 2
+  },
+  {
+   "name": "电路分析基础",
+   "teacher": "杜国秀",
+   "weeksText": "1-16周(双)",
+   "room": "教3-405",
+   "weekday": 3,
+   "startPeriod": 1,
+   "endPeriod": 2
+  },
+  {
+   "name": "概率论与数理统计",
+   "teacher": "韩强辉",
+   "weeksText": "1-8周",
+   "room": "3-105",
+   "weekday": 3,
+   "startPeriod": 3,
+   "endPeriod": 4
+  },
+  {
+   "name": "大学英语Ⅲ",
+   "teacher": "赵兰",
+   "weeksText": "1-8,10-16周",
+   "room": "体育馆",
+   "weekday": 3,
+   "startPeriod": 5,
+   "endPeriod": 6
+  },
+  {
+   "name": "创新创业基础",
+   "teacher": "王兰建",
+   "weeksText": "1-16周",
+   "room": "教3-413",
+   "weekday": 3,
+   "startPeriod": 7,
+   "endPeriod": 7
+  },
+  {
+   "name": "体育(三)",
+   "teacher": "赵霞",
+   "weeksText": "1-16周",
+   "room": "图书馆1楼报告厅",
+   "weekday": 4,
+   "startPeriod": 3,
+   "endPeriod": 4
+  },
+  {
+   "name": "大学英语Ⅲ",
+   "teacher": "曹辉梅",
+   "weeksText": "9-16周",
+   "room": "第三教学楼214",
+   "weekday": 4,
+   "startPeriod": 5,
+   "endPeriod": 6
+  },
+  {
+   "name": "工程制图",
+   "teacher": "何霞超",
+   "weeksText": "1-16周",
+   "room": "教1-329",
+   "weekday": 4,
+   "startPeriod": 7,
+   "endPeriod": 8
+  },
+  {
+   "name": "创新创业基础",
+   "teacher": "李文文",
+   "weeksText": "1-16周",
+   "room": "教4-106",
+   "weekday": 4,
+   "startPeriod": 9,
+   "endPeriod": 10
+  },
+  {
+   "name": "计算机网络",
+   "teacher": "罗强",
+   "weeksText": "1-16周",
+   "room": "2-311",
+   "weekday": 5,
+   "startPeriod": 1,
+   "endPeriod": 2
+  },
+  {
+   "name": "中国近现代史纲要",
+   "teacher": "胡红",
+   "weeksText": "1-18周",
+   "room": "A-313",
+   "weekday": 5,
+   "startPeriod": 7,
+   "endPeriod": 8
+  },
+  {
+   "name": "数据库系统原理",
+   "teacher": "杜文杰",
+   "weeksText": "2-17周",
+   "room": "1-502",
+   "weekday": 5,
+   "startPeriod": 9,
+   "endPeriod": 10
+  }
+ ]
+}

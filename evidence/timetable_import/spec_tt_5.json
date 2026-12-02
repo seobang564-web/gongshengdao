@@ -1,0 +1,86 @@
+{
+  "rule": "置信度 < 0.85、周次解析失败、同时段周次重叠三类各 2 个，全部标黄；未确认时保存不可用",
+  "samples": [
+    {
+      "name": "高等数学",
+      "kinds": [
+        "low_conf"
+      ]
+    },
+    {
+      "name": "线性代数",
+      "kinds": [
+        "low_conf"
+      ]
+    },
+    {
+      "name": "大学英语",
+      "kinds": [
+        "weeks_invalid"
+      ]
+    },
+    {
+      "name": "形势与政策",
+      "kinds": [
+        "weeks_invalid"
+      ]
+    },
+    {
+      "name": "大学物理",
+      "kinds": [
+        "overlap"
+      ]
+    },
+    {
+      "name": "物理实验",
+      "kinds": [
+        "overlap"
+      ]
+    }
+  ],
+  "initial": {
+    "pending": 6,
+    "canSave": false,
+    "blockers": [
+      "还有 6 条标黄的没确认或修改"
+    ]
+  },
+  "steps": [
+    {
+      "step": "周次解析失败的点确认（无效）",
+      "pending": 6,
+      "canSave": false
+    },
+    {
+      "step": "置信度低的 1：确认无误",
+      "pending": 5,
+      "canSave": false
+    },
+    {
+      "step": "置信度低的 2：改了那个字段",
+      "pending": 4,
+      "canSave": false
+    },
+    {
+      "step": "周次失败 1：改成能解析的写法",
+      "pending": 3,
+      "canSave": false
+    },
+    {
+      "step": "周次失败 2：填上周次",
+      "pending": 2,
+      "canSave": false
+    },
+    {
+      "step": "重叠 1：改成单周",
+      "pending": 2,
+      "canSave": false
+    },
+    {
+      "step": "重叠 2：改成双周",
+      "pending": 0,
+      "canSave": true
+    }
+  ],
+  "pass": true
+}

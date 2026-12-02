@@ -46,6 +46,12 @@ export const SETTINGS_PAGES: SettingsPage[] = [
     component: () => import('./settings/TermPage.vue'),
   },
   {
+    path: 'import',
+    title: '课表导入',
+    summary: '导入课表时要不要让 AI（通义千问）再认一遍、标出和本地识别不一致的地方。',
+    component: () => import('./settings/ImportSettingsPage.vue'),
+  },
+  {
     path: 'override',
     title: '调课',
     summary: '停课、改时间、改教室、补课的记录，每条可以单独撤销。',

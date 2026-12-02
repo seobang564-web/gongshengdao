@@ -37,12 +37,12 @@
 ## 3. P2 课表识别
 | 编号 | 任务 | 验证 | 分支 | 状态 |
 |---|---|---|---|---|
-| T-P2-01 | 收集 10 张课表并人工标注真值 | 数据集 | 8 timetable-import | ⬜ |
-| T-P2-02 | 预处理 + 表格线检测切单元格 | 10 张切格成功率 | 8 timetable-import | ⬜ |
-| T-P2-03 | PaddleOCR 子进程 + JSON 通信 | 单元格文字输出 | 8 timetable-import | ⬜ |
-| T-P2-04 | 字段解析（课程名 / 教师 / 周次 / 教室） | SPEC-TT-2 | 8 timetable-import | ⬜ |
-| T-P2-05 | 兜底：坐标聚类、多模态模型 | SPEC-TT-4 | 8 timetable-import（坐标聚类）、9 chat（多模态） | ⬜ |
-| T-P2-06 | 核对页（标黄规则） | SPEC-TT-5/6 | 8 timetable-import | ⬜ |
+| T-P2-01 | 收集 10 张课表并人工标注真值 | 数据集 | 8 timetable-import | ✅ 合成课表生成器 + 真值（`services/ocr/tools/make_synthetic.py`，4 份进了测试夹具）、准确率脚本 `npm run evidence:import`（真实集放 `~/Desktop/共生岛/课表测试集/`）；用户提供的真实课表 1 张全对（`evidence/timetable_import/real_check.json`）（用户 12-02 定：合成课表 24 张 + 真实课表 1 张的结果算通过） |
+| T-P2-02 | 预处理 + 表格线检测切单元格 | 10 张切格成功率 | 8 timetable-import | ✅ Mac 上通过：`services/ocr/timetable/preprocess.py`（透视校正、缩放、二值化）、`grid.py`（横竖线、补外框、合并单元格行跨度）；合成的有线截图、拍照 12 张都切格成功，Python 单元测试 7 个（`services/ocr/tests/`）。真实课表待测；**Windows 上还没跑过** |
+| T-P2-03 | PaddleOCR 子进程 + JSON 通信 | 单元格文字输出 | 8 timetable-import | ✅ RapidOCR（PaddleOCR 的 PP-OCRv6 模型，ADR-010）：`timetable.recognize / deps / warmup`，输出带置信度和坐标的 JSON（`docs/04_Harness/课表导入说明.md`）；同一张图两次结果逐字节一致；依赖在 `.venv`，没装时服务照样起来。**Windows 上还没跑过（PyInstaller 打包在 15 号）** |
+| T-P2-04 | 字段解析（课程名 / 教师 / 周次 / 教室） | SPEC-TT-2 | 8 timetable-import | ✅ `app/shared/timetable-import/`（表头、字段、O/l 纠正、一格两门拆分、去掉教学班号、格子里的「1-2节」定节次）；合成课表字段级准确率 96.9%、真实课表 1 张 100%，61 个字段规则测试 |
+| T-P2-05 | 兜底：坐标聚类、多模态模型 | SPEC-TT-4 | 8 timetable-import（坐标聚类）、9 chat（多模态） | ✅（8 号部分）**坐标聚类完成**：`cluster.ts`（表头分列、节次分行、彩色卡片、漏认的星期 / 节次推算），合成无边框 + 卡片 12 张都得到可核对结果；**多模态部分留给 9 号**：AI 核验的对比和界面、固定 JSON 格式、`ImportService.setVlm` 接口已做好，9 号只实现调用 |
+| T-P2-06 | 核对页（标黄规则） | SPEC-TT-5/6 | 8 timetable-import | ✅ Mac 上通过：`/timetable/import`（左原图 + 框、右网格、编辑、AI 核验不一致并排采用）、设置 → 课表导入（AI 核验开关 + 同意）；替换 / 追加两种保存（保留时段 id 和调课记录）；SPEC-TT-5、TT-6 ✅；smoke 12 项全过（`evidence/timetable_import/`）。**Windows 上还没跑过** |
 | T-P2-07 | 课表数据表、教学周与节次换算、按天查课 | SPEC-TM-1/2 | 2 timetable-core | ✅ 迁移 002、`app/shared/timetable/`、`app/main/db/timetable.ts`；调课由 3 号接上（`evidence/timetable_core/`） |
 | T-P2-08 | 周次位图解析（从 T-P2-04 拆出） | SPEC-TT-3 | 2 timetable-core | ✅ `app/shared/timetable/weeks.ts`，45/45 |
 | T-P2-09 | 调课覆盖（从 T-P2-07 拆出） | SPEC-TM-3 | 3 course-override | ✅ Mac 上通过：迁移 003（course_override）、叠加规则 `app/shared/timetable/day.ts`、录入检查与描述 `override.ts`、数据接口 `app/main/db/overrides.ts`（14、6 号复用）；设置 → 调课页，周视图和今日课程卡标出调课；SPEC-TM-3 逐步核对 9/9（`evidence/course_override/`）。**Windows 上还没跑过** |

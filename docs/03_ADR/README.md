@@ -21,3 +21,4 @@
 | ADR-007 | 场景布局：码头活动改到篝火，原木凳作为坐姿位置 | 已接受 | 2026-11-11 |
 | ADR-008 | 桌面层窗口：嵌入壁纸层 + 鼠标转发，取代置底透明窗口 | 提议（待 Windows 实机验证；修订开题报告 6.1） | 2026-11-29 |
 | ADR-009 | SQLite 访问方式：用 Node 自带的 node:sqlite，不用 better-sqlite3 | 已接受（Windows 待验证） | 2026-11-30 |
+| ADR-010 | 课表识别引擎：PaddleOCR 的 PP-OCR 模型用 RapidOCR（ONNX Runtime）推理；AI（通义千问 VL）只做核验、要用户同意 | 已接受（Windows 打包待 15 号） | 2026-12-02 |

@@ -1,0 +1,62 @@
+{
+  "grid": {
+    "method": "grid",
+    "truth": 27,
+    "found": 27,
+    "placed": 27,
+    "extra": 0,
+    "correct": {
+      "name": 27,
+      "teacher": 27,
+      "weeksText": 27,
+      "room": 27
+    },
+    "accuracy": 1,
+    "warnings": 1
+  },
+  "photo": {
+    "method": "grid",
+    "truth": 13,
+    "found": 13,
+    "placed": 13,
+    "extra": 0,
+    "correct": {
+      "name": 13,
+      "teacher": 13,
+      "weeksText": 13,
+      "room": 13
+    },
+    "accuracy": 1,
+    "warnings": 0
+  },
+  "borderless": {
+    "method": "cluster",
+    "truth": 22,
+    "found": 22,
+    "placed": 17,
+    "extra": 0,
+    "correct": {
+      "name": 16,
+      "teacher": 17,
+      "weeksText": 17,
+      "room": 17
+    },
+    "accuracy": 0.7614,
+    "warnings": 1
+  },
+  "cards": {
+    "method": "cluster",
+    "truth": 21,
+    "found": 21,
+    "placed": 21,
+    "extra": 0,
+    "correct": {
+      "name": 21,
+      "teacher": 21,
+      "weeksText": 21,
+      "room": 21
+    },
+    "accuracy": 1,
+    "warnings": 1
+  }
+}

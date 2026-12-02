@@ -19,6 +19,7 @@ import type { RoutineInput, RoutineItem, ScheduleConfig, Task, TaskInput, TempEv
 import type { Change, ConfirmResult, KeepResult, Proposal } from './reschedule'
 import type { ReminderConfig, ReminderItem, ReminderSettingsView, SnoozeUntil } from './reminders'
 import type { CheckResult, FinishAnswer, ScheduleSettings, TaskSummary, TodayView } from './todo'
+import type { ImportConfig, ImportInput, ImportMode, ImportSummary, ImportView } from './timetable-import'
 
 /** 主进程把事件广播给所有窗口用的通道 */
 export const EVENT_CHANNEL = 'gsd:event'
@@ -77,6 +78,21 @@ export interface IpcInvokeMap {
   'timetable:deleteCourse': { args: [id: number]; result: void }
   /** 某一天的课（日期是页面按本地时间取的 YYYY-MM-DD） */
   'timetable:day': { args: [date: DateStr]; result: DayInfo }
+  /** 课表导入（8 号分支）：系统选文件框，返回图片路径；取消是 null */
+  'import:pickImage': { args: []; result: string | null }
+  /** 识别一张课表图 → 草稿（失败返回 ok: false 和原因，不抛错） */
+  'import:recognize': { args: [input: ImportInput]; result: ImportView }
+  /** 预先加载 OCR 模型（打开导入页时调）；返回有没有成功 */
+  'import:warmup': { args: []; result: boolean }
+  /** 保存前看影响：替换 / 追加会新建、修改、删除多少（不写库；检查不过会抛错） */
+  'import:preview': { args: [courses: CourseInput[], mode: ImportMode]; result: ImportSummary }
+  /** 保存进课表（一个事务）并重排；sessionId 是这次导入，保存后删临时文件 */
+  'import:save': { args: [sessionId: string | null, courses: CourseInput[], mode: ImportMode]; result: ImportSummary }
+  /** 取消这次导入：删临时文件 */
+  'import:discard': { args: [sessionId: string]; result: void }
+  /** 设置 → 课表导入：AI 核验开关和同意记录 */
+  'import:getConfig': { args: []; result: ImportConfig }
+  'import:setConfig': { args: [patch: Partial<ImportConfig>]; result: ImportConfig }
   /** 设学期：「这天是第几周」；返回推出的第 1 周周一 */
   'term:set': { args: [input: TermInput]; result: DateStr }
   /** 存节次；返回存好的各节起止 */
@@ -142,6 +158,14 @@ export const IPC_CHANNELS = [
   'timetable:day',
   'term:set',
   'periods:set',
+  'import:pickImage',
+  'import:recognize',
+  'import:warmup',
+  'import:preview',
+  'import:save',
+  'import:discard',
+  'import:getConfig',
+  'import:setConfig',
   'todo:today',
   'todo:tasks',
   'todo:saveTask',
@@ -177,4 +201,6 @@ export interface GsdApi {
   onEvent(handler: (event: AppEvent) => void): () => void
   /** 主进程让页面跳到某一页（点系统通知）；返回值是取消订阅的函数 */
   onNavigate(handler: (path: string) => void): () => void
+  /** 拖进窗口的文件在本机的路径（课表导入用）；不是本机文件返回空字符串 */
+  pathForFile(file: File): string
 }

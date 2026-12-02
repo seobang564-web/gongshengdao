@@ -13,6 +13,8 @@ whitebox/
 *.png
 !evidence/**/*.png
 !app/**/*.png
+# 课表导入的测试夹具：程序生成的合成课表（编的课程和人名，没有真实信息）
+!tests/fixtures/timetable-import/*.png
 # 版权素材：人物模型、Mixamo 原始动作
 characters/
 动作/

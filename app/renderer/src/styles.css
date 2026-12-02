@@ -72,6 +72,9 @@
   --ok: light-dark(#5d7a2a, #a4c456);
   --warn: light-dark(#a86f22, #e8b34d);
   --bad: light-dark(#b0493c, #e58a7b);
+  /* 标黄（课表导入核对页：待确认的格子） */
+  --flag-fill: light-dark(#fbeec4, #4a3f1e);
+  --flag-edge: light-dark(#d9a93c, #c9a043);
 
   /* —— 动画的节奏 —— */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);

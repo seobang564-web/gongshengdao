@@ -1,0 +1,25 @@
+# 识别服务的 Python 依赖（8 号分支 feat/timetable-import）
+# 装法（在仓库主目录）：python3 -m venv .venv && .venv/bin/pip install -r services/ocr/requirements.txt
+# OCR 用 RapidOCR（ONNX Runtime 推理 PaddleOCR 的 PP-OCR 模型，模型在 rapidocr 包里，装完离线可用），理由见 docs/03_ADR/ADR-010_课表识别引擎.md
+# OpenCV 锁 4.14：5.1 的 Mac arm64 轮子要求 macOS 15
+# 下面是完整锁定（直接依赖 + 传递依赖，pip freeze）
+certifi==2026.11.20
+charset-normalizer==3.5.3
+colorlog==6.12.0
+flatbuffers==25.12.19
+idna==3.20
+numpy==2.5.5
+omegaconf==2.4.0
+onnxruntime==1.32.0
+opencv-python-headless==4.14.0.94
+packaging==26.4
+pillow==13.0.0
+protobuf==7.36.2
+pyclipper==1.4.0
+PyYAML==6.0.4
+rapidocr==3.10.0
+requests==2.34.2
+shapely==2.2.0
+six==1.17.0
+tqdm==4.70.1
+urllib3==2.8.0

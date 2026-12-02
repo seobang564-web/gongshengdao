@@ -1,0 +1,120 @@
+RUN  v5.1.2 <仓库>
+
+ ✓ tests/import-review.test.ts > SPEC-TT-5：三类问题各 2 个全部标黄，未确认不能保存 > 6 个样例全部标黄、保存不可用；逐个处理后才能保存
+ ✓ tests/import-review.test.ts > SPEC-TT-5：三类问题各 2 个全部标黄，未确认不能保存 > 重叠也可以两条都点「确认无误」（确实两门都上）
+ ✓ tests/import-review.test.ts > SPEC-TT-5：三类问题各 2 个全部标黄，未确认不能保存 > 确认以后又改了这条：确认作废，按新内容重新判断
+ ✓ tests/import-review.test.ts > SPEC-TT-5：三类问题各 2 个全部标黄，未确认不能保存 > 同一门课两条重叠（录重了）：不能靠确认，只能删或改
+ ✓ tests/import-review.test.ts > SPEC-TT-5：三类问题各 2 个全部标黄，未确认不能保存 > 课程名空、节次超出现在的节数：只能改
+ ✓ tests/import-review.test.ts > SPEC-TT-5：三类问题各 2 个全部标黄，未确认不能保存 > 全局提示没点「知道了」不能保存
+ ✓ tests/import-review.test.ts > SPEC-TT-5：三类问题各 2 个全部标黄，未确认不能保存 > 「追加」时和已有课表的课比重叠；完全一样的已有时段不标（保存时跳过）
+ ✓ tests/import-review.test.ts > AI 核验：本地为主，AI 的说法逐字段对比 > 配上的逐字段比：不一致的标黄（可采用 AI）；本地置信度低但 AI 一致的不再标黄；两边各自多的标黄
+ ✓ tests/import-review.test.ts > AI 核验：本地为主，AI 的说法逐字段对比 > 不采用 AI、自己改或确认本地的也行
+ ✓ tests/import-review.test.ts > AI 核验：本地为主，AI 的说法逐字段对比 > 模型输出格式检查：去掉 ```json 包裹，不合格的条目丢掉
+ ✓ tests/import-review.test.ts > AI 核验：本地为主，AI 的说法逐字段对比 > 本地和聚类都失败时 AI 的结果直接当草稿：全部标黄要确认
+ ✓ tests/import-review.test.ts > 草稿 → 课程录入 > 按「课程名 + 教师」归成一门课，多条是它的多个上课时间
+ ✓ tests/import-fields.test.ts > 认星期（表头） > 星期一 → 1
+ ✓ tests/import-fields.test.ts > 认星期（表头） > 周二 → 2
+ ✓ tests/import-fields.test.ts > 认星期（表头） > 礼拜三 → 3
+ ✓ tests/import-fields.test.ts > 认星期（表头） > 四 → 4
+ ✓ tests/import-fields.test.ts > 认星期（表头） > 周五 12/05 → 5
+ ✓ tests/import-fields.test.ts > 认星期（表头） > 星期六 → 6
+ ✓ tests/import-fields.test.ts > 认星期（表头） > 周日 → 7
+ ✓ tests/import-fields.test.ts > 认星期（表头） > 星期天 → 7
+ ✓ tests/import-fields.test.ts > 认星期（表头） > Mon → 1
+ ✓ tests/import-fields.test.ts > 认星期（表头） > Tuesday → 2
+ ✓ tests/import-fields.test.ts > 认星期（表头） > WED → 3
+ ✓ tests/import-fields.test.ts > 认星期（表头） > Thu → 4
+ ✓ tests/import-fields.test.ts > 认星期（表头） > Fri. → 5
+ ✓ tests/import-fields.test.ts > 认星期（表头） > Sat → 6
+ ✓ tests/import-fields.test.ts > 认星期（表头） > Sunday → 7
+ ✓ tests/import-fields.test.ts > 认星期（表头） > 日 → 7
+ ✓ tests/import-fields.test.ts > 认星期（表头） > 「上午」不是星期
+ ✓ tests/import-fields.test.ts > 认星期（表头） > 「第一节」不是星期
+ ✓ tests/import-fields.test.ts > 认星期（表头） > 「1」不是星期
+ ✓ tests/import-fields.test.ts > 认星期（表头） > 「高等数学」不是星期
+ ✓ tests/import-fields.test.ts > 认星期（表头） > 「周次」不是星期
+ ✓ tests/import-fields.test.ts > 认星期（表头） > 「一二节」不是星期
+ ✓ tests/import-fields.test.ts > 认星期（表头） > 「」不是星期
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 1 → [1,1]
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 第1节 → [1,1]
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 1-2节 → [1,2]
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 第1、2节 → [1,2]
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 第一节 → [1,1]
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 一二节 → [1,2]
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 第十一节 → [11,11]
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 第九十节 → [9,10]
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 第3节 10:00-10:45 → [3,3]
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 上午 1 → [1,1]
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 5
+14:00
+14:45 → [5,5]
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 「上午」不是节次
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 「下午」不是节次
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 「晚上」不是节次
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 「高等数学」不是节次
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 「08:00-08:45」不是节次
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 「一」不是节次
+ ✓ tests/import-fields.test.ts > 认节次（节次列） > 「15」不是节次
+ ✓ tests/import-fields.test.ts > 统一写法与字符纠正（开题 3.8 难点三） > 全角、各种横线、OCR 把 - 认成「一」
+ ✓ tests/import-fields.test.ts > 统一写法与字符纠正（开题 3.8 难点三） > 教室里数字位置上的 O / l 换成 0 / 1
+ ✓ tests/import-fields.test.ts > 统一写法与字符纠正（开题 3.8 难点三） > 同一格的文字块合并成行（开题 3.8 难点一）
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > 四行：课程名 / 教师 / 周次 / 教室
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > 顺序打乱也认得
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > 挤在一行、用空格或符号隔开
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > 粘在一起的：教室 + 人名、周次 + 教室、人名 + 周次
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > @ 开头的是教室（App 卡片的写法）
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > 长课程名折成几行，拼回去
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > 教室、人名被折断，接回去
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > 一格两组周次 → 拆成两门（单双周不同的课）
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > 第二组没写课程名：沿用第一组的课程名和教师
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > 噪声去掉：节次、学分、考核方式
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > 短课程名（不像课程的两个字）也不会被当成老师丢掉课程名
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > 周次里的 l / O 纠正后再解析
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > 没有周次：周次留空（核对页会标黄）
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > 字段置信度取组成它的几行里最低的
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > 格子里写的「1-2节」记下来定节次（不当成字段）；一格两门各记各的
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > 课程名末尾的教学班号去掉
+ ✓ tests/import-fields.test.ts > 一格文字 → 课程（开题 3.3，按特征不按位置） > 空格子 → 没有课
+ ✓ tests/import-parse.test.ts > 录好的识别结果（合成课表）→ 草稿，和真值比 > grid：走 grid，字段级准确率 ≥ 0.95
+ ✓ tests/import-parse.test.ts > 录好的识别结果（合成课表）→ 草稿，和真值比 > photo：走 grid，字段级准确率 ≥ 0.95
+ ✓ tests/import-parse.test.ts > 录好的识别结果（合成课表）→ 草稿，和真值比 > borderless：走 cluster，字段级准确率 ≥ 0.7
+ ✓ tests/import-parse.test.ts > 录好的识别结果（合成课表）→ 草稿，和真值比 > cards：走 cluster，字段级准确率 ≥ 0.9
+ ✓ tests/import-parse.test.ts > 录好的识别结果（合成课表）→ 草稿，和真值比 > 同一份识别结果解析两次，草稿完全一样（SPEC-0-2）
+ ✓ tests/import-parse.test.ts > 表头和节次（开题 3.2「确定行列含义」） > 合并单元格跨几行就是几节；「上午 / 下午」分组列跳过
+ ✓ tests/import-parse.test.ts > 表头和节次（开题 3.2「确定行列含义」） > 周日排在最前面也按文字认，不按顺序
+ ✓ tests/import-parse.test.ts > 表头和节次（开题 3.2「确定行列含义」） > 一行写「1-2节」= 这一行是两节（大节课表）
+ ✓ tests/import-parse.test.ts > 表头和节次（开题 3.2「确定行列含义」） > 标题行在表头上面、节次带钟点
+ ✓ tests/import-parse.test.ts > 表头和节次（开题 3.2「确定行列含义」） > 个别星期没认出来：按左右的列推，并提示
+ ✓ tests/import-parse.test.ts > 表头和节次（开题 3.2「确定行列含义」） > 完全没有星期表头：按从左到右周一、周二……并提示
+ ✓ tests/import-parse.test.ts > 表头和节次（开题 3.2「确定行列含义」） > 表格底下跨好几天的备注格不导入，并提示
+ ✓ tests/import-parse.test.ts > 坐标聚类兜底（SPEC-TT-4 的聚类部分） > 按表头横向中点分列、节次纵向中点分行；同一列挨着的文字是一门课
+ ✓ tests/import-parse.test.ts > 坐标聚类兜底（SPEC-TT-4 的聚类部分） > 有彩色卡片：卡片上下边覆盖哪几节就是几节
+ ✓ tests/import-parse.test.ts > 坐标聚类兜底（SPEC-TT-4 的聚类部分） > 没有节次文字：按节数平分表格高度，并提示
+ ✓ tests/import-parse.test.ts > 坐标聚类兜底（SPEC-TT-4 的聚类部分） > 连表头都没有：失败，核对页显示「没认出来」
+ ✓ tests/import-service.test.ts > 识别 → 草稿 > 成功：给草稿、校正后的图（data URL）、会话 id；AI 核验默认关
+ ✓ tests/import-service.test.ts > 识别 → 草稿 > 粘贴的图片：写进这次的临时目录再识别，取消后删掉
+ ✓ tests/import-service.test.ts > 识别 → 草稿 > 图片不对：不存在、不是图片类型、粘贴的格式不支持 → bad_image，不留临时目录
+ ✓ tests/import-service.test.ts > 识别 → 草稿 > 一小时没动的会话过期，下次导入时删掉；启动时清掉上次留下的
+ ✓ tests/import-service.test.ts > SPEC-0-4：识别服务不可用时课表、待办照常 > 缺依赖 / 服务没起来 / 识别出错 → 返回错误码，不抛；课表和待办照常读写
+ ✓ tests/import-service.test.ts > AI 核验：默认关；要先同意；没接上 / 失败都不影响本地结果 > 没同意不让打开；同意后打开，没接上 AI → unavailable
+ ✓ tests/import-service.test.ts > AI 核验：默认关；要先同意；没接上 / 失败都不影响本地结果 > 接上 AI：结果对比进草稿（AI 独有的加进来）；关着的时候不调用
+ ✓ tests/import-service.test.ts > AI 核验：默认关；要先同意；没接上 / 失败都不影响本地结果 > AI 出错、输出不合格 → failed，本地结果照样给
+ ✓ tests/import-service.test.ts > AI 核验：默认关；要先同意；没接上 / 失败都不影响本地结果 > 本地和聚类都失败时，用 AI 的结果（method = vlm）
+ ✓ tests/import-service.test.ts > 保存 > 写库、重排一次、删掉这次的临时目录
+ ✓ tests/import-db.test.ts > 合并：替换现有课表（默认） > 同名的课对上：星期和节次没变的时段保留 id（调课记录还在），其余删掉；导入里没有的旧课整门删
+ ✓ tests/import-db.test.ts > 合并：替换现有课表（默认） > 课表本来是空的：全部新建
+ ✓ tests/import-db.test.ts > 合并：追加 > 已有的课不动；同名同教师的并成一门只加新时段；完全一样的时段跳过
+ ✓ tests/import-db.test.ts > 整批检查：有一门不对就全部不写 > 节次超出现在的节数、周次解析不了、课程名空
+ ✓ tests/import-db.test.ts > SPEC-TT-6：核对后保存的课表显示正确 > 合成课表的真值 + 手造的单双周、多区间课表：保存后逐字段、逐天 100% 一致
+ ✓ tests/import-python.test.ts > 开发时用哪个 Python > GSD_PYTHON 优先；worktree 找主目录的 .venv；都没有用系统的
+ ✓ tests/import-python.test.ts > 识别服务真跑（需要 .venv） > Python 单元测试（切格、合并单元格、透视校正、中文路径、确定性）
+ ✓ tests/import-python.test.ts > 识别服务真跑（需要 .venv） > 依赖检查
+ ✓ tests/import-python.test.ts > 识别服务真跑（需要 .venv） > grid.png：端到端识别，同一张图两次结果一致
+ ✓ tests/import-python.test.ts > 识别服务真跑（需要 .venv） > photo.jpg：端到端识别，同一张图两次结果一致
+ ✓ tests/import-python.test.ts > 识别服务真跑（需要 .venv） > borderless.png：端到端识别，同一张图两次结果一致
+ ✓ tests/import-python.test.ts > 识别服务真跑（需要 .venv） > cards.png：端到端识别，同一张图两次结果一致
+ ✓ tests/import-accuracy.test.ts > 准确率与验收统计（npm run evidence:import） > 合成集 24 张
+ ✓ tests/import-accuracy.test.ts > 准确率与验收统计（npm run evidence:import） > 真实集（用户提供的 12 张）
+
+ Test Files  7 passed (7)
+      Tests  113 passed (113)

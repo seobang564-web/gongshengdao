@@ -1,7 +1,7 @@
 # 共生岛 · 功能开发说明
 
 > 给做**功能开发**（课表、排程、聊天、桌面播放器）的对话看。美术（建模、动画、渲染）另有交接文档 `docs/04_Harness/交接文档_claude.md`，两边讲的不一样时，**功能开发以本文为准**。
-> 更新：2026-12-02（7 号分支 `feat/reminders`：提醒与截止风险）。
+> 更新：2026-12-02（8 号分支 `feat/timetable-import`：课表导入）。
 
 ## 1. 先读什么
 | 要做的事 | 读 |
@@ -9,6 +9,7 @@
 | 开一个新分支 | `docs/05_Global_Plan_Tasks/功能分支.md`：15 个分支各做什么、验收、依赖、顺序 |
 | 判断做完没有 | `docs/02_规约/验收规约.md`（SPEC 编号）；任务状态在 `docs/05_Global_Plan_Tasks/Tasks.md` |
 | 接播放器、状态机 | `docs/04_Harness/播放器接入说明.md`、`木屋室内接入说明.md` |
+| 课表导入、接 AI 核验 | `docs/04_Harness/课表导入说明.md`、`docs/03_ADR/ADR-010_课表识别引擎.md` |
 | 桌面窗口 | `docs/03_ADR/ADR-008_桌面层窗口.md` |
 | 为什么这样选型 | `docs/03_ADR/`（数据库访问见 ADR-009） |
 
@@ -24,24 +25,26 @@
 npm run dev         # 开发：热更新
 npm test            # Vitest 全部测试
 npm run typecheck   # 主进程 + 渲染进程类型检查
-npm run smoke       # 构建后真的启动一遍，检查窗口 / 数据库 / Python 互通 / 课表 / 调课 / 排程 / 待办 / 重排 / 提醒 / 事件 / 日志
+npm run smoke       # 构建后真的启动一遍，检查窗口 / 数据库 / Python 互通 / 课表 / 调课 / 排程 / 待办 / 重排 / 提醒 / 课表导入 / 事件 / 日志
 npm run evidence:timetable   # 课表测试 + 逐条结果写进 evidence/timetable_core/
 npm run evidence:override    # 调课测试 + SPEC-TM-3 逐步结果写进 evidence/course_override/
 npm run evidence:scheduler   # 排程测试 + SPEC-SC-1 对拍、固定用例、200 组统计写进 evidence/scheduler/
 npm run evidence:todo        # 待办测试 + 全流程记录、SPEC-0-4 断网结果写进 evidence/todo/
 npm run evidence:reschedule  # 重排确认测试 + SPEC-SC-6 逐步结果写进 evidence/reschedule_confirm/
 npm run evidence:reminders   # 提醒测试 + 各场景时间线写进 evidence/reminders/
+npm run evidence:import      # 课表导入测试 + 合成集 / 真实集准确率、SPEC-TT-5/6 写进 evidence/timetable_import/（要 .venv）
 node scripts/reminder-demo.mjs  # 手动演示：临时数据启动应用，马上弹截止风险系统通知（先 npm run build）
 ```
 - `npm run smoke` 默认把结果写进 `evidence/app_scaffold/`；设 `GSD_SMOKE_OUT=evidence/<目录>` 改地方，`GSD_SMOKE_SHOTS=/,/timetable,/settings/term` 另外截这些页。
-- Node 24；Python 3.9 以上（现在的识别服务只用标准库）。
-- 环境变量：`GSD_PYTHON` 指定 Python 解释器；`GSD_USER_DATA` 指定数据目录（数据库和日志），调试时用它避开正式数据。
+- Node 24；Python 3.9 以上。识别服务的骨架只用标准库；**课表识别要仓库主目录的 `.venv`**（`python3 -m venv .venv && .venv/bin/pip install -r services/ocr/requirements.txt`，约 300 MB，worktree 共用主目录这一份）。没装时服务照样起来，只有导入报「缺依赖」，`npm test` 里真识别的那组测试跳过。
+- 环境变量：`GSD_PYTHON` 指定 Python 解释器（不设就按 `app/main/ocr-python.ts`：本目录 `.venv` → worktree 主目录 `.venv` → 系统 python3）；`GSD_IMPORT_DATASET` 指定真实课表测试集（默认 `~/Desktop/共生岛/课表测试集`）；`GSD_USER_DATA` 指定数据目录（数据库和日志），调试时用它避开正式数据。
 
 ## 4. 目录
 ```
 app/main/        主进程。index.ts 入口；db/ 数据库与迁移；log/ 日志；events.ts 事件总线；
                  ocr-bridge.ts 识别服务的桥；ipc.ts IPC 通道；smoke.ts 启动验证；todo.ts 待办（改库 + 重排）；
-                 reschedule.ts 重排确认（出方案不写库，确认才写）；reminders.ts 提醒调度（每 30 秒按现在的状态算到点的）
+                 reschedule.ts 重排确认（出方案不写库，确认才写）；reminders.ts 提醒调度（每 30 秒按现在的状态算到点的）；
+                 timetable-import.ts 课表导入（会话、临时目录、AI 核验接口）；ocr-python.ts 开发时用哪个 Python
 app/preload/     只暴露 window.gsd（invoke / onEvent / onNavigate）
 app/renderer/    Vue 3 页面，一个主窗口：左边栏（我的岛屿 / 今日待办 / 课程表 / 设置）｜中间的页面｜右边的聊天
                  src/pages.ts 页面表；src/pages/ 大栏目的页；src/settings/ 设置里的分页；
@@ -54,7 +57,9 @@ app/shared/      主进程、页面、测试共用：events.ts 事件，ipc.ts �
                  todo/ 待办的纯逻辑（一段的状态、截止标注、待办卡拼装、任务列表汇总）
                  reschedule/ 重排确认的纯逻辑（改动的种类、方案对比、三行卡片文案）
                  reminders/ 提醒的纯逻辑（到点判断、截止风险档位与间隔、睡觉时段、暂停时刻、设置检查、固定模板）
-services/ocr/    Python 识别服务。rpc.py 通信层；main.py 登记方法
+                 timetable-import/ 课表导入的纯逻辑（表头、字段解析、坐标聚类、标黄、AI 核验对比、合并、准确率）
+services/ocr/    Python 识别服务。rpc.py 通信层；main.py 登记方法；timetable/ 课表识别（预处理、切格、OCR 引擎）；
+                 tools/make_synthetic.py 合成课表；tests/ Python 单元测试；requirements.txt 锁死的依赖
 tests/           Vitest；fixtures/ 放测试数据和假服务
 scripts/         开发辅助脚本
 blender/         美术流水线（功能开发不动）
@@ -140,6 +145,16 @@ blender/         美术流水线（功能开发不动）
 - 页面：`components/ReminderBar.vue`（今日待办页、首页）、左边栏「今日待办」上的个数，状态在 `src/reminders.ts`；IPC `reminders:list / ack / snooze / getSettings / setConfig / testNotify`。`list()` 只给还有意义的：上课 / 阶段开始的过了开始 30 分钟消失，问进度的块勾了 / 没做了就消失，风险每个作业只留最新一条、风险解除就消失。
 - 日志只记种类、id、是否 quiet、是否发了通知，不记课程名、任务名和提醒的话。
 
+### 课表导入（8 号分支定的）
+- 分工：**Python 只管「图 → 格子和文字」**（`timetable.recognize`，坐标都在校正后的 `normalized.jpg` 上），**文字是什么意思全在 TS**（`@shared/timetable-import`：表头、字段、聚类、标黄、合并，纯函数）。周次只用 `parseWeeks`，Python 里不写第二套。
+- OCR 引擎只在 `services/ocr/timetable/engine.py` 出现（RapidOCR，ADR-010）；依赖第一次识别时才 import。确定性：固定线程、置信度 4 位小数，同一张图两次结果逐字节一致——改识别后跑 `npm run evidence:import` 看 `determinism.json`。
+- 主进程 `ImportService`（`app/main/timetable-import.ts`）：一次导入一个会话，临时目录 `userData/import/<id>/`，保存 / 取消 / 1 小时过期 / 启动时删掉；**原图和识别结果都不留**。识别失败不抛错，返回 `{ ok: false, code }`（`deps_missing` / `service_down` / `bad_image` / `failed`）。
+- 标黄规则在 `review.ts`（置信度 < 0.85、周次解析失败、同时段周次重叠，加重复、AI 不一致、只有一边认出、不合法）；「确认无误」记内容签名，改了就作废；有没解除的就不能保存。页面和测试用同一个 `reviewState`。
+- 保存：`applyImport(db, CourseInput[], 'replace' | 'append')` 一个事务；替换时按课程名对上的课、星期 + 节次相同的时段保留原 id（调课记录还在），其余删掉（调课跟着删，确认框写条数）。保存后 `todo.replan()`。
+- AI 核验（用户 12-02 定：本地为主 → AI 核验 → 用户定）：设置 `import.config` 的 `aiCheck` 默认关，打开必须带 `aiConsentAt`（主进程也查）；9 号实现 `ImportService.setVlm(fn)`，按 `vlm.ts` 的 `VLM_PROMPT` / `parseVlmJson` 固定格式。没接上 / 失败时只用本地结果。
+- 日志只记方法、格数、条数、耗时，不记识别出来的字和图片。
+- 测试夹具 `tests/fixtures/timetable-import/`：4 张合成课表图（程序画的，没有真实信息）+ 真值 + 录好的识别结果（`*.rec.json`）；识别服务的输出变了就重录（`课表导入说明.md` 第 7 节）。真实课表和标注放仓库外，不进 Git。
+
 ### 识别服务
 - 协议是标准输入输出上的 JSON Lines，见 `services/ocr/rpc.py` 开头。加方法：在 Python 里 `@method("名字")`，主进程用 `ocr.request('名字', 参数)`。
 - 标准输出只走协议，Python 里的 `print` 和第三方库的输出都会进日志，不会搞乱协议。
@@ -170,4 +185,5 @@ blender/         美术流水线（功能开发不动）
 | 5 `feat/todo` | Mac 上完成：今日待办页（待办卡、全部任务）、录入表单、「整个写完了吗」、设置 → 作息、首页今日安排接真数据；`TodoService` 改库 + 重排、勾选扣时、每段发 `task_done`、等待反馈 / 没做 / 撤销、同意减量、跨天重排；迁移 005（块 id 只增不复用），replan 保留没挪动的块的 id；583 个测试通过（待办 77 个，含 SPEC-0-4 断网），`npm run smoke` 9 项全过（`evidence/todo/`）。**Windows 上还没跑过；关掉 Wi-Fi 的人工断网演示留到 15 号** |
 | 6 `feat/reschedule-confirm` | Mac 上完成：迁移 006（event 表、schedule_block.pinned）；`RescheduleService` 出方案不写库（`db.peek`）、确认才写、暂不调整钉住、放弃、方案过时 / 过期；临时活动、调课增删、每日必做减量、标红的段重新安排都走三行确认卡片；待办卡显示临时活动、冲突段标红；SPEC-SC-6 三个场景（含开题 4.6 班会固定用例）+ 调课 2 个 + 减量 3 个用例；619 个测试通过，`npm run smoke` 10 项全过（`evidence/reschedule_confirm/`）。**Windows 上还没跑过** |
 | 7 `feat/reminders` | Mac 上完成：迁移 007（reminder、risk_alert）；`ReminderService` 每 30 秒 / 启动 / 唤醒按现在的状态算到点的提醒（纯函数 `dueReminders`）：上课前、阶段开始前、超时问进度（每段一次）、截止风险动态间隔与最短间隔、知道了不解除、暂停到今晚 / 明早、睡觉时段只记不弹、重启 / 唤醒不补发；截止风险同时发系统通知；事件 `reminder` / `deadline_risk` 补了 `reminderId` 等字段；提醒条、左边栏个数、设置 → 提醒；669 个测试通过，`npm run smoke` 11 项全过（`evidence/reminders/`）；系统通知的手动截图没拿到：开发版（没签名的 Electron）没有出现在 macOS 的通知列表里，主进程日志里是 `notified: true`；截图留到 15 号打包出安装包后补。**Windows 上还没跑过（Windows 的系统通知要设 AppUserModelID，15 号打包时做）** |
-| 8–15 | 未开始（2026-12-02 把原来的 8–15 号合并成 8 个分支，见 `功能分支.md`；代码注释里的旧编号按该文第 7 节换算） |
+| 8 `feat/timetable-import` | Mac 上完成：识别服务（OpenCV 切格、透视校正、RapidOCR，依赖在 `.venv`）、字段解析、坐标聚类、核对页（三类标黄 + AI 核验不一致）、替换 / 追加保存、设置 → 课表导入（AI 核验开关与同意）；合成课表 24 张字段级准确率 96.9%（有线 + 拍照 97.4%）、用户的真实课表 1 张全对，两次识别一致；SPEC-TT-1/2/4（聚类）/5/6 ✅（用户 12-02 定）；`npm test` 全过（真识别一组要 `.venv`），`npm run smoke` 12 项全过（`evidence/timetable_import/`）。**AI 核验的真实调用在 9 号；Windows 上还没跑过（PyInstaller 打包在 15 号）** |
+| 9–15 | 未开始（2026-12-02 把原来的 8–15 号合并成 8 个分支，见 `功能分支.md`；代码注释里的旧编号按该文第 7 节换算） |

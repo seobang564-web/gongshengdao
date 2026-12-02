@@ -33,7 +33,7 @@ describe('真的 Python 服务', () => {
     const b = python()
     expect(b.status().state).toBe('stopped')
     await b.start()
-    expect(b.status()).toMatchObject({ state: 'ready', version: '0.1.0', restarts: 0, lastError: null })
+    expect(b.status()).toMatchObject({ state: 'ready', version: '0.2.0', restarts: 0, lastError: null })
     expect(b.status().python).toMatch(/^3\.\d+\.\d+/)
   })
 
@@ -59,7 +59,7 @@ describe('真的 Python 服务', () => {
     const err = await b.request('nope').catch((e: unknown) => e)
     expect(err).toBeInstanceOf(OcrServiceError)
     expect((err as OcrServiceError).code).toBe('method_not_found')
-    expect(await b.request('version')).toMatchObject({ service: 'gsd-ocr', version: '0.1.0' })
+    expect(await b.request('version')).toMatchObject({ service: 'gsd-ocr', version: '0.2.0' })
   })
 
   it('不用先等 start：服务还在启动时发的请求会等它 ready', async () => {
