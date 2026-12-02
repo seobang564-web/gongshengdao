@@ -8,10 +8,10 @@
  *
  * 现在只有一个主窗口（我的岛屿、今日待办、课程表、设置，右边带聊天面板）。桌面场景窗口、托盘是 18 号分支。
  */
-import { app, BrowserWindow, dialog, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, dialog, nativeTheme, Notification, powerMonitor, shell } from 'electron'
 import { join } from 'node:path'
 import { APPEARANCE_KEY, normalizeAppearance } from '@shared/appearance'
-import { EVENT_CHANNEL } from '@shared/ipc'
+import { EVENT_CHANNEL, NAVIGATE_CHANNEL } from '@shared/ipc'
 import { openAndMigrate, type Db } from './db'
 import { getSetting } from './db/settings'
 import { EventBus } from './events'
@@ -19,6 +19,7 @@ import { registerIpc } from './ipc'
 import { createLogger, type Logger } from './log/logger'
 import { OcrBridge } from './ocr-bridge'
 import { runSmoke } from './smoke'
+import { ReminderService, type Notify } from './reminders'
 import { RescheduleService } from './reschedule'
 import { TodoService } from './todo'
 
@@ -36,7 +37,7 @@ let log: Logger | undefined
 let db: Db | undefined
 let ocr: OcrBridge | undefined
 let mainWindow: BrowserWindow | null = null
-let dayTimer: NodeJS.Timeout | undefined
+let tickTimer: NodeJS.Timeout | undefined
 
 /** 识别服务怎么拉起来：开发时用 Python 跑源码；打包后是安装目录里的可执行文件（25 号分支负责放进去） */
 function ocrCommand(): { command: string; args: string[]; cwd: string } {
@@ -128,19 +129,48 @@ function boot() {
   } catch (e) {
     mainLog.error('todo', '启动时重排失败', { err: e instanceof Error ? e : new Error(String(e)) })
   }
-  dayTimer = setInterval(() => {
+
+  // 提醒（7 号分支）：截止风险同时发系统通知，其他提醒只在应用里显示（开题 5.7）。点通知打开今日待办
+  const notify: Notify = ({ title, body }) => {
+    if (!Notification.isSupported()) return false
+    const n = new Notification({ title, body, silent: false })
+    n.on('click', () => {
+      const win = mainWindow ?? (mainWindow = createMainWindow())
+      if (win.isMinimized()) win.restore()
+      win.show()
+      win.focus()
+      win.webContents.send(NAVIGATE_CHANNEL, '/todo')
+    })
+    n.show()
+    return true
+  }
+  const reminders = new ReminderService({ db, todo, emit: (e) => bus.emit(e), notify, log: mainLog })
+
+  // 每 30 秒看一眼：先看跨天要不要重排（5 号），再看有没有到点的提醒；启动、睡眠唤醒、解锁时马上看一次。
+  // 提醒按「现在的状态」算，过期的不补发，所以电脑睡着错过的不会一下子补出一堆
+  const tick = (why: string) => {
     try {
       todo.tick()
     } catch (e) {
       mainLog.error('todo', '跨天重排失败', { err: e instanceof Error ? e : new Error(String(e)) })
     }
-  }, 60_000)
+    try {
+      reminders.tick()
+    } catch (e) {
+      mainLog.error('reminders', '检查提醒失败', { why, err: e instanceof Error ? e : new Error(String(e)) })
+    }
+  }
+  tickTimer = setInterval(() => tick('timer'), 30_000)
+  powerMonitor.on('resume', () => tick('resume'))
+  powerMonitor.on('unlock-screen', () => tick('unlock'))
 
   const reschedule = new RescheduleService({ db, todo, log: mainLog })
-  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, devUrl: DEV_URL })
+  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, devUrl: DEV_URL })
   mainWindow = createMainWindow()
+  // 启动验证时不在这里看：smoke 自己拨好数据再调 tick，免得开发机上的真提醒混进来
+  if (!SMOKE) tick('startup')
 
-  if (SMOKE) void runSmoke({ win: mainWindow, db, bus, ocr, log, todo, reschedule })
+  if (SMOKE) void runSmoke({ win: mainWindow, db, bus, ocr, log, todo, reschedule, reminders })
 }
 
 // 同一时间只开一个实例：两个实例同时写一个数据库、各拉一个识别服务，都会出问题
@@ -177,7 +207,7 @@ if (!app.requestSingleInstanceLock()) {
     quitting = true
     event.preventDefault()
     log?.info('app', '退出')
-    clearInterval(dayTimer)
+    clearInterval(tickTimer)
     // 先停识别服务再关数据库；停服务最多等 2 秒
     const stopped = ocr ? ocr.stop().catch(() => {}) : Promise.resolve()
     void stopped.then(() => {

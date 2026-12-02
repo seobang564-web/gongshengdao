@@ -18,8 +18,12 @@ export interface TodoEnv {
   /** 重排确认（6 号分支），和 todo 用同一个假时钟 */
   reschedule: RescheduleService
   events: AppEvent[]
+  /** 假时钟（给别的服务用，比如 7 号的提醒） */
+  clock: () => Date
   /** 把时钟拨到某天某时（'HH:MM'） */
   at(date: string, clock: string): void
+  /** 把时钟拨到某个毫秒时间戳 */
+  setTime(ms: number): void
   close(): void
 }
 
@@ -46,8 +50,12 @@ export function todoEnv(opts: { timetable?: boolean } = {}): TodoEnv {
     todo,
     reschedule,
     events,
+    clock: () => current,
     at(date, clock) {
       current = new Date(`${date}T${clock}:00`)
+    },
+    setTime(ms) {
+      current = new Date(ms)
     },
     close: () => db.close(),
   }

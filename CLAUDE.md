@@ -1,7 +1,7 @@
 # 共生岛 · 功能开发说明
 
 > 给做**功能开发**（课表、排程、聊天、桌面播放器）的对话看。美术（建模、动画、渲染）另有交接文档 `docs/04_Harness/交接文档_claude.md`，两边讲的不一样时，**功能开发以本文为准**。
-> 更新：2026-12-02（6 号分支 `feat/reschedule-confirm`：临时活动与重排确认）。
+> 更新：2026-12-02（7 号分支 `feat/reminders`：提醒与截止风险）。
 
 ## 1. 先读什么
 | 要做的事 | 读 |
@@ -24,12 +24,14 @@
 npm run dev         # 开发：热更新
 npm test            # Vitest 全部测试
 npm run typecheck   # 主进程 + 渲染进程类型检查
-npm run smoke       # 构建后真的启动一遍，检查窗口 / 数据库 / Python 互通 / 课表 / 调课 / 排程 / 待办 / 事件 / 日志
+npm run smoke       # 构建后真的启动一遍，检查窗口 / 数据库 / Python 互通 / 课表 / 调课 / 排程 / 待办 / 重排 / 提醒 / 事件 / 日志
 npm run evidence:timetable   # 课表测试 + 逐条结果写进 evidence/timetable_core/
 npm run evidence:override    # 调课测试 + SPEC-TM-3 逐步结果写进 evidence/course_override/
 npm run evidence:scheduler   # 排程测试 + SPEC-SC-1 对拍、固定用例、200 组统计写进 evidence/scheduler/
 npm run evidence:todo        # 待办测试 + 全流程记录、SPEC-0-4 断网结果写进 evidence/todo/
 npm run evidence:reschedule  # 重排确认测试 + SPEC-SC-6 逐步结果写进 evidence/reschedule_confirm/
+npm run evidence:reminders   # 提醒测试 + 各场景时间线写进 evidence/reminders/
+node scripts/reminder-demo.mjs  # 手动演示：临时数据启动应用，马上弹截止风险系统通知（先 npm run build）
 ```
 - `npm run smoke` 默认把结果写进 `evidence/app_scaffold/`；设 `GSD_SMOKE_OUT=evidence/<目录>` 改地方，`GSD_SMOKE_SHOTS=/,/timetable,/settings/term` 另外截这些页。
 - Node 24；Python 3.9 以上（现在的识别服务只用标准库）。
@@ -39,18 +41,19 @@ npm run evidence:reschedule  # 重排确认测试 + SPEC-SC-6 逐步结果写进
 ```
 app/main/        主进程。index.ts 入口；db/ 数据库与迁移；log/ 日志；events.ts 事件总线；
                  ocr-bridge.ts 识别服务的桥；ipc.ts IPC 通道；smoke.ts 启动验证；todo.ts 待办（改库 + 重排）；
-                 reschedule.ts 重排确认（出方案不写库，确认才写）
-app/preload/     只暴露 window.gsd（invoke / onEvent）
+                 reschedule.ts 重排确认（出方案不写库，确认才写）；reminders.ts 提醒调度（每 30 秒按现在的状态算到点的）
+app/preload/     只暴露 window.gsd（invoke / onEvent / onNavigate）
 app/renderer/    Vue 3 页面，一个主窗口：左边栏（我的岛屿 / 今日待办 / 课程表 / 设置）｜中间的页面｜右边的聊天
                  src/pages.ts 页面表；src/pages/ 大栏目的页；src/settings/ 设置里的分页；
-                 src/components/ 标志、图标、小枝、草丛、聊天面板、待办卡、任务表单、临时活动表单、重排确认卡片；src/sample.ts 示例聊天（13 号接上后删掉）
-                 src/timetable.ts、src/todo.ts、src/reschedule.ts 页面这头的课表 / 待办 / 重排确认状态
+                 src/components/ 标志、图标、小枝、草丛、聊天面板、待办卡、任务表单、临时活动表单、重排确认卡片、提醒条；src/sample.ts 示例聊天（13 号接上后删掉）
+                 src/timetable.ts、src/todo.ts、src/reschedule.ts、src/reminders.ts 页面这头的课表 / 待办 / 重排确认 / 提醒状态
                  public/local/ 只放本机的素材（头像），不进仓库
 app/shared/      主进程、页面、测试共用：events.ts 事件，ipc.ts 通道和类型；
                  timetable/ 课表的纯逻辑（周次位图、教学周、节次、按天查课、调课叠加与检查、录入检查）
                  schedule/ 排程的纯逻辑（空闲时段、三轮排程、截止风险、独立校验器、录入检查）
                  todo/ 待办的纯逻辑（一段的状态、截止标注、待办卡拼装、任务列表汇总）
                  reschedule/ 重排确认的纯逻辑（改动的种类、方案对比、三行卡片文案）
+                 reminders/ 提醒的纯逻辑（到点判断、截止风险档位与间隔、睡觉时段、暂停时刻、设置检查、固定模板）
 services/ocr/    Python 识别服务。rpc.py 通信层；main.py 登记方法
 tests/           Vitest；fixtures/ 放测试数据和假服务
 scripts/         开发辅助脚本
@@ -63,6 +66,7 @@ blender/         美术流水线（功能开发不动）
 - 发事件用主进程的 `EventBus.emit()`；它会自动广播给所有窗口，页面用 `window.gsd.onEvent()` 收。
 - 要改事件名或字段：连同 `isAppEvent`、所有用到的地方、测试一起改。`task_done` 这个名字还对应木屋 `clips_cabin.json` 里 B6 的 `trigger`。
 - 事件里的时刻一律是毫秒时间戳，id 是数据库里的整数主键。
+- `reminder` / `deadline_risk` 由 7 号的提醒调度发，都带 `reminderId`（reminder 表的 id，点「知道了」用）；`deadline_risk` 另有 `gapMinutes`、`overdue`；`reminder.ref.kind` 有 `course_slot` / `course_override`（补课）/ `schedule_block`。睡觉时段里这两种事件都不发。
 
 ### 数据库
 - 只通过 `app/main/db/` 的 `Db` 接口访问，别处不直接 `import 'node:sqlite'`。
@@ -125,6 +129,17 @@ blender/         美术流水线（功能开发不动）
 - 冲突不存库，用 `findConflicts(排程输入)` 算：没做完、没过结束时间的块和课程 / 作息 / 活动（含缓冲）重叠。`todo:today` 的每段带 `pinned`、`conflict`（待办卡标红，钉住的有「重新安排」按钮），另带今天的 `events`。钉住的块要等勾选、没做或「重新安排」才松开。
 - 页面这头在 `app/renderer/src/reschedule.ts`：`submitChange(改动)`（= `proposeChange` + `present`）返回用户最后的选择；要挪时 App.vue 里的 `RescheduleCard` 弹出来（全局一张）。IPC：`reschedule:propose / confirm / keep / discard`、`event:list`（`override:add` / `override:remove`、`todo:acceptReduction` 已删掉）。
 
+### 提醒（7 号分支定的）
+- 主进程 `app/main/reminders.ts` 的 `ReminderService`，**不排定时器，而是每 30 秒（以及启动、`powerMonitor` 的 resume / unlock-screen）调一次 `tick()`**：读今天的课（`getDay`）、昨天和今天的块、`TodoService.lastPlan().risks`、已经发过的去重键，交给纯函数 `dueReminders`（`@shared/reminders`）算出到点的，写 `reminder` 表（迁移 007）后再发事件。时钟可注入，测试直接拨。
+- 规则：上课前 `classLead`（默认 10）分钟、阶段开始前 `blockLead`（默认 5）分钟，开始后 5 分钟还没发就不发；阶段结束 10 分钟没勾问进度，结束 2 小时后不补问，**每段只问一次**（不推断做完、不顺延）；截止风险间隔 = max(> 24 h 每 3 h / 6–24 h 每 1 h / ≤ 6 h 每 30 min, `riskMinInterval`)，第一次马上发，过了截止只说一次（`deadline_overdue`）。
+- 去重键：`class:日期:s时段id或o调课id:开始分钟`、`block_start:块id`、`progress:块id`、`overdue:任务id:截止`；块被挪会换新 id，调课改时间会换键，都按新时间再提醒。过期的不补、发过的不重发，所以重启、睡眠唤醒后不会补出一堆；风险最多来一条。
+- 「知道了」（`ack`）只把那一条标成已读，**不解除风险**；「暂停」（`snooze(任务, 'tonight' | 'morning')`）只对这个作业：今晚 = 今天 `eveningAt`（默认 19:00，过了就没有这个选项），明早 = 下一次作息的「几点开始安排」；暂停到点马上发一次。状态在表 `risk_alert`（作业删了跟着删）。
+- 睡觉时段 = 作息里「几点以后不再安排」→「几点开始安排」（用户 12-02 定的，不单独设）：上课 / 阶段 / 问进度只记 `quiet = 1`，不发事件、不弹；截止风险顺延到起床只发一次。桌面的「晚安模式」由 22 号做。
+- 系统通知只有截止风险发（Electron `Notification`，点了打开今日待办，走 `NAVIGATE_CHANNEL` / `window.gsd.onNavigate`），其余只在应用内显示。设置在 settings 表 `reminders.config`（`validateReminderConfig` / `normalizeReminderConfig`），页面是设置 → 提醒（含「试发一条系统通知」）。
+- 文案：`ReminderWriter.compose(草稿)`，现在是固定模板 `templateWriter`；16 号换成模型生成时调 `ReminderService.setWriter`（模型是异步的，可以先发模板、生成好再改写库里的 body）。草稿只有结构化数据（`ReminderDraft`）。
+- 页面：`components/ReminderBar.vue`（今日待办页、首页）、左边栏「今日待办」上的个数，状态在 `src/reminders.ts`；IPC `reminders:list / ack / snooze / getSettings / setConfig / testNotify`。`list()` 只给还有意义的：上课 / 阶段开始的过了开始 30 分钟消失，问进度的块勾了 / 没做了就消失，风险每个作业只留最新一条、风险解除就消失。
+- 日志只记种类、id、是否 quiet、是否发了通知，不记课程名、任务名和提醒的话。
+
 ### 识别服务
 - 协议是标准输入输出上的 JSON Lines，见 `services/ocr/rpc.py` 开头。加方法：在 Python 里 `@method("名字")`，主进程用 `ocr.request('名字', 参数)`。
 - 标准输出只走协议，Python 里的 `print` 和第三方库的输出都会进日志，不会搞乱协议。
@@ -154,4 +169,5 @@ blender/         美术流水线（功能开发不动）
 | 4 `feat/scheduler` | Mac 上完成：迁移 004（task、routine、schedule_block、daily_reduction）；空闲时段、三轮排程（截止优先）、截止风险都是纯函数（`app/shared/schedule/`），`replan` 写库；SPEC-SC-1 对拍一致，200 组随机 0 重叠 / 0 差异 / 分段 0 违反 / 排不完 79/79 有风险提示（`evidence/scheduler/`）；506 个测试通过，`npm run smoke` 8 项全过。不带界面（5 号接）。**Windows 上还没跑过** |
 | 5 `feat/todo` | Mac 上完成：今日待办页（待办卡、全部任务）、录入表单、「整个写完了吗」、设置 → 作息、首页今日安排接真数据；`TodoService` 改库 + 重排、勾选扣时、每段发 `task_done`、等待反馈 / 没做 / 撤销、同意减量、跨天重排；迁移 005（块 id 只增不复用），replan 保留没挪动的块的 id；583 个测试通过（待办 77 个，含 SPEC-0-4 断网），`npm run smoke` 9 项全过（`evidence/todo/`）。**Windows 上还没跑过；关掉 Wi-Fi 的人工断网演示留到 26 号** |
 | 6 `feat/reschedule-confirm` | Mac 上完成：迁移 006（event 表、schedule_block.pinned）；`RescheduleService` 出方案不写库（`db.peek`）、确认才写、暂不调整钉住、放弃、方案过时 / 过期；临时活动、调课增删、每日必做减量、标红的段重新安排都走三行确认卡片；待办卡显示临时活动、冲突段标红；SPEC-SC-6 三个场景（含开题 4.6 班会固定用例）+ 调课 2 个 + 减量 3 个用例；619 个测试通过，`npm run smoke` 10 项全过（`evidence/reschedule_confirm/`）。**Windows 上还没跑过** |
-| 7–26 | 未开始 |
+| 7 `feat/reminders` | Mac 上完成：迁移 007（reminder、risk_alert）；`ReminderService` 每 30 秒 / 启动 / 唤醒按现在的状态算到点的提醒（纯函数 `dueReminders`）：上课前、阶段开始前、超时问进度（每段一次）、截止风险动态间隔与最短间隔、知道了不解除、暂停到今晚 / 明早、睡觉时段只记不弹、重启 / 唤醒不补发；截止风险同时发系统通知；事件 `reminder` / `deadline_risk` 补了 `reminderId` 等字段；提醒条、左边栏个数、设置 → 提醒；669 个测试通过，`npm run smoke` 11 项全过（`evidence/reminders/`）；系统通知的手动截图没拿到：开发版（没签名的 Electron）没有出现在 macOS 的通知列表里，主进程日志里是 `notified: true`；截图留到 25 号打包出安装包后补。**Windows 上还没跑过（Windows 的系统通知要设 AppUserModelID，25 号打包时做）** |
+| 8–26 | 未开始 |

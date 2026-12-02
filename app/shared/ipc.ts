@@ -17,10 +17,13 @@ import type {
 } from './timetable'
 import type { RoutineInput, RoutineItem, ScheduleConfig, Task, TaskInput, TempEvent } from './schedule'
 import type { Change, ConfirmResult, KeepResult, Proposal } from './reschedule'
+import type { ReminderConfig, ReminderItem, ReminderSettingsView, SnoozeUntil } from './reminders'
 import type { CheckResult, FinishAnswer, ScheduleSettings, TaskSummary, TodayView } from './todo'
 
 /** 主进程把事件广播给所有窗口用的通道 */
 export const EVENT_CHANNEL = 'gsd:event'
+/** 主进程让页面跳到某一页（点系统通知打开今日待办） */
+export const NAVIGATE_CHANNEL = 'gsd:navigate'
 
 /** 识别服务（Python 子进程）的状态 */
 export interface OcrStatus {
@@ -112,6 +115,18 @@ export interface IpcInvokeMap {
   'reschedule:discard': { args: [id: string]; result: void }
   /** 临时活动列表（按日期范围） */
   'event:list': { args: [range: { from?: DateStr; to?: DateStr }]; result: TempEvent[] }
+  /** 提醒（7 号分支）：现在要显示的提醒（没点「知道了」、还有意义的），最新的在前 */
+  'reminders:list': { args: []; result: ReminderItem[] }
+  /** 知道了：只表示收到，不解除截止风险；返回这次有没有改 */
+  'reminders:ack': { args: [id: number]; result: boolean }
+  /** 暂停这个作业的截止风险提醒到今晚 / 明早；返回暂停到的时刻（毫秒） */
+  'reminders:snooze': { args: [taskId: number, until: SnoozeUntil]; result: number }
+  /** 提醒设置页：设置、默认值、睡觉时段（来自作息） */
+  'reminders:getSettings': { args: []; result: ReminderSettingsView }
+  /** 改提醒设置（可以只给要改的几项）；检查不过会抛错 */
+  'reminders:setConfig': { args: [patch: Partial<ReminderConfig>]; result: ReminderConfig }
+  /** 试发一条系统通知（诊断页，手动演示用）；返回有没有发出去 */
+  'reminders:testNotify': { args: []; result: boolean }
 }
 
 export type IpcChannel = keyof IpcInvokeMap
@@ -144,6 +159,12 @@ export const IPC_CHANNELS = [
   'reschedule:keep',
   'reschedule:discard',
   'event:list',
+  'reminders:list',
+  'reminders:ack',
+  'reminders:snooze',
+  'reminders:getSettings',
+  'reminders:setConfig',
+  'reminders:testNotify',
 ] as const satisfies readonly IpcChannel[]
 
 /** preload 暴露给页面的接口（window.gsd） */
@@ -154,4 +175,6 @@ export interface GsdApi {
   ): Promise<IpcInvokeMap[C]['result']>
   /** 订阅主进程广播的事件；返回值是取消订阅的函数 */
   onEvent(handler: (event: AppEvent) => void): () => void
+  /** 主进程让页面跳到某一页（点系统通知）；返回值是取消订阅的函数 */
+  onNavigate(handler: (path: string) => void): () => void
 }

@@ -11,7 +11,7 @@ import { SETTINGS_PAGES } from '../pages'
         <LeafSprig />
         <div>
           <h1 tabindex="-1">设置</h1>
-          <p class="sub">外观、课表的基础信息、模型密钥，还有检查应用是否正常的诊断。</p>
+          <p class="sub">外观、课表与作息、提醒、模型密钥，还有检查应用是否正常的诊断。</p>
         </div>
       </div>
     </header>

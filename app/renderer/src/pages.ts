@@ -58,6 +58,12 @@ export const SETTINGS_PAGES: SettingsPage[] = [
     component: () => import('./settings/RoutinePage.vue'),
   },
   {
+    path: 'reminders',
+    title: '提醒',
+    summary: '上课、阶段开始前提醒，阶段结束问进度，截止风险多久提醒一次。',
+    component: () => import('./settings/ReminderPage.vue'),
+  },
+  {
     path: 'model',
     title: '模型密钥',
     summary: 'DeepSeek 和通义千问的 API 密钥，只加密存在本机。',

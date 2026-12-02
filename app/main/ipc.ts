@@ -11,6 +11,7 @@ import { deleteCourse, getDay, getTimetable, saveCourse, setPeriods, setTerm } f
 import { listEvents } from './db/schedule'
 import type { Logger } from './log/logger'
 import type { OcrBridge } from './ocr-bridge'
+import type { ReminderService } from './reminders'
 import type { RescheduleService } from './reschedule'
 import type { TodoService } from './todo'
 
@@ -22,6 +23,7 @@ export interface IpcContext {
   ocr: OcrBridge
   todo: TodoService
   reschedule: RescheduleService
+  reminders: ReminderService
   /** 开发时渲染进程的地址（electron-vite 的开发服务器）；打包后是 undefined */
   devUrl: string | undefined
 }
@@ -157,6 +159,19 @@ export function registerIpc(ctx: IpcContext): void {
     ctx.reschedule.discard(id)
   })
   handle('event:list', (range) => listEvents(ctx.db, { from: range?.from, to: range?.to }))
+
+  // —— 提醒（7 号分支）。日志在 ReminderService 里记，只有种类和 id ——
+  handle('reminders:list', () => ctx.reminders.list())
+  handle('reminders:ack', (id) => ctx.reminders.ack(id))
+  handle('reminders:snooze', (taskId, until) => ctx.reminders.snooze(taskId, until))
+  handle('reminders:getSettings', () => ctx.reminders.settings())
+  handle('reminders:setConfig', (patch) => {
+    const config = ctx.reminders.setConfig(patch)
+    // 提前量、开关改了：马上按新设置看一眼
+    ctx.reminders.tick()
+    return config
+  })
+  handle('reminders:testNotify', () => ctx.reminders.testNotify())
 }
 
 function checkKey(key: unknown): asserts key is string {

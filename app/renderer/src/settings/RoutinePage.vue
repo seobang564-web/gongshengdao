@@ -6,7 +6,7 @@
  *   分段：新任务默认每段多长、多短的空闲段只放每日必做；「更多」里是不常改的几项。
  *   作息固定项：早饭、午休、晚饭这类每天固定的占用，每一项可以单独设结束后的缓冲。
  * 保存以后主进程马上重排（只动当前时刻之后）。检查用和主进程同一套 validateScheduleConfig / validateRoutineInput。
- * 「提醒的最短间隔」是 7 号分支（提醒）的设置，到时候加在这一页。
+ * 提醒的设置（提前多久、截止风险的最短间隔）在「设置 → 提醒」（7 号分支）；睡觉时段跟着这里的时间窗口走。
  */
 import { computed, onMounted, reactive, ref } from 'vue'
 import { validateRoutineInput, validateScheduleConfig, type RoutineInput, type RoutineItem, type ScheduleConfig } from '@shared/schedule'

@@ -4,9 +4,9 @@ import { APP_EVENT_TYPES, isAppEvent, type AppEvent } from '@shared/events'
 import { EventBus } from '../app/main/events'
 
 const SAMPLES: Record<(typeof APP_EVENT_TYPES)[number], AppEvent> = {
-  reminder: { type: 'reminder', kind: 'class_start', ref: { kind: 'course_slot', id: 3 }, title: '高等数学', at: 1_800_000_000_000 },
+  reminder: { type: 'reminder', reminderId: 12, kind: 'class_start', ref: { kind: 'course_slot', id: 3 }, title: '高等数学', at: 1_800_000_000_000 },
   task_done: { type: 'task_done', taskId: 7, title: '离散数学作业', source: 'chat', at: 1_800_000_000_000 },
-  deadline_risk: { type: 'deadline_risk', taskId: 7, title: '离散数学作业', deadline: 1_800_000_000_000, shortfallMinutes: 45, level: 2 },
+  deadline_risk: { type: 'deadline_risk', taskId: 7, title: '离散数学作业', deadline: 1_800_000_000_000, shortfallMinutes: 45, gapMinutes: 40, overdue: false, reminderId: 13, level: 2 },
   schedule_state: { type: 'schedule_state', state: 'study', since: 1_800_000_000_000, until: null },
 }
 
@@ -32,6 +32,9 @@ describe('isAppEvent', () => {
     ['提醒指向的对象不认识', { ...SAMPLES.reminder, ref: { kind: 'cat', id: 1 } }],
     ['风险档位超出范围', { ...SAMPLES.deadline_risk, level: 4 }],
     ['缺口不是正数', { ...SAMPLES.deadline_risk, shortfallMinutes: 0 }],
+    ['风险没带 overdue', { ...SAMPLES.deadline_risk, overdue: undefined }],
+    ['提醒没带 reminderId', { ...SAMPLES.reminder, reminderId: undefined }],
+    ['提醒指向的对象不认识', { ...SAMPLES.reminder, ref: { kind: 'task', id: 3 } }],
     ['until 没填', { type: 'schedule_state', state: 'idle', since: 1 }],
   ])('拒绝：%s', (_name, value) => {
     expect(isAppEvent(value)).toBe(false)
