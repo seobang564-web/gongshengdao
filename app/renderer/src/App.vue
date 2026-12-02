@@ -2,6 +2,7 @@
 /**
  * 窗口骨架：左边栏（标志 + 四个栏目）｜中间的页面｜右边的聊天。
  * 设置页要地方大，那时候不显示聊天。
+ * 重排确认卡片（6 号分支）全局只有一张，挂在这里：哪个页面要出方案都弹同一张。
  */
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
@@ -9,6 +10,8 @@ import AppIcon from './components/AppIcon.vue'
 import AppLogo from './components/AppLogo.vue'
 import ChatPanel from './components/ChatPanel.vue'
 import PlantDecor from './components/PlantDecor.vue'
+import RescheduleCard from './components/RescheduleCard.vue'
+import { pending } from './reschedule'
 import { MAIN_NAV } from './pages'
 
 const route = useRoute()
@@ -43,6 +46,8 @@ const showChat = computed(() => section.value !== '/settings')
     <Transition name="chat">
       <ChatPanel v-if="showChat" class="chat" />
     </Transition>
+
+    <RescheduleCard v-if="pending" :key="pending.id" />
   </div>
 </template>
 

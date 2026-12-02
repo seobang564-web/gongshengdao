@@ -1,0 +1,182 @@
+{
+  "ok": true,
+  "timedOut": false,
+  "at": "2026-12-02T03:05:15.841Z",
+  "app": "0.1.0",
+  "electron": "45.5.0",
+  "chrome": "156.0.8078.109",
+  "node": "24.22.3",
+  "platform": "darwin arm64",
+  "checks": [
+    {
+      "name": "window",
+      "ok": true,
+      "ms": 256,
+      "detail": {
+        "title": "共生岛",
+        "url": "out/renderer/index.html#/"
+      }
+    },
+    {
+      "name": "db",
+      "ok": true,
+      "ms": 1,
+      "detail": {
+        "version": 6,
+        "migrations": [
+          "001_init",
+          "002_timetable",
+          "003_course_override",
+          "004_scheduler",
+          "005_block_ids",
+          "006_reschedule"
+        ]
+      }
+    },
+    {
+      "name": "ocr_ping",
+      "ok": true,
+      "ms": 2,
+      "detail": {
+        "roundTripMs": 2.1,
+        "service": "0.1.0",
+        "python": "3.13.9",
+        "restarts": 0
+      }
+    },
+    {
+      "name": "timetable",
+      "ok": true,
+      "ms": 172,
+      "detail": {
+        "today": "2026-12-02",
+        "week1Monday": "2026-10-12",
+        "courses": 6,
+        "todayCourses": [
+          "08:30-10:10 高等数学",
+          "10:30-12:10 计算机网络",
+          "14:00-15:40 大学物理实验"
+        ],
+        "blocks": 7,
+        "todayCard": 3
+      }
+    },
+    {
+      "name": "override",
+      "ok": true,
+      "ms": 673,
+      "detail": {
+        "after": [
+          "10:30-12:10 计算机网络 C305",
+          "16:00-17:40 高等数学 B201",
+          "19:00-20:40 线性代数 C101"
+        ],
+        "removed": [
+          "08:30-10:10 高等数学 A203",
+          "14:00-15:40 大学物理实验 实验楼402"
+        ],
+        "listed": 4,
+        "marked": {
+          "blocks": 5,
+          "gone": 2
+        },
+        "undo": [
+          {
+            "undo": 3,
+            "courses": 3,
+            "removed": 2
+          },
+          {
+            "undo": 1,
+            "courses": 4,
+            "removed": 1
+          },
+          {
+            "undo": 4,
+            "courses": 3,
+            "removed": 1
+          },
+          {
+            "undo": 2,
+            "courses": 3,
+            "removed": 0
+          }
+        ],
+        "restored": true
+      }
+    },
+    {
+      "name": "schedule",
+      "ok": true,
+      "ms": 6,
+      "detail": {
+        "free": [
+          "07:10–07:35",
+          "16:15–17:30",
+          "19:30–23:00"
+        ],
+        "today": [
+          "07:10–07:35 背单词",
+          "16:15–17:15 实验报告",
+          "19:30–20:30 实验报告"
+        ],
+        "blocks": 4,
+        "risks": 0,
+        "violations": 0
+      }
+    },
+    {
+      "name": "todo",
+      "ok": true,
+      "ms": 2821,
+      "detail": {
+        "row": "16:15–16:35 冒烟·整理笔记",
+        "event": {
+          "type": "task_done",
+          "source": "card"
+        },
+        "finished": "done"
+      }
+    },
+    {
+      "name": "reschedule",
+      "ok": true,
+      "ms": 837,
+      "detail": {
+        "card": [
+          "冒烟·复习 → 21:00–21:40",
+          "背单词 → 21:40–22:05",
+          "考研复习 第 2 段 → 22:05–22:35"
+        ],
+        "first": {
+          "date": "2026-12-02",
+          "startMin": 1230,
+          "endMin": 1270
+        },
+        "moved": {
+          "date": "2026-12-02",
+          "startMin": 1260,
+          "endMin": 1300
+        },
+        "event": "2026-12-02 20:30–20:50"
+      }
+    },
+    {
+      "name": "event",
+      "ok": true,
+      "ms": 205,
+      "detail": {
+        "sent": "schedule_state",
+        "pageShows": "schedule_state（12:05:11，共 2 条）"
+      }
+    },
+    {
+      "name": "log",
+      "ok": true,
+      "ms": 0,
+      "detail": {
+        "file": "<数据目录>/logs/main-2026-12-02.log"
+      }
+    }
+  ]
+}

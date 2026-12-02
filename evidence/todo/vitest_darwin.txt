@@ -16,6 +16,8 @@ RUN  v5.1.2 <仓库>
  ✓ tests/todo-state.test.ts > summarizeTasks > 勾掉的、排在后面的、等待反馈的分开算；每日必做只算今天；带下一段和风险
  ✓ tests/todo-offline.test.ts > SPEC-0-4 断网可用 > 网络入口全部堵死时：看课表、录任务、看待办卡、勾选、写完了吗、改作息都正常
  ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/main/todo.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/main/reschedule.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/reschedule/index.ts
  ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/main/db/db.ts
  ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/main/db/index.ts
  ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/main/db/migrate.ts
@@ -24,6 +26,8 @@ RUN  v5.1.2 <仓库>
  ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/main/db/settings.ts
  ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/main/db/timetable.ts
  ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/schedule/check.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/schedule/conflict.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/schedule/event.ts
  ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/schedule/free.ts
  ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/schedule/index.ts
  ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/shared/schedule/interval.ts
@@ -48,6 +52,9 @@ RUN  v5.1.2 <仓库>
  ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/renderer/src/components/FinishDialog.vue
  ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/renderer/src/components/TodayCourses.vue
  ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/renderer/src/settings/RoutinePage.vue
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/renderer/src/reschedule.ts
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/renderer/src/components/RescheduleCard.vue
+ ✓ tests/todo-offline.test.ts > SPEC-0-4 静态检查：待办、课表相关的源码不联网 > app/renderer/src/components/EventEditor.vue
  ✓ tests/todo-service.test.ts > 录入后自动重排（开题 4.5） > 实验报告排成 16:10–17:10、19:30–20:30 两段，卡片底部标「明天 18:00 截止」
  ✓ tests/todo-service.test.ts > 录入后自动重排（开题 4.5） > 截止已经过了的作业不让录
  ✓ tests/todo-service.test.ts > 录入后自动重排（开题 4.5） > 没填的取默认值：作业可分段、单段 30–60
@@ -79,4 +86,4 @@ RUN  v5.1.2 <仓库>
  ✓ tests/todo-service.test.ts > 开题 4.5 / 4.7 全流程（设了 GSD_EVIDENCE_DIR 时写 todo_flow.json） > 录入 → 两段 → 第 1 段等待反馈 → 勾上 → 第 2 段勾掉问写完了吗 → 还有剩余 30 分钟回队列 → 勾掉 → 写完了
 
  Test Files  3 passed (3)
-      Tests  77 passed (77)
+      Tests  84 passed (84)

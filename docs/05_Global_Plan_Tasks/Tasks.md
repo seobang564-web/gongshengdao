@@ -31,7 +31,7 @@
 | T-P1-04 | 随机数据生成器 + 200 组无重叠 / 确定性测试 | SPEC-SC-2/3 | 4 scheduler | ✅ `tests/helpers/schedule-gen.ts` + 独立逐分钟校验器 `app/shared/schedule/check.ts`：200 组 0 重叠、两次运行 0 差异、打乱输入顺序 0 差异（`evidence/scheduler/property_200.json`） |
 | T-P1-05 | 截止风险判断 | SPEC-SC-4 | 4 scheduler | ✅ `app/shared/schedule/risk.ts`：shortfall（按排程实际还差的，> 0 即风险）+ gap（开题 4.8 公式）；200 组里截止前排不完的作业 79/79 有风险提示，开题 4.8 例子 gap 40 |
 | T-P1-06 | 待办卡界面（勾选、进度）、表单录入任务、作息设置页 | 手动演示 | 5 todo | ✅ Mac 上通过：今日待办页（待办卡 + 全部任务）、录入表单、「整个写完了吗」、设置 → 作息；主进程 `app/main/todo.ts`（改库 + 重排一个事务，勾选扣时、发 task_done、等待反馈 / 没做 / 撤销、写完了吗、同意减量、跨天重排）；迁移 005（块 id 只增不复用），replan 保留没挪动的块的 id；77 个待办测试（勾选扣时、还有剩余回队列、等待反馈、完成事件、SPEC-0-4 断网）、`npm run smoke` 加 todo 一项在页面里点一遍；截图和流程记录在 `evidence/todo/`。**Windows 上还没跑过；关掉 Wi-Fi 的人工断网演示留到 26 号** |
-| T-P1-07 | 临时活动与重排确认（三行卡片，确认才生效） | SPEC-SC-6 | 6 reschedule-confirm | ⬜ |
+| T-P1-07 | 临时活动与重排确认（三行卡片，确认才生效） | SPEC-SC-6 | 6 reschedule-confirm | ✅ Mac 上通过：迁移 006（event、schedule_block.pinned）；主进程 `app/main/reschedule.ts`（出方案在一定回滚的保存点里试算、不写库；确认时按现在重算，一致才写；暂不调整钉住冲突段；放弃什么都不写）；临时活动、调课增删、每日必做减量、标红段重新安排都走「原安排 / 新增活动 / 建议调整」三行卡片，没有要挪的直接生效；待办卡显示临时活动、冲突段标红并可重新安排；SPEC-SC-6 三个场景 + 调课 2 个 + 减量 3 个 + 过时 / 过期 / 已开始等用例，`npm run smoke` 加 reschedule 一项在页面里走一遍；证据在 `evidence/reschedule_confirm/`。**Windows 上还没跑过** |
 | T-P1-08 | 提醒定时器：开始提醒、进度询问、截止风险动态间隔、系统通知、向桌面发事件 | 手动演示 | 7 reminders | ⬜ |
 
 ## 3. P2 课表识别

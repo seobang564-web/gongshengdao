@@ -5,8 +5,9 @@
  * 给后面的分支用：
  *   - 5 号待办：saveTask 存任务，存完或勾选以后调 replan(db, toNow(new Date()))；今天的待办 = listBlocks(db, { from: 今天, to: 今天 })。
  *     勾选一段：块改成 done、任务 remaining_min 扣掉这段（5 号做）；replan 不会再动 done 的块。
- *   - 6 号重排确认：buildPlanInput 拿到输入，往 days[今天].extra 里加临时活动，再 planSchedule 出建议（不写库）；确认后再写。
- *     每日必做减量：用户同意后 setReduction。
+ *   - 6 号重排确认：临时活动存表 event（addEvent / removeEvent），buildPlanInput 把它放进每天的 extra。
+ *     出方案不写库：app/main/reschedule.ts 在 db.peek 里写改动 + planSchedule，再回滚。
+ *     「暂不调整」把块钉住（setPinned），以后 replan 不动它。每日必做减量：用户同意后 setReduction。
  *   - 7 号提醒：replan 返回的 risks（shortfall > 0 的作业）就是要发 deadline_risk 的。
  *   - 14 号聊天：「明天怎么安排」直接 listBlocks 明天的。
  *
@@ -23,6 +24,8 @@ import {
   type Block,
   type BlockStatus,
   type DailyReduction,
+  type EventInput,
+  type EventOrigin,
   type Now,
   type PlanInput,
   type PlanResult,
@@ -34,6 +37,9 @@ import {
   type TaskInput,
   type TaskKind,
   type TaskStatus,
+  type TempEvent,
+  eventBusy,
+  validateEventInput,
 } from '@shared/schedule'
 import { isDateStr, todayOf, type DateStr } from '@shared/timetable'
 import type { Db } from './db'
@@ -223,6 +229,7 @@ interface BlockRow {
   start_min: number
   end_min: number
   status: BlockStatus
+  pinned: number
 }
 
 const toBlock = (r: BlockRow): Block => ({
@@ -232,7 +239,76 @@ const toBlock = (r: BlockRow): Block => ({
   startMin: r.start_min,
   endMin: r.end_min,
   status: r.status,
+  pinned: r.pinned === 1,
 })
+
+/** 钉住 / 解开一批块（6 号「暂不调整」/「重新安排」）；返回改了几条 */
+export function setPinned(db: Db, ids: readonly number[], pinned: boolean): number {
+  let n = 0
+  for (const id of ids) n += db.run('UPDATE schedule_block SET pinned = ? WHERE id = ?', pinned ? 1 : 0, id).changes
+  return n
+}
+
+// —— 临时活动（6 号分支）——
+
+interface EventRow {
+  id: number
+  title: string
+  date: string
+  start_time: string
+  end_time: string
+  origin: EventOrigin
+  created_at: number
+}
+
+const toEvent = (r: EventRow): TempEvent => ({
+  id: r.id,
+  title: r.title,
+  date: r.date,
+  start: r.start_time,
+  end: r.end_time,
+  origin: r.origin,
+  createdAt: r.created_at,
+})
+
+/** 临时活动，按日期、开始时间排；可以按日期范围过滤 */
+export function listEvents(db: Db, range: { from?: DateStr; to?: DateStr } = {}): TempEvent[] {
+  const rows = db.all<EventRow>(
+    'SELECT * FROM event WHERE date >= ? AND date <= ? ORDER BY date, start_time, id',
+    range.from ?? '0000-00-00',
+    range.to ?? '9999-99-99',
+  )
+  return rows.map(toEvent)
+}
+
+export function getEvent(db: Db, id: number): TempEvent | undefined {
+  const r = db.get<EventRow>('SELECT * FROM event WHERE id = ?', id)
+  return r && toEvent(r)
+}
+
+/** 加一条临时活动（只写库，不重排；6 号的重排确认服务负责重排） */
+export function addEvent(db: Db, input: EventInput, opts: { origin?: EventOrigin; now?: number } = {}): TempEvent {
+  const errors = validateEventInput(input)
+  if (errors.length) throw new ScheduleInputError(errors.join('；'))
+  const id = db.run(
+    'INSERT INTO event (title, date, start_time, end_time, origin, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    input.title.trim(),
+    input.date,
+    input.start,
+    input.end,
+    opts.origin ?? 'manual',
+    opts.now ?? Date.now(),
+  ).lastInsertRowid
+  return getEvent(db, id)!
+}
+
+/** 删一条临时活动；返回被删的那条，已经不在了是 null */
+export function removeEvent(db: Db, id: number): TempEvent | null {
+  const old = getEvent(db, id)
+  if (!old) return null
+  db.run('DELETE FROM event WHERE id = ?', id)
+  return old
+}
 
 /** 排程块，按日期、开始时间排；可以按日期范围、任务过滤 */
 export function listBlocks(db: Db, opts: { from?: DateStr; to?: DateStr; taskId?: number } = {}): Block[] {
@@ -273,16 +349,19 @@ export function setReduction(db: Db, r: DailyReduction): void {
 
 // —— 重排 ——
 
-/** 从库里拼出排程输入：课程按 planHorizon 要的每一天走 getDay（已叠加调课） */
+/** 从库里拼出排程输入：课程按 planHorizon 要的每一天走 getDay（已叠加调课），临时活动放进 extra */
 export function buildPlanInput(db: Db, now: Now): PlanInput {
   if (!isDateStr(now.date) || !Number.isInteger(now.minute) || now.minute < 0 || now.minute >= 1440) {
     throw new ScheduleInputError('当前时刻不对')
   }
   const config = getScheduleConfig(db)
   const tasks = listTasks(db, { status: 'active' })
-  const days = planHorizon(now, tasks, config).map((date) => ({
+  const horizon = planHorizon(now, tasks, config)
+  const events = listEvents(db, { from: horizon[0], to: horizon[horizon.length - 1] })
+  const days = horizon.map((date) => ({
     date,
     courses: getDay(db, date).courses.map((c) => ({ startMin: c.startMin, endMin: c.endMin, name: c.name })),
+    extra: events.filter((x) => x.date === date).map(eventBusy),
   }))
   return {
     now,
@@ -296,7 +375,7 @@ export function buildPlanInput(db: Db, now: Now): PlanInput {
 }
 
 /**
- * 重排并写库：已勾选的、已经开始的块不动；其余还没开始的 planned 块换成这次排出来的。
+ * 重排并写库：已勾选的、已经开始的、钉住的块不动；其余还没开始的 planned 块换成这次排出来的。
  * 只动当前时刻之后（开题 4.4）。返回排程结果，新块带上了库里的 id。
  * 这次排出来和原来一模一样的块（同任务、同一天、同起止）保留原来的 id，只删真正挪走的、插真正新的——
  * 勾掉一段以后后面没变的段 id 不变，页面上的行、7 号按块 id 记的提醒都还对得上（5 号分支）。
@@ -306,7 +385,7 @@ export function replan(db: Db, now: Now, ts = Date.now()): PlanResult {
     const input = buildPlanInput(db, now)
     const result = planSchedule(input)
     const stale = db.all<BlockRow>(
-      `SELECT * FROM schedule_block WHERE status = 'planned' AND (date > ? OR (date = ? AND start_min >= ?)) ORDER BY id`,
+      `SELECT * FROM schedule_block WHERE status = 'planned' AND pinned = 0 AND (date > ? OR (date = ? AND start_min >= ?)) ORDER BY id`,
       now.date,
       now.date,
       now.minute,

@@ -1,7 +1,7 @@
 # 共生岛 · 功能开发说明
 
 > 给做**功能开发**（课表、排程、聊天、桌面播放器）的对话看。美术（建模、动画、渲染）另有交接文档 `docs/04_Harness/交接文档_claude.md`，两边讲的不一样时，**功能开发以本文为准**。
-> 更新：2026-12-01（5 号分支 `feat/todo`：今日待办）。
+> 更新：2026-12-02（6 号分支 `feat/reschedule-confirm`：临时活动与重排确认）。
 
 ## 1. 先读什么
 | 要做的事 | 读 |
@@ -29,6 +29,7 @@ npm run evidence:timetable   # 课表测试 + 逐条结果写进 evidence/timeta
 npm run evidence:override    # 调课测试 + SPEC-TM-3 逐步结果写进 evidence/course_override/
 npm run evidence:scheduler   # 排程测试 + SPEC-SC-1 对拍、固定用例、200 组统计写进 evidence/scheduler/
 npm run evidence:todo        # 待办测试 + 全流程记录、SPEC-0-4 断网结果写进 evidence/todo/
+npm run evidence:reschedule  # 重排确认测试 + SPEC-SC-6 逐步结果写进 evidence/reschedule_confirm/
 ```
 - `npm run smoke` 默认把结果写进 `evidence/app_scaffold/`；设 `GSD_SMOKE_OUT=evidence/<目录>` 改地方，`GSD_SMOKE_SHOTS=/,/timetable,/settings/term` 另外截这些页。
 - Node 24；Python 3.9 以上（现在的识别服务只用标准库）。
@@ -37,17 +38,19 @@ npm run evidence:todo        # 待办测试 + 全流程记录、SPEC-0-4 断网�
 ## 4. 目录
 ```
 app/main/        主进程。index.ts 入口；db/ 数据库与迁移；log/ 日志；events.ts 事件总线；
-                 ocr-bridge.ts 识别服务的桥；ipc.ts IPC 通道；smoke.ts 启动验证；todo.ts 待办（改库 + 重排）
+                 ocr-bridge.ts 识别服务的桥；ipc.ts IPC 通道；smoke.ts 启动验证；todo.ts 待办（改库 + 重排）；
+                 reschedule.ts 重排确认（出方案不写库，确认才写）
 app/preload/     只暴露 window.gsd（invoke / onEvent）
 app/renderer/    Vue 3 页面，一个主窗口：左边栏（我的岛屿 / 今日待办 / 课程表 / 设置）｜中间的页面｜右边的聊天
                  src/pages.ts 页面表；src/pages/ 大栏目的页；src/settings/ 设置里的分页；
-                 src/components/ 标志、图标、小枝、草丛、聊天面板、待办卡、任务表单；src/sample.ts 示例聊天（13 号接上后删掉）
-                 src/timetable.ts、src/todo.ts 页面这头的课表 / 待办状态
+                 src/components/ 标志、图标、小枝、草丛、聊天面板、待办卡、任务表单、临时活动表单、重排确认卡片；src/sample.ts 示例聊天（13 号接上后删掉）
+                 src/timetable.ts、src/todo.ts、src/reschedule.ts 页面这头的课表 / 待办 / 重排确认状态
                  public/local/ 只放本机的素材（头像），不进仓库
 app/shared/      主进程、页面、测试共用：events.ts 事件，ipc.ts 通道和类型；
                  timetable/ 课表的纯逻辑（周次位图、教学周、节次、按天查课、调课叠加与检查、录入检查）
                  schedule/ 排程的纯逻辑（空闲时段、三轮排程、截止风险、独立校验器、录入检查）
                  todo/ 待办的纯逻辑（一段的状态、截止标注、待办卡拼装、任务列表汇总）
+                 reschedule/ 重排确认的纯逻辑（改动的种类、方案对比、三行卡片文案）
 services/ocr/    Python 识别服务。rpc.py 通信层；main.py 登记方法
 tests/           Vitest；fixtures/ 放测试数据和假服务
 scripts/         开发辅助脚本
@@ -85,7 +88,7 @@ blender/         美术流水线（功能开发不动）
 ### 调课（3 号分支定的）
 - 表 `course_override`（迁移 003）。不改原课表，查某天时按 id 顺序叠加：停课、改时间（可跨天、可顺带改教室）、改教室、补课。撤销 = 删掉这条记录。
 - 一节课一天只能有一条（唯一索引 `slot_id, date`）；新时间存节次，不存钟点。课表改了周次或学期后对不上的记录标「已失效」、不叠加；删课 / 删时段时记录跟着删；有调课用到的节次不能被减掉。
-- 增删只走 `app/main/db/overrides.ts`：`previewOverride`（检查 + 前后对比 + 撞课警告，不写库，给 14 号的待确认卡片）、`addOverride(db, 输入, { replace?, origin: 'chat' })`、`removeOverride`（返回被删的那条）、`listOverrides`。纯逻辑（`planOverride`、`describeOverride`、`findClashes`、`overrideProblem`）在 `@shared/timetable`，6 号检测调课冲突用 `findClashes`。
+- 页面和聊天加、撤销调课都走重排确认（6 号，见下面「重排确认」）；库层只走 `app/main/db/overrides.ts`：`previewOverride`（检查 + 前后对比 + 撞课警告，不写库，给 14 号的待确认卡片）、`addOverride(db, 输入, { replace?, origin: 'chat' })`、`removeOverride`（返回被删的那条）、`listOverrides`。纯逻辑（`planOverride`、`describeOverride`、`findClashes`、`overrideProblem`）在 `@shared/timetable`，6 号检测调课冲突用 `findClashes`。
 - 改了调课以后页面调 `reloadTimetable()`；调课页每次打开都重读。14 号在主进程里加调课时，页面还不会自己刷新，到时候要发个通知。
 - 页面这头的课表状态在 `app/renderer/src/timetable.ts`：改了课、学期、节次以后调 `reloadTimetable()`，自己查某一天的组件看 `timetableVersion` 重查。
 
@@ -94,20 +97,33 @@ blender/         美术流水线（功能开发不动）
 - 排程块存「日期 + 当天第几分钟」（`start_min` / `end_min`，0–1440），不存钟点、不存时间戳；`planned` 过了结束时间就是「等待反馈」，不单独存。
 - 算法是 `@shared/schedule` 的 `planSchedule(input)` 纯函数：「现在」（`Now` = 日期 + 分钟）和每天的课程都由调用方传入，函数里没有 `Date`、随机数。要哪几天的课问 `planHorizon`。改算法后跑 `npm run evidence:scheduler`，200 组随机测试和固定用例都要过。
 - 三轮顺序是截止优先：作业（按截止从早到晚）→ 每日必做 → 可调整活动（只排今天）。只排当前时刻之后：已勾选的和已开始的块不动，其余还没开始的 `planned` 块每次重排重新算——排出来时间没变的保留原 id，挪了的删掉、新的插入（5 号改的）。块的 id 只增不复用（迁移 005），旧 id 只会「找不到」，不会指到别的段。会往后排到最晚的作业截止日（最多 14 天），未来几天的块也写库。
-- 写库只走 `app/main/db/schedule.ts`：`saveTask` / `saveRoutine` 不自动重排，存完调 `replan(db, toNow(new Date()))`。6 号要「先出建议、确认才生效」时：`buildPlanInput` → 改输入（往 `days[i].extra` 加临时活动）→ `planSchedule` 出建议，不要直接 `replan`。
+- 写库只走 `app/main/db/schedule.ts`：`saveTask` / `saveRoutine` 不自动重排，存完调 `replan(db, toNow(new Date()))`。会挪动已有安排的改动不要直接 `replan`，走 6 号的 `RescheduleService`。
 - 放不下的不丢：`unplaced`（原因 `no_room` / `no_contiguous` / `overdue`）；每日必做放不下给 `suggestions`（减量建议，不生效，同意后 `setReduction`）。截止风险看 `risks`：`shortfall`（按这次排程截止前还差多少，> 0 就是风险，`deadline_risk` 事件的 `shortfallMinutes` 用它）、`gap`（开题 4.8 的公式，提醒文案用）。
 - 勾选一段由 5 号做（见下一节）。剩余耗时 = 还没勾的部分；过了时间没勾的块算「已安排」（不重复排、也不自动顺延）。
 - 要判断一个排程结果对不对，用 `checkPlan(input, result)`（独立的逐分钟校验器），别再写一套。
 
 ### 今日待办（5 号分支定的）
 - 录入、修改、删除、勾选、作息设置一律走主进程的 `TodoService`（`app/main/todo.ts`）：每个改动都是「一个事务里改库 + `replan`」，事务提交后再发事件。别的分支（14 号聊天工具、23 号桌面卡片）要改任务也调它，别直接 `saveTask` 再自己 `replan`。
-- 页面走 `todo:*`（`today` / `tasks` / `saveTask` / `deleteTask` / `check` / `uncheck` / `skip` / `finish` / `acceptReduction`）和 `schedule:*`（`get` / `setConfig` / `saveRoutine` / `deleteRoutine`）；页面这头的状态在 `app/renderer/src/todo.ts`，操作完调 `reloadTodo()`。
+- 页面走 `todo:*`（`today` / `tasks` / `saveTask` / `deleteTask` / `check` / `uncheck` / `skip` / `finish`）和 `schedule:*`（`get` / `setConfig` / `saveRoutine` / `deleteRoutine`）；页面这头的状态在 `app/renderer/src/todo.ts`，操作完调 `reloadTodo()`。
 - 勾选（`check`）：块改 `done`；作业 / 可调整活动的 `remaining_min` 扣掉这段（每日必做不扣，按天算）；**每勾一段发一次 `task_done`**（`source: 'card'`，人物欢呼 / 木屋 B6）。剩余扣到 0 → 返回 `askFinished`，页面弹「整个写完了吗」。撤销勾选（`uncheck`）把分钟加回来，不发事件。
 - 「整个写完了吗」（`finish`）：写完了 → 任务 `done`、还没勾的段删掉；剩余没扣完就说写完了（任务列表的「标记完成」）也算完成一项，发一次 `task_done`；扣到 0 那次已经发过，不重复。还有剩余 N 分钟 → `remaining_min = N`，回到排程队列。没回答的任务停在「待确认」（= active、非每日必做、剩余 0，不单独存），卡片和任务列表里都能再答。
 - 等待反馈（过了结束时间没勾）由 `blockState()` 按时间推出来；「没做」（`skip`）删掉这段，分钟回队列。系统不会自己认定做完、不会顺延。
-- 放不下、减量建议、截止风险不进库：`TodoService` 记最近一次排程结果（启动时、跨天时、每次改动都重排一次）。减量只有用户点「同意」（`acceptReduction`）才写 `daily_reduction`；6 号把它换成三行确认卡片。
-- 课表、学期、节次、调课改了以后，`ipc.ts` 里直接 `todo.replan()`；6 号要把调课引起的挪动改成「确认才生效」（开题 4.6）。
+- 放不下、减量建议、截止风险不进库：`TodoService` 记最近一次排程结果（启动时、跨天时、每次改动都重排一次）。减量要走 6 号的确认卡片（`reduce_daily` 方案），确认了才写 `daily_reduction`（`TodoService.acceptReduction` 只留给测试）。
+- 课表、学期、节次（批量设置）改了以后，`ipc.ts` 里直接 `todo.replan()`；调课走 6 号的方案 → 确认。
 - 首页「今日安排」、待办卡都读 `todo:today`；以后桌面右上角的待办卡（23 号）直接用 `components/TodoCard.vue`。
+
+### 重排确认（6 号分支定的）
+- 凡是会挪动已有安排的改动都先出「方案」，用户确认才生效（开题 4.6、5.4）。改动有六种（`@shared/reschedule` 的 `Change`）：`add_event` / `remove_event`（临时活动）、`add_override` / `remove_override`（调课）、`reduce_daily`（每日必做当天减量）、`resolve`（标红的段重新安排）。
+  任务的录入 / 修改 / 勾选、作息设置、改课表 / 学期 / 节次**不**走这个流程，照 5 号直接重排（用户 12-02 定的）。
+- 主进程 `app/main/reschedule.ts` 的 `RescheduleService`：
+  - `propose(改动, { origin })`：在 `db.peek`（一定回滚的保存点）里写改动 → 重排 → 和库里现在的块比，返回方案，**库里什么都不变**。方案存内存，id 是随机 UUID，1 小时过期，最多 20 个。
+  - `confirm(id)`：按现在重算，和方案一样才写（改动 + 重排一个事务，走 `TodoService.commit`）；不一样返回 `{ ok: false, reason: 'stale', proposal: 新方案 }`；找不到是 `expired`。返回的 `applied` 带新加的 `eventId` / `overrideId`（14 号一键撤销用）。
+  - `keep(id)`：「暂不调整」——改动照写，方案里要挪 / 删的块钉住（`schedule_block.pinned = 1`），以后每次重排都当保留块；减量、重新安排的暂不调整什么都不写。
+  - `discard(id)`：放弃，什么都不写。
+- 方案的 `needsConfirm = false`（什么都不用挪）时页面直接 `confirm`；14 号的 add_event 没冲突时也这样当新增类处理，有冲突、report_course_change、reduce_daily 出卡片。卡片文案用 `proposalLines(方案)`（原安排 / 中间一行 / 建议调整 / 底部提醒），页面卡片和聊天回复用同一套。
+- 临时活动存表 `event`（迁移 006，日期 + 'HH:MM' 起止，不跨午夜）；`buildPlanInput` 把它放进每天的 `extra`，结束后留 `afterOther` 缓冲。库层 `listEvents` / `addEvent` / `removeEvent` 在 `db/schedule.ts`，但页面和聊天加删活动都走方案。
+- 冲突不存库，用 `findConflicts(排程输入)` 算：没做完、没过结束时间的块和课程 / 作息 / 活动（含缓冲）重叠。`todo:today` 的每段带 `pinned`、`conflict`（待办卡标红，钉住的有「重新安排」按钮），另带今天的 `events`。钉住的块要等勾选、没做或「重新安排」才松开。
+- 页面这头在 `app/renderer/src/reschedule.ts`：`submitChange(改动)`（= `proposeChange` + `present`）返回用户最后的选择；要挪时 App.vue 里的 `RescheduleCard` 弹出来（全局一张）。IPC：`reschedule:propose / confirm / keep / discard`、`event:list`（`override:add` / `override:remove`、`todo:acceptReduction` 已删掉）。
 
 ### 识别服务
 - 协议是标准输入输出上的 JSON Lines，见 `services/ocr/rpc.py` 开头。加方法：在 Python 里 `@method("名字")`，主进程用 `ocr.request('名字', 参数)`。
@@ -137,4 +153,5 @@ blender/         美术流水线（功能开发不动）
 | 3 `feat/course-override` | Mac 上完成：迁移 003（course_override）；四种调课按天叠加、可单独撤销；设置 → 调课页，周视图和今日课程卡标出调课；SPEC-TM-3 9/9（`evidence/course_override/`）；255 个测试通过，`npm run smoke` 7 项全过。**Windows 上还没跑过** |
 | 4 `feat/scheduler` | Mac 上完成：迁移 004（task、routine、schedule_block、daily_reduction）；空闲时段、三轮排程（截止优先）、截止风险都是纯函数（`app/shared/schedule/`），`replan` 写库；SPEC-SC-1 对拍一致，200 组随机 0 重叠 / 0 差异 / 分段 0 违反 / 排不完 79/79 有风险提示（`evidence/scheduler/`）；506 个测试通过，`npm run smoke` 8 项全过。不带界面（5 号接）。**Windows 上还没跑过** |
 | 5 `feat/todo` | Mac 上完成：今日待办页（待办卡、全部任务）、录入表单、「整个写完了吗」、设置 → 作息、首页今日安排接真数据；`TodoService` 改库 + 重排、勾选扣时、每段发 `task_done`、等待反馈 / 没做 / 撤销、同意减量、跨天重排；迁移 005（块 id 只增不复用），replan 保留没挪动的块的 id；583 个测试通过（待办 77 个，含 SPEC-0-4 断网），`npm run smoke` 9 项全过（`evidence/todo/`）。**Windows 上还没跑过；关掉 Wi-Fi 的人工断网演示留到 26 号** |
-| 6–26 | 未开始 |
+| 6 `feat/reschedule-confirm` | Mac 上完成：迁移 006（event 表、schedule_block.pinned）；`RescheduleService` 出方案不写库（`db.peek`）、确认才写、暂不调整钉住、放弃、方案过时 / 过期；临时活动、调课增删、每日必做减量、标红的段重新安排都走三行确认卡片；待办卡显示临时活动、冲突段标红；SPEC-SC-6 三个场景（含开题 4.6 班会固定用例）+ 调课 2 个 + 减量 3 个用例；619 个测试通过，`npm run smoke` 10 项全过（`evidence/reschedule_confirm/`）。**Windows 上还没跑过** |
+| 7–26 | 未开始 |

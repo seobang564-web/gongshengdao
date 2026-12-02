@@ -8,6 +8,7 @@
  */
 import {
   type Block,
+  type BlockConflict,
   type DailyReduction,
   type DeadlineRisk,
   type Now,
@@ -16,6 +17,7 @@ import {
   type RoutineItem,
   type ScheduleConfig,
   type Task,
+  type TempEvent,
   type TaskKind,
   type Unplaced,
 } from '../schedule'
@@ -95,6 +97,10 @@ export interface TodoBlock {
   /** 这个任务的第几段（按日期、开始时间数，含以前几天的） / 一共几段 */
   index: number
   count: number
+  /** 「暂不调整」钉住的（6 号分支） */
+  pinned: boolean
+  /** 和谁冲突（「班会 19:30–20:00」），待办卡标红；不冲突是 null（6 号分支） */
+  conflict: string | null
 }
 
 export interface TodoDeadline {
@@ -121,6 +127,8 @@ export interface TodayView {
   reductions: Titled<DailyReduction>[]
   /** 等着回答「整个写完了吗」的任务 */
   confirm: { taskId: number; title: string; kind: TaskKind }[]
+  /** 今天的临时活动（6 号分支），按开始时间排 */
+  events: TempEvent[]
 }
 
 export interface TodayInput {
@@ -131,6 +139,10 @@ export interface TodayInput {
   reductions: readonly DailyReduction[]
   /** 最近一次排程的结果；还没排过是 null */
   plan: Pick<PlanResult, 'risks' | 'unplaced' | 'suggestions'> | null
+  /** 今天的临时活动（6 号分支）；不给就是没有 */
+  events?: readonly TempEvent[]
+  /** 块和占用的冲突（findConflicts 的结果，6 号分支）；不给就是没有 */
+  conflicts?: readonly BlockConflict[]
 }
 
 const byTime = (a: Block, b: Block) =>
@@ -169,6 +181,8 @@ export function buildTodayView(input: TodayInput): TodayView {
       status: b.status,
       index: list.indexOf(b) + 1,
       count: list.length,
+      pinned: b.pinned === true,
+      conflict: input.conflicts?.find((c) => c.blockId === b.id)?.with ?? null,
     })
   }
 
@@ -193,7 +207,9 @@ export function buildTodayView(input: TodayInput): TodayView {
     .sort((a, b) => a.id - b.id)
     .map((t) => ({ taskId: t.id, title: t.title, kind: t.kind }))
 
-  return { date, blocks, deadlines, risks, unplaced, suggestions, reductions, confirm }
+  const events = (input.events ?? []).filter((x) => x.date === date).sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)
+
+  return { date, blocks, deadlines, risks, unplaced, suggestions, reductions, confirm, events }
 }
 
 // —— 任务列表 ——

@@ -23,6 +23,11 @@ export interface Db {
   all<T = Row>(sql: string, ...params: SqlParam[]): T[]
   /** 把 fn 里的操作包成一个事务：fn 抛错就全部回滚，再把错原样抛出去 */
   transaction<T>(fn: () => T): T
+  /**
+   * 试算：在一个保存点里执行 fn，不管成功还是抛错都回滚，库里什么也不留（6 号分支「生成方案不写库」）。
+   * fn 里可以照常写库、调 transaction（并进这个保存点）；返回 fn 的结果。在别的事务里调也安全。
+   */
+  peek<T>(fn: () => T): T
   /** 迁移版本号（PRAGMA user_version） */
   version(): number
   close(): void
@@ -36,6 +41,7 @@ export function openDb(file: string): Db {
   if (file !== ':memory:') raw.exec('PRAGMA journal_mode = WAL')
 
   let depth = 0
+  let seq = 0
   const db: Db = {
     exec: (sql) => raw.exec(sql),
     run(sql, ...params) {
@@ -62,6 +68,18 @@ export function openDb(file: string): Db {
         throw e
       } finally {
         depth--
+      }
+    },
+    peek(fn) {
+      const name = `peek_${++seq}`
+      raw.exec(`SAVEPOINT ${name}`)
+      depth++
+      try {
+        return fn()
+      } finally {
+        depth--
+        raw.exec(`ROLLBACK TO ${name}`)
+        raw.exec(`RELEASE ${name}`)
       }
     },
     version() {

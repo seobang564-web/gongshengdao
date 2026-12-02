@@ -5,7 +5,7 @@
  * 全部走本机 IPC，不联网（SPEC-0-4）。
  */
 import { ref, watch } from 'vue'
-import type { DailyReduction, TaskInput } from '@shared/schedule'
+import type { TaskInput } from '@shared/schedule'
 import type { FinishAnswer, TaskSummary, TodayView } from '@shared/todo'
 import { errorText, timetableVersion, today } from './timetable'
 
@@ -71,7 +71,6 @@ export async function checkBlock(blockId: number): Promise<void> {
 export const uncheckBlock = (blockId: number) => act(() => window.gsd.invoke('todo:uncheck', blockId))
 export const skipBlock = (blockId: number) => act(() => window.gsd.invoke('todo:skip', blockId))
 export const finishTask = (taskId: number, answer: FinishAnswer) => act(() => window.gsd.invoke('todo:finish', taskId, answer))
-export const acceptReduction = (r: DailyReduction) => act(() => window.gsd.invoke('todo:acceptReduction', r))
 /** 存任务；检查不过时抛错，不改 todoError（表单自己显示） */
 export async function saveTask(input: TaskInput) {
   try {

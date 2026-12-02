@@ -4,6 +4,7 @@
 import { MIGRATIONS, migrate, openDb, type Db } from '../../app/main/db'
 import { saveCourse, setTerm } from '../../app/main/db/timetable'
 import { EventBus } from '../../app/main/events'
+import { RescheduleService } from '../../app/main/reschedule'
 import { TodoService } from '../../app/main/todo'
 import type { AppEvent } from '@shared/events'
 import { spanText } from '@shared/schedule'
@@ -14,6 +15,8 @@ export const FRI = '2026-10-23'
 export interface TodoEnv {
   db: Db
   todo: TodoService
+  /** 重排确认（6 号分支），和 todo 用同一个假时钟 */
+  reschedule: RescheduleService
   events: AppEvent[]
   /** 把时钟拨到某天某时（'HH:MM'） */
   at(date: string, clock: string): void
@@ -37,9 +40,11 @@ export function todoEnv(opts: { timetable?: boolean } = {}): TodoEnv {
   const events: AppEvent[] = []
   bus.onAny((e) => events.push(e))
   const todo = new TodoService({ db, emit: (e) => bus.emit(e), clock: () => current })
+  const reschedule = new RescheduleService({ db, todo, clock: () => current })
   return {
     db,
     todo,
+    reschedule,
     events,
     at(date, clock) {
       current = new Date(`${date}T${clock}:00`)

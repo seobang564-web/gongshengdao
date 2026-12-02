@@ -8,9 +8,10 @@ import type { IpcChannel, IpcInvokeMap } from '@shared/ipc'
 import type { Db } from './db'
 import { getSetting, setSetting } from './db/settings'
 import { deleteCourse, getDay, getTimetable, saveCourse, setPeriods, setTerm } from './db/timetable'
-import { addOverride, removeOverride } from './db/overrides'
+import { listEvents } from './db/schedule'
 import type { Logger } from './log/logger'
 import type { OcrBridge } from './ocr-bridge'
+import type { RescheduleService } from './reschedule'
 import type { TodoService } from './todo'
 
 export interface IpcContext {
@@ -20,6 +21,7 @@ export interface IpcContext {
   log: Logger
   ocr: OcrBridge
   todo: TodoService
+  reschedule: RescheduleService
   /** 开发时渲染进程的地址（electron-vite 的开发服务器）；打包后是 undefined */
   devUrl: string | undefined
 }
@@ -131,21 +133,7 @@ export function registerIpc(ctx: IpcContext): void {
     return rows
   })
 
-  // —— 调课（3 号分支）。同样只记动作和 id，不记课程名、教室、备注 ——
-  handle('override:add', (input) => {
-    const { override, plan } = addOverride(ctx.db, input, { origin: 'manual' })
-    ctx.log.info('override', '加了一条调课', { id: override.id, action: override.action, clashes: plan.clashes.length })
-    // 课变了，阶段可能落进上课时间：先直接重排；6 号分支再把调课引起的挪动改成「确认才生效」（开题 4.6）
-    ctx.todo.replan('override')
-    return { override, clashes: plan.clashes }
-  })
-
-  handle('override:remove', (id) => {
-    const removed = removeOverride(ctx.db, id)
-    ctx.log.info('override', removed ? '撤销了一条调课' : '要撤销的调课已经不在了', { id })
-    if (removed) ctx.todo.replan('override')
-    return removed
-  })
+  // 调课（3 号分支）的加、撤销走下面的重排确认（6 号分支）：课变了可能挪动已有安排，要先出方案（开题 4.6）
 
   // —— 今日待办与作息（5 号分支）。日志在 TodoService 里记，只有动作和 id ——
   handle('todo:today', () => ctx.todo.today())
@@ -156,11 +144,19 @@ export function registerIpc(ctx: IpcContext): void {
   handle('todo:uncheck', (id) => ctx.todo.uncheck(id))
   handle('todo:skip', (id) => ctx.todo.skip(id))
   handle('todo:finish', (taskId, answer) => ctx.todo.finish(taskId, answer))
-  handle('todo:acceptReduction', (r) => ctx.todo.acceptReduction(r))
   handle('schedule:get', () => ctx.todo.scheduleSettings())
   handle('schedule:setConfig', (patch) => ctx.todo.setConfig(patch))
   handle('schedule:saveRoutine', (input) => ctx.todo.saveRoutine(input))
   handle('schedule:deleteRoutine', (id) => ctx.todo.deleteRoutine(id))
+
+  // —— 重排确认（6 号分支）。日志在 RescheduleService 里记，只有动作、id 和条数 ——
+  handle('reschedule:propose', (change) => ctx.reschedule.propose(change, { origin: 'manual' }))
+  handle('reschedule:confirm', (id) => ctx.reschedule.confirm(id))
+  handle('reschedule:keep', (id) => ctx.reschedule.keep(id))
+  handle('reschedule:discard', (id) => {
+    ctx.reschedule.discard(id)
+  })
+  handle('event:list', (range) => listEvents(ctx.db, { from: range?.from, to: range?.to }))
 }
 
 function checkKey(key: unknown): asserts key is string {

@@ -1,0 +1,34 @@
+RUN  v5.1.2 <仓库>
+
+ ✓ tests/reschedule-diff.test.ts > diffProposal：块怎么对上 > 位置没变的算没动；变了的按时间先后配对成挪动；needsConfirm 跟着有没有挪动走
+ ✓ tests/reschedule-diff.test.ts > diffProposal：块怎么对上 > 一段拆成两段：一段算挪动，多出来的算新增；少了的算放不下
+ ✓ tests/reschedule-diff.test.ts > diffProposal：块怎么对上 > 每日必做按天配对：今天的不会和明天的配成「挪到明天」
+ ✓ tests/reschedule-diff.test.ts > diffProposal：块怎么对上 > 已经开始的、已勾选的、钉住的不参与重排；钉住的块在 isKept 里算保留
+ ✓ tests/reschedule-diff.test.ts > diffProposal：块怎么对上 > 只列新出现的放不下和变大的风险
+ ✓ tests/reschedule-diff.test.ts > sameOutcome / 卡片文案 > 挪到的位置不同就不算同一个结果
+ ✓ tests/reschedule-diff.test.ts > sameOutcome / 卡片文案 > 什么都不用挪、减到 0、重新安排挪不动时的说法；跨天写「明天」
+ ✓ tests/reschedule-diff.test.ts > findConflicts > 和活动重叠的标出来（只碰到缓冲也算，写成「班会后缓冲」）；等待反馈、已勾选的不算
+ ✓ tests/reschedule-diff.test.ts > 钉住的块：排程和校验器都当成保留 > 钉住的块和活动重叠也原样保留，校验器 0 违反；没钉住的会被挪走
+ ✓ tests/reschedule-diff.test.ts > 库层 > db.peek：里面写的东西出来就没了，抛错也回滚；嵌在事务里也只回滚自己那一段
+ ✓ tests/reschedule-diff.test.ts > 库层 > 迁移 006：event 表约束（结束晚于开始、可以写 24:00）、schedule_block.pinned 默认 0；setPinned / removeEvent
+ ✓ tests/reschedule-diff.test.ts > 库层 > 临时活动的录入检查
+ ✓ tests/reschedule-service.test.ts > SPEC-SC-6 场景 1：开题 4.6 班会与报告第 2 段冲突（固定用例） > 18:00 加班会 19:30–20:00 → 方案：第 2 段 19:30–20:30 → 20:10–21:10；确认前库不变，确认后照方案写
+ ✓ tests/reschedule-service.test.ts > SPEC-SC-6 场景 1：开题 4.6 班会与报告第 2 段冲突（固定用例） > 点「暂不调整」：班会照样加，第 2 段留在 19:30–20:30、钉住、待办卡标红；以后勾别的段重排也不动它；之后可以「重新安排」
+ ✓ tests/reschedule-service.test.ts > SPEC-SC-6 场景 2：明天的活动同时压到每日必做和作业（跨天、多段） > 明天 07:00–10:00 社团招新 → 背单词、作业第 2 段一起挪到 10 点以后；确认前库不变，确认后照方案写
+ ✓ tests/reschedule-service.test.ts > SPEC-SC-6 场景 3：活动挤掉了截止前的空闲，放不下 > 明天白天运动会（不冲突，直接生效）→ 今晚再加晚自习 19:30–23:00：第 2 段放不下、截止前差 60 分钟；确认后风险照方案出现
+ ✓ tests/reschedule-service.test.ts > 调课引起的冲突也走方案 → 确认 > 明天补一次高数（1-2 节）压到作业第 2 段 → 方案挪到补课结束 + 路程休息之后；确认后调课和新安排一起写进库
+ ✓ tests/reschedule-service.test.ts > 调课引起的冲突也走方案 → 确认 > 撤销停课 = 课回来了：物理实验停课后排进去的作业，撤销停课时出方案挪开
+ ✓ tests/reschedule-service.test.ts > 每日必做减量也走方案 → 确认 > 同意减量：方案「25 → 15 分钟，排进 17:15–17:30」；确认前不写 daily_reduction，确认后写进去、排上
+ ✓ tests/reschedule-service.test.ts > 每日必做减量也走方案 → 确认 > 暂不调整：什么都不写，建议还在
+ ✓ tests/reschedule-service.test.ts > 每日必做减量也走方案 → 确认 > 录入检查：只能减每日必做、只能往少里减、不能给昨天减
+ ✓ tests/reschedule-service.test.ts > 其他情况 > 不冲突的活动 needsConfirm = false，确认后直接加上
+ ✓ tests/reschedule-service.test.ts > 其他情况 > 放弃：什么都不写，之后这个方案也确认不了
+ ✓ tests/reschedule-service.test.ts > 其他情况 > 方案过时：出方案以后报告改成 150 分钟，再点确认 → 不写，带回新方案；确认新方案才生效
+ ✓ tests/reschedule-service.test.ts > 其他情况 > 方案 1 小时后过期
+ ✓ tests/reschedule-service.test.ts > 其他情况 > 冲突的段已经开始了：挪不了，方案里列在 stuck，卡片说明
+ ✓ tests/reschedule-service.test.ts > 其他情况 > 取消活动：腾出来的时间，排程会把后面的段往前提，同样先出方案
+ ✓ tests/reschedule-service.test.ts > 其他情况 > 录入检查：已经结束的活动不让加，进行中的可以；结束要晚于开始；删不存在的活动报错
+ ✓ tests/reschedule-service.test.ts > 其他情况 > 方案 id 是随机的（重启后旧卡片上的 id 不会撞上新方案），改动和来源原样带着
+
+ Test Files  2 passed (2)
+      Tests  29 passed (29)

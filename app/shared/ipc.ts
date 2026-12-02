@@ -6,19 +6,17 @@
 import type { Appearance } from './appearance'
 import type { AppEvent } from './events'
 import type {
-  Clash,
   Course,
   CourseInput,
-  CourseOverride,
   DateStr,
   DayInfo,
-  OverrideInput,
   PeriodTime,
   PeriodsInput,
   TermInput,
   TimetableData,
 } from './timetable'
-import type { DailyReduction, RoutineInput, RoutineItem, ScheduleConfig, Task, TaskInput } from './schedule'
+import type { RoutineInput, RoutineItem, ScheduleConfig, Task, TaskInput, TempEvent } from './schedule'
+import type { Change, ConfirmResult, KeepResult, Proposal } from './reschedule'
 import type { CheckResult, FinishAnswer, ScheduleSettings, TaskSummary, TodayView } from './todo'
 
 /** 主进程把事件广播给所有窗口用的通道 */
@@ -80,10 +78,6 @@ export interface IpcInvokeMap {
   'term:set': { args: [input: TermInput]; result: DateStr }
   /** 存节次；返回存好的各节起止 */
   'periods:set': { args: [input: PeriodsInput]; result: PeriodTime[] }
-  /** 加一条调课（3 号分支）；检查不过会抛错。返回存好的记录和撞课警告（不拦） */
-  'override:add': { args: [input: OverrideInput]; result: { override: CourseOverride; clashes: Clash[] } }
-  /** 撤销一条调课；返回被删的那条，已经不在了是 null */
-  'override:remove': { args: [id: number]; result: CourseOverride | null }
   /** 待办卡（5 号分支）：今天的阶段、截止标注、风险、放不下的、减量建议、等着回答「整个写完了吗」的任务 */
   'todo:today': { args: []; result: TodayView }
   /** 任务列表：全部任务和各自的进度 */
@@ -99,14 +93,25 @@ export interface IpcInvokeMap {
   'todo:skip': { args: [blockId: number]; result: void }
   /** 回答「整个写完了吗」（任务列表的「标记完成」也走它） */
   'todo:finish': { args: [taskId: number, answer: FinishAnswer]; result: Task }
-  /** 同意一条每日必做减量建议 */
-  'todo:acceptReduction': { args: [reduction: DailyReduction]; result: void }
   /** 作息设置页：窗口和缓冲、默认值、作息固定项 */
   'schedule:get': { args: []; result: ScheduleSettings }
   /** 改作息窗口和缓冲（可以只给要改的几项），然后重排 */
   'schedule:setConfig': { args: [patch: Partial<ScheduleConfig>]; result: ScheduleConfig }
   'schedule:saveRoutine': { args: [input: RoutineInput]; result: RoutineItem }
   'schedule:deleteRoutine': { args: [id: number]; result: void }
+  /**
+   * 重排确认（6 号分支）：加 / 删临时活动、加 / 撤销调课、每日必做减量、标红的段重新安排，都先出方案（不写库）。
+   * 检查不过会抛错。needsConfirm = false 时页面直接 confirm。
+   */
+  'reschedule:propose': { args: [change: Change]; result: Proposal }
+  /** 确认调整：结果和方案一样才写；安排变了返回 stale + 新方案 */
+  'reschedule:confirm': { args: [id: string]; result: ConfirmResult }
+  /** 暂不调整：改动照写，要挪的段钉在原地（减量、重新安排什么都不写） */
+  'reschedule:keep': { args: [id: string]; result: KeepResult }
+  /** 放弃：什么都不写 */
+  'reschedule:discard': { args: [id: string]; result: void }
+  /** 临时活动列表（按日期范围） */
+  'event:list': { args: [range: { from?: DateStr; to?: DateStr }]; result: TempEvent[] }
 }
 
 export type IpcChannel = keyof IpcInvokeMap
@@ -122,8 +127,6 @@ export const IPC_CHANNELS = [
   'timetable:day',
   'term:set',
   'periods:set',
-  'override:add',
-  'override:remove',
   'todo:today',
   'todo:tasks',
   'todo:saveTask',
@@ -132,11 +135,15 @@ export const IPC_CHANNELS = [
   'todo:uncheck',
   'todo:skip',
   'todo:finish',
-  'todo:acceptReduction',
   'schedule:get',
   'schedule:setConfig',
   'schedule:saveRoutine',
   'schedule:deleteRoutine',
+  'reschedule:propose',
+  'reschedule:confirm',
+  'reschedule:keep',
+  'reschedule:discard',
+  'event:list',
 ] as const satisfies readonly IpcChannel[]
 
 /** preload 暴露给页面的接口（window.gsd） */
