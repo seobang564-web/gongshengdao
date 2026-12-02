@@ -1,0 +1,57 @@
+{
+  "spec": "SPEC-AI-3",
+  "note": "真模型跑记忆场景（计划句子在 app/main/memcheck.ts，编的）：全新内存库、可拨时钟；只有编号、日期、计数、对错，不含聊天和记忆的文字",
+  "startedAt": 1796212833768,
+  "ms": 25401,
+  "model": "deepseek-flash",
+  "embed": "ready",
+  "extract": {
+    "memories": 3,
+    "withFollow": 3,
+    "offline": false
+  },
+  "plans": [
+    {
+      "id": "P1",
+      "extracted": true,
+      "followDateOk": true,
+      "followAt": "12-09 20:00",
+      "notEarly": true,
+      "onTime": true,
+      "followups": 1,
+      "pass": true
+    },
+    {
+      "id": "P2",
+      "extracted": true,
+      "followDateOk": true,
+      "followAt": "12-11 20:00",
+      "notEarly": true,
+      "onTime": true,
+      "followups": 1,
+      "pass": true
+    },
+    {
+      "id": "P3",
+      "extracted": true,
+      "followDateOk": true,
+      "followAt": "12-14 20:00",
+      "notEarly": true,
+      "onTime": true,
+      "followups": 1,
+      "pass": true
+    }
+  ],
+  "greetings": 6,
+  "deletion": {
+    "lateExtracted": true,
+    "memoriesDeleted": 4,
+    "messagesDeleted": 17,
+    "followupsAfter": 0,
+    "requestsAfter": 5,
+    "keyHitsInRequests": 0,
+    "keyHitsInReplies": 0,
+    "pass": true
+  },
+  "pass": true
+}

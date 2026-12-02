@@ -31,3 +31,4 @@ dist/
 .venv/
 # 只放本机的素材（头像等有版权的图），不进仓库
 app/renderer/public/local/
+.models/

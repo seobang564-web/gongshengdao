@@ -16,6 +16,9 @@ import type { RescheduleService } from './reschedule'
 import type { TodoService } from './todo'
 import type { ChatService } from './chat'
 import type { ModelService } from './llm/models'
+import type { MemoryService } from './memory'
+import { PERSONAS, PERSONA_IDS } from '@shared/chat'
+import type { MemcheckReport, PersonaView } from '@shared/memory'
 import { IMAGE_TYPES, type ImportService } from './timetable-import'
 
 export interface IpcContext {
@@ -30,6 +33,10 @@ export interface IpcContext {
   importer: ImportService
   chat: ChatService
   models: ModelService
+  /** 记忆（11 号） */
+  memory: MemoryService
+  /** 记忆测试（开发版才有，结果写 evidence/memory/real_run.json） */
+  memcheck?: (() => Promise<MemcheckReport>) | null
   /** 开发时渲染进程的地址（electron-vite 的开发服务器）；打包后是 undefined */
   devUrl: string | undefined
 }
@@ -219,6 +226,22 @@ export function registerIpc(ctx: IpcContext): void {
   handle('model:test', (provider) => ctx.models.test(provider))
   handle('model:latency', () => ctx.models.latency())
   handle('model:toolcheck', () => ctx.models.toolcheck())
+  const personaView = (): PersonaView => ({
+    current: ctx.chat.currentPersona(),
+    list: PERSONA_IDS.map((id) => ({ id, name: PERSONAS[id].name, intro: PERSONAS[id].intro })),
+    memory: ctx.memory.status(),
+    memcheckTest: !!ctx.memcheck,
+  })
+  handle('persona:get', () => personaView())
+  handle('persona:set', (id) => {
+    ctx.chat.setPersona(id)
+    return personaView()
+  })
+  handle('memory:clearAll', () => ctx.memory.clearAll())
+  handle('memory:memcheck', () => {
+    if (!ctx.memcheck) throw new Error('记忆测试只在开发版里能用')
+    return ctx.memcheck()
+  })
 }
 
 function checkKey(key: unknown): asserts key is string {

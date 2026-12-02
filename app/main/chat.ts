@@ -9,6 +9,12 @@
  *         → 更早的摘要 → 最近 20 轮，约 6000 字（@shared/chat 的 buildContext）。
  * 发给模型的只有这些（SPEC-0-3）：摘要请求也只带刚被挤出最近 20 轮的那几轮，不发全部历史。
  *
+ * 11 号：
+ *   speak(req)  人物先开口（主动消息：问进度、截止风险、记忆跟进、每天问候）：同样拼上下文、流式推给页面、存 chat_message
+ *               （标 proactive），不给工具；模型不可用就说调用方给的模板。和 send 共用「同一时间只回一轮」。
+ *   persona     当前对话对象（伊蕾娜 / Alice 老师），存 settings 的 chat.persona；聊天记录和摘要按人物分，记忆共用。
+ *   reset()     删除全部记忆时：停下正在回的、让页面重读。
+ *
  * 同一时间只回一轮：回的时候页面不让再发（发了会报错）。
  * 日志只记 id、轮数、各部分字数、结果，不记聊天内容（模型调用那一行由 LlmClient 记）。
  * 这个文件不引用 electron：推送函数、时钟、模型调用层都从参数进来。
@@ -36,12 +42,15 @@ import {
   type ToolRecord,
   type Turn,
   type TurnAction,
+  isPersonaId,
 } from '@shared/chat'
+import { speakInstruction, type ProactiveKind } from '@shared/proactive'
 import { addDays } from '@shared/timetable'
 import type { Db } from './db'
 import type { CardDraft, ChatTools } from './chat-tools'
 import { addCard, addMessage, contextTurns, getMessage, getSummary, listMessages, setSummary } from './db/chat'
 import { toNow } from './db/schedule'
+import { getSetting, setSetting } from './db/settings'
 import { getDay } from './db/timetable'
 import type { ChatResult, LlmClient, LlmMessage, ToolDef } from './llm/client'
 import type { Logger } from './log/logger'
@@ -73,12 +82,35 @@ export interface TurnInfo {
   fallback: boolean
 }
 
+/** 当前对话对象存在 settings 里的名字 */
+export const PERSONA_KEY = 'chat.persona'
+
+/** 人物先开口（11 号）：说什么事、断网时说什么 */
+export interface SpeakRequest {
+  kind: ProactiveKind
+  /** 关联的提醒（reminder.id）或记忆（memory.id） */
+  refId: number | null
+  /** 给模型的事由（speakInstruction 里那段） */
+  brief: string
+  /** 模型不可用时说的模板 */
+  fallback: string
+  /** 按什么检索相关记忆（默认用 brief） */
+  memoryQuery?: string
+}
+
+export interface SpeakResult {
+  message: ChatMessageView
+  text: string
+  /** 用的是模板（模型不可用） */
+  templated: boolean
+}
+
 /** 相关记忆（11 号实现）：按用户这句话检索，返回几条记忆的文字；出错当作没有 */
 export type MemoryProvider = (query: string) => Promise<string[]>
 
 export class ChatBusyError extends Error {
   constructor() {
-    super('伊蕾娜还在回上一句，等她说完或者先点停止')
+    super('还在说上一句，等说完或者先点停止')
   }
 }
 
@@ -107,6 +139,7 @@ export class ChatService {
   private memory: MemoryProvider | null = null
   private clock: () => Date
   private persona: PersonaId
+  private idleListeners: (() => void)[] = []
   /** 最近一次上下文各部分的字数（证据、诊断用） */
   lastSizes: ContextSizes | null = null
   /** 最近一轮调了哪些工具、有没有重新生成（证据、测试用） */
@@ -116,7 +149,51 @@ export class ChatService {
 
   constructor(private opts: ChatServiceOptions) {
     this.clock = opts.clock ?? (() => new Date())
-    this.persona = opts.persona ?? 'elaina'
+    const saved = getSetting<unknown>(opts.db, PERSONA_KEY)
+    this.persona = opts.persona ?? (isPersonaId(saved) ? saved : 'elaina')
+  }
+
+  /** 当前对话对象 */
+  currentPersona(): PersonaId {
+    return this.persona
+  }
+
+  /** 切换对话对象（回复中不能切）；页面收到 reset 后重读这个人物的记录 */
+  setPersona(id: unknown): PersonaId {
+    if (!isPersonaId(id)) throw new Error('没有这个人物')
+    if (this.running) throw new ChatBusyError()
+    if (id !== this.persona) {
+      this.persona = id
+      setSetting(this.opts.db, PERSONA_KEY, id, this.clock().getTime())
+      this.lastFirstId = null
+      this.opts.push({ kind: 'reset', persona: id })
+      this.opts.log?.info('chat', '切换了对话对象', { persona: id })
+    }
+    return this.persona
+  }
+
+  /** 一轮（回复或先开口）结束、空下来时调（主动消息排着队的接着说） */
+  onIdle(fn: () => void): void {
+    this.idleListeners.push(fn)
+  }
+
+  /** 删除全部记忆时：停下正在回的那句，让页面重读（记录已经清空） */
+  reset(): void {
+    this.running?.ctrl.abort()
+    this.lastFirstId = null
+    this.opts.push({ kind: 'reset', persona: this.persona })
+  }
+
+  private release(running: Running): void {
+    if (this.running !== running) return
+    this.running = null
+    for (const fn of this.idleListeners) {
+      try {
+        fn()
+      } catch (e) {
+        this.opts.log?.warn('chat', '空闲回调出错', { err: e instanceof Error ? e.message : String(e) })
+      }
+    }
   }
 
   /** 11 号接记忆检索 */
@@ -143,9 +220,7 @@ export class ChatService {
     const ctrl = new AbortController()
     const running: Running = { turnId, ctrl, done: Promise.resolve() }
     this.running = running
-    running.done = this.answer(turnId, content, ctrl.signal).finally(() => {
-      if (this.running === running) this.running = null
-    })
+    running.done = this.answer(turnId, content, ctrl.signal).finally(() => this.release(running))
     return { turnId, message }
   }
 
@@ -154,6 +229,73 @@ export class ChatService {
     if (!this.running || (turnId && this.running.turnId !== turnId)) return false
     this.running.ctrl.abort()
     return true
+  }
+
+  /**
+   * 人物先开口（11 号，主动消息）。正在回别的就抛 ChatBusyError（调用方排队，onIdle 时再说）。
+   * 返回存进库的那条；用户中途点了停止、一个字没说就是 null。
+   */
+  speak(req: SpeakRequest): Promise<SpeakResult | null> {
+    if (this.running) throw new ChatBusyError()
+    const turnId = randomUUID()
+    const ctrl = new AbortController()
+    const running: Running = { turnId, ctrl, done: Promise.resolve() }
+    this.running = running
+    const p = this.say(turnId, req, ctrl.signal)
+    running.done = p.then(
+      () => undefined,
+      () => undefined,
+    )
+    return p.finally(() => this.release(running))
+  }
+
+  private async say(turnId: string, req: SpeakRequest, signal: AbortSignal): Promise<SpeakResult | null> {
+    const { push, log } = this.opts
+    const persona = this.persona
+    push({ kind: 'start', turnId, proactive: req.kind, persona })
+    let said = ''
+    let res: ChatResult | null = null
+    try {
+      const ctx = await this.context(req.memoryQuery ?? req.brief)
+      const messages: LlmMessage[] = [...ctx.messages.map((m) => ({ ...m })), { role: 'system', content: speakInstruction(req.brief) }]
+      res = await this.opts.llm.chat({
+        purpose: 'reminder',
+        messages,
+        signal,
+        onDelta: (text) => {
+          said += text
+          push({ kind: 'delta', turnId, text })
+        },
+        onRestart: (provider) => {
+          said = ''
+          push({ kind: 'restart', turnId, provider })
+        },
+      })
+    } catch (e) {
+      log?.warn('chat', '先开口时出错，用模板', { kind: req.kind, err: e instanceof Error ? e.message : String(e) })
+      res = null
+    }
+    const at = this.clock().getTime()
+    const base = { persona, role: 'assistant' as const, proactive: req.kind, refId: req.refId, at }
+    let message: ChatMessageView | null = null
+    let text = ''
+    let templated = false
+    if (res?.aborted) {
+      if (said.trim()) message = addMessage(this.opts.db, { ...base, content: said.trim(), status: 'stopped' })
+      text = said.trim()
+    } else if (res?.ok && res.text.trim()) {
+      text = res.text.trim()
+      message = addMessage(this.opts.db, { ...base, content: text, model: res.model })
+    } else {
+      templated = true
+      text = req.fallback
+      if (said) push({ kind: 'restart', turnId, provider: res?.provider ?? 'deepseek', reason: 'regenerate' })
+      push({ kind: 'delta', turnId, text })
+      message = addMessage(this.opts.db, { ...base, content: text })
+    }
+    push({ kind: 'done', turnId, message, switched: res?.switched ?? false, offline: null, stopped: res?.aborted ?? false })
+    log?.info('chat', '先开口', { kind: req.kind, refId: req.refId, templated, stopped: res?.aborted ?? false, switched: res?.switched ?? false, chars: text.length })
+    return message ? { message, text, templated } : null
   }
 
   /** 等正在回的这一轮和摘要都结束（测试、退出时用） */
@@ -361,15 +503,15 @@ export class ChatService {
     const firstKept = this.lastFirstId ?? splitRounds(turns).slice(-20)[0]?.[0]?.id ?? Infinity
     const old = turns.filter((t) => t.id < firstKept)
     if (splitRounds(old).length < SUMMARY_EVERY) return
-    this.summarizing = this.summarize(summary?.content ?? '', old)
+    this.summarizing = this.summarize(this.persona, summary?.content ?? '', old)
       .catch((e) => this.opts.log?.warn('chat', '做摘要失败，下次再试', { err: e instanceof Error ? e.message : String(e) }))
       .finally(() => {
         this.summarizing = null
       })
   }
 
-  private async summarize(previous: string, turns: Turn[]): Promise<void> {
-    const name = (PERSONAS[this.persona] ?? ELAINA).name
+  private async summarize(persona: PersonaId, previous: string, turns: Turn[]): Promise<void> {
+    const name = (PERSONAS[persona] ?? ELAINA).name
     const dialog = turns.map((t) => `${t.role === 'user' ? '用户' : name}：${t.content.slice(0, 800)}`).join('\n')
     const r = await this.opts.llm.chat({
       purpose: 'summary',
@@ -386,7 +528,9 @@ export class ChatService {
     })
     if (!r.ok || !r.text.trim()) throw new Error(r.offline ? `模型不可用（${r.offline}）` : '摘要是空的')
     const uptoId = turns[turns.length - 1].id
-    setSummary(this.opts.db, this.persona, { uptoId, content: r.text.trim().slice(0, 600), updatedAt: this.clock().getTime() })
+    // 摘要做好之前「删除全部记忆」了：这几轮已经没了，不写
+    if (!getMessage(this.opts.db, turns[turns.length - 1].id)) return
+    setSummary(this.opts.db, persona, { uptoId, content: r.text.trim().slice(0, 600), updatedAt: this.clock().getTime() })
     this.opts.log?.info('chat', '摘要已更新', { uptoId, rounds: splitRounds(turns).length, chars: r.text.length })
   }
 }

@@ -395,11 +395,16 @@ export function dueReminders(input: DueInput): DueReminder[] {
 // —— 文案 ——
 
 /**
- * 把提醒内容写成一句话。现在是固定模板（templateWriter）；16 号分支（主动消息）换成按人设让模型生成，
+ * 把提醒内容写成一句话。现在是固定模板（templateWriter）；11 号分支（主动消息）换成让人物按人设说，
  * 只要换掉这个接口的实现（模型生成是异步的：可以先用模板发出去，生成好了再改写库里的 body）。
  */
 export interface ReminderWriter {
   compose(draft: ReminderDraft): string
+  /**
+   * 发出（或记下）一条以后调（11 号：让人物在聊天里用自己的口吻说，生成好再调 ReminderService.rewriteBody）。
+   * 在写库的事务提交、事件发完以后调；出错不影响提醒本身。
+   */
+  after?(fired: { id: number; kind: ReminderRecordKind; quiet: boolean; draft: ReminderDraft; body: string }): void
 }
 
 function durationText(min: number): string {

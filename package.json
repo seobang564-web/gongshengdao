@@ -19,7 +19,8 @@
     "evidence:reminders": "node scripts/reminders-evidence.mjs",
     "evidence:import": "node scripts/import-evidence.mjs",
     "evidence:chat": "node scripts/chat-evidence.mjs",
-    "evidence:chat-tools": "node scripts/chat-tools-evidence.mjs"
+    "evidence:chat-tools": "node scripts/chat-tools-evidence.mjs",
+    "evidence:memory": "node scripts/memory-evidence.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

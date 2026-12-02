@@ -9,7 +9,8 @@
  * 现在只有一个主窗口（我的岛屿、今日待办、课程表、设置，右边带聊天面板）。桌面场景窗口、托盘是 18 号分支。
  */
 import { app, BrowserWindow, dialog, nativeTheme, net, Notification, powerMonitor, safeStorage, shell } from 'electron'
-import { join } from 'node:path'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { APPEARANCE_KEY, normalizeAppearance } from '@shared/appearance'
 import { CHAT_STREAM_CHANNEL, EVENT_CHANNEL, NAVIGATE_CHANNEL } from '@shared/ipc'
 import type { ChatStreamEvent } from '@shared/chat'
@@ -27,6 +28,10 @@ import { RescheduleService } from './reschedule'
 import { TodoService } from './todo'
 import { ChatService } from './chat'
 import { ChatTools } from './chat-tools'
+import { EMBED_MODEL, OcrEmbedder, devEmbedModelDir } from './embedder'
+import { MemoryService } from './memory'
+import { ProactiveService } from './proactive'
+import { runMemcheck } from './memcheck'
 import { LlmClient } from './llm/client'
 import { KeyStore } from './llm/keys'
 import { ModelService, readModelConfig } from './llm/models'
@@ -155,6 +160,12 @@ function boot() {
   }
   const reminders = new ReminderService({ db, todo, emit: (e) => bus.emit(e), notify, log: mainLog })
 
+  // 记忆和主动消息（11 号）在聊天建好以后才有，先留位置给 tick 用
+  let memory: MemoryService | null = null
+  let proactive: ProactiveService | null = null
+  // 用户在不在：主窗口在前台（12 号做完以后换成「桌面可见」）
+  const present = () => !!mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && mainWindow.isFocused()
+
   // 每 30 秒看一眼：先看跨天要不要重排（5 号），再看有没有到点的提醒；启动、睡眠唤醒、解锁时马上看一次。
   // 提醒按「现在的状态」算，过期的不补发，所以电脑睡着错过的不会一下子补出一堆
   const tick = (why: string) => {
@@ -167,6 +178,14 @@ function boot() {
       reminders.tick()
     } catch (e) {
       mainLog.error('reminders', '检查提醒失败', { why, err: e instanceof Error ? e : new Error(String(e)) })
+    }
+    // 11 号：对话停了 10 分钟就整理记忆；记忆到期跟进、每天问候（启动验证时由 smoke 自己调）
+    if (SMOKE) return
+    try {
+      memory?.tick()
+      proactive?.tick(present())
+    } catch (e) {
+      mainLog.error('memory', '记忆 / 主动消息出错', { why, err: e instanceof Error ? e : new Error(String(e)) })
     }
   }
   tickTimer = setInterval(() => tick('timer'), 30_000)
@@ -226,6 +245,58 @@ function boot() {
   // 聊天工具（10 号分支）：查和改日程都接到 TodoService / RescheduleService 上；改了就让页面重读待办、课表
   const chatTools = new ChatTools({ db, todo, reschedule, log: mainLog, onChanged: (scopes) => broadcastChat({ kind: 'changed', scopes }) })
   const chat = new ChatService({ db, llm, todo, tools: chatTools, push: broadcastChat, log: mainLog })
+
+  // 记忆与主动消息（11 号分支）：向量化在识别服务里（bge-small-zh，本机）；模型文件开发时在仓库主目录 .models/，
+  // 打包后在 resources/models/（15 号 PyInstaller 时带上）
+  const embedModelDir = app.isPackaged ? join(process.resourcesPath, 'models', EMBED_MODEL) : devEmbedModelDir(app.getAppPath())
+  const embedder = new OcrEmbedder({
+    request: async (method, params, timeoutMs) => {
+      await bridge.start()
+      return bridge.request(method, params, timeoutMs)
+    },
+    modelDir: embedModelDir,
+    log: mainLog,
+  })
+  memory = new MemoryService({ db, llm, embedder, log: mainLog })
+  chat.setMemoryProvider((q) => memory!.retrieve(q))
+  proactive = new ProactiveService({ db, chat, memory, reminders, push: broadcastChat, log: mainLog })
+  reminders.setWriter(proactive.writer)
+  chat.onIdle(() => void proactive?.pump())
+  memory.onCleared(() => {
+    chat.reset()
+    proactive?.reset()
+  })
+  // 「回到桌面」：12 号以前用主窗口获得焦点代替
+  app.on('browser-window-focus', () => {
+    if (!SMOKE) proactive?.arrive()
+  })
+  let memcheckRunning = false
+  const memcheckFile = app.isPackaged ? null : join(app.getAppPath(), 'evidence', 'memory', 'real_run.json')
+  const memcheck = memcheckFile
+    ? async () => {
+        if (memcheckRunning) throw new Error('测试已经在跑了')
+        memcheckRunning = true
+        try {
+          const report = await runMemcheck({ llm, embedder, onProgress: (done, total) => broadcastChat({ kind: 'memcheck', done, total }) })
+          mkdirSync(dirname(memcheckFile), { recursive: true })
+          writeFileSync(
+            memcheckFile,
+            JSON.stringify(
+              {
+                spec: 'SPEC-AI-3',
+                note: '真模型跑记忆场景（计划句子在 app/main/memcheck.ts，编的）：全新内存库、可拨时钟；只有编号、日期、计数、对错，不含聊天和记忆的文字',
+                ...report,
+              },
+              null,
+              2,
+            ) + '\n',
+          )
+          return report
+        } finally {
+          memcheckRunning = false
+        }
+      }
+    : null
   const models = new ModelService({
     db,
     keys,
@@ -240,7 +311,7 @@ function boot() {
     log: mainLog,
   })
 
-  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, chat, models, devUrl: DEV_URL })
+  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, chat, models, memory, memcheck, devUrl: DEV_URL })
   mainWindow = createMainWindow()
   // 启动验证时不在这里看：smoke 自己拨好数据再调 tick，免得开发机上的真提醒混进来
   if (!SMOKE) tick('startup')
@@ -257,6 +328,8 @@ function boot() {
       reminders,
       importer,
       chat,
+      memory,
+      proactive,
       llmOverride,
       refreshVlm,
       logDir,

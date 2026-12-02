@@ -28,6 +28,9 @@
  *                 两家都出错 → 固定离线回复，这时今日待办照常能读（SPEC-AI-5）；刷新页面记录还在
  *   chat_tools    聊天工具（10 号分支）：假接口让模型调 add_task → 聊天里出结果卡片、库里有这个任务 → 点「撤销」→ 删掉；
  *                 再让模型调一个压在已有阶段上的 add_event → 待确认卡片、库里还没有活动 → 点「确认调整」→ 活动写进库、阶段挪开
+ *   memory        记忆与人物（11 号分支）：聊天面板切到 Alice 老师发一句（请求里是老师的人设卡、记录记在老师名下）→ 切回伊蕾娜、
+ *                 记录各是各的；拨掉今天的问候记录 → 主动消息 tick → 人物先开口的问候气泡出现（睡觉时段跳过这一步）；
+ *                 假模型整理出一条记忆 → 设置 → 人物显示「记得 1 件事」→ 点「删除全部记忆」→ 记忆和聊天记录清空、聊天面板只剩开场白
  *   event         主进程发的事件，页面收到了（走 preload 的 onEvent）
  *   log           日志文件写出来了
  *
@@ -57,6 +60,10 @@ import type { TodoService } from './todo'
 import type { ImportService } from './timetable-import'
 import type { ChatService } from './chat'
 import { countMessages } from './db/chat'
+import type { MemoryService } from './memory'
+import { CARE_STATE_KEY, type ProactiveService } from './proactive'
+import { isQuiet, nowOf } from '@shared/reminders'
+import { getScheduleConfig } from './db/schedule'
 import { FakeOpenAi } from './llm/fake-server'
 import { DEFAULT_MODEL_CONFIG, ELAINA, type ModelConfig, type ProviderId } from '@shared/chat'
 
@@ -80,6 +87,8 @@ export interface SmokeContext {
   reminders: ReminderService
   importer: ImportService
   chat: ChatService
+  memory: MemoryService
+  proactive: ProactiveService
   llmOverride: LlmOverride
   refreshVlm: () => void
   logDir: string
@@ -765,6 +774,8 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
       const reply = '在呢。今天的课我都记着，先把实验报告的第一段写了吧。'
       fake.set('deepseek', { mode: 'ok', reply, delayMs: 150, chunkDelayMs: 90 })
       const n0 = await herDone()
+      // 之前的检查里人物可能已经先开口说过（提醒带出来的主动消息），不一定成对
+      const shown0 = await js<number>(`document.querySelectorAll('[data-smoke="chat-msg"]').length`)
       await say('今天还有什么安排？')
       const partial = (await waitInPage(
         win,
@@ -805,7 +816,7 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
 
       // 4. 刷新页面，记录还在
       await js(`location.reload()`)
-      await waitInPage(win, `document.querySelectorAll('[data-smoke="chat-msg"]').length >= ${n0 * 2 + 6}`, 10_000)
+      await waitInPage(win, `document.querySelectorAll('[data-smoke="chat-msg"]').length >= ${shown0 + 6}`, 10_000)
       const stored = countMessages(db) - before
       if (stored !== 6) throw new Error(`库里新存了 ${stored} 条，应为 6 条`)
       return {
@@ -921,6 +932,112 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
         ctx.todo.deleteTask(helper.id)
       } catch {
         // 已经删了
+      }
+      ctx.llmOverride.config = null
+      ctx.llmOverride.keys = null
+      ctx.refreshVlm()
+      await fake.close()
+    }
+  })
+
+  await check('memory', async () => {
+    const js = <T = unknown>(code: string) => win.webContents.executeJavaScript(code, true) as Promise<T>
+    const shoot = (process.env.GSD_SMOKE_SHOTS ?? '').split(',').includes('/chat')
+    const shot = async (name: string) => {
+      if (!shoot) return
+      await sleep(600)
+      mkdirSync(outDir, { recursive: true })
+      writeFileSync(join(outDir, `smoke_${tag}_${name}.png`), (await win.webContents.capturePage()).toPNG())
+    }
+    const fake = new FakeOpenAi()
+    await fake.start()
+    ctx.llmOverride.config = {
+      deepseek: { ...DEFAULT_MODEL_CONFIG.deepseek, baseUrl: fake.baseUrl('deepseek') },
+      qwen: { ...DEFAULT_MODEL_CONFIG.qwen, baseUrl: fake.baseUrl('qwen') },
+    }
+    ctx.llmOverride.keys = { deepseek: 'sk-smoke-fake-deepseek-0000', qwen: 'sk-smoke-fake-qwen-0000' }
+    const today = toNow(new Date()).date
+    fake.respond('deepseek', (body) => {
+      const msgs = body.messages as { role: string; content: unknown }[]
+      if (String(msgs[0]?.content ?? '').includes('值得长期记住')) {
+        return { mode: 'ok', reply: JSON.stringify([{ content: '冒烟测试：后天考冒烟学', type: 'plan', importance: 4, follow_at: `${addDays(today, 2)} 20:00` }]) }
+      }
+      if (msgs.some((m) => m.role === 'system' && String(m.content).includes('【现在由你先开口】'))) return { mode: 'ok', reply: '冒烟测试的问候：今天也加油。' }
+      return { mode: 'ok', reply: '嗯，我在。' }
+    })
+    try {
+      await js(`location.hash = '#/'`)
+      await waitInPage(win, `!!document.querySelector('[data-smoke="persona-teacher"]')`, 5_000)
+      const herDone = () => js<number>(`document.querySelectorAll('[data-smoke="chat-msg"][data-from="her"][data-streaming="0"]').length`)
+      const say = async (text: string) => {
+        await js(`(() => {
+          const i = document.querySelector('[data-smoke="chat-input"]')
+          i.value = ${JSON.stringify(text)}
+          i.dispatchEvent(new Event('input'))
+          document.querySelector('[data-smoke="chat-send"]').click()
+        })()`)
+      }
+      const elainaCount = countMessages(db, 'elaina')
+
+      // 1. 切到 Alice 老师：头部换名字，记录是老师的（空的）；发一句，请求里是老师的人设
+      await js(`document.querySelector('[data-smoke="persona-teacher"]').click()`)
+      await waitInPage(win, `document.querySelector('.panel h2')?.innerText.includes('Alice')`, 5_000)
+      const shownForTeacher = await js<number>(`document.querySelectorAll('[data-smoke="chat-msg"]').length`)
+      const n0 = await herDone()
+      await say('冒烟测试：老师好')
+      await waitInPage(win, `document.querySelectorAll('[data-smoke="chat-msg"][data-from="her"][data-streaming="0"]').length > ${n0}`, 10_000)
+      const sys = String((fake.requests.at(-1)!.body.messages as { content: unknown }[])[0].content)
+      const teacherPrompt = sys.includes('Alice') && !sys.includes('你是「伊蕾娜」')
+      if (!teacherPrompt) throw new Error('切到老师以后，请求里的人设不是老师')
+      const teacherCount = countMessages(db, 'teacher')
+      if (teacherCount !== 2) throw new Error(`老师名下应有 2 条记录，实际 ${teacherCount}`)
+      await shot('chat_teacher')
+
+      // 2. 切回伊蕾娜：记录还是伊蕾娜原来那些
+      await js(`document.querySelector('[data-smoke="persona-elaina"]').click()`)
+      await waitInPage(win, `document.querySelector('.panel h2')?.innerText.includes('伊蕾娜')`, 5_000)
+      await waitInPage(win, `document.querySelectorAll('[data-smoke="chat-msg"]').length === ${Math.min(elainaCount, 50)}`, 5_000)
+      if (countMessages(db, 'elaina') !== elainaCount) throw new Error('切换人物把伊蕾娜的记录改了')
+
+      // 3. 主动消息：今天还没问候过 → 人物先开口（睡觉时段不说话，跳过）
+      let greeting: unknown = { skipped: '现在是睡觉时段，主动消息不说话' }
+      if (!isQuiet(nowOf(Date.now()).minute, getScheduleConfig(db))) {
+        setSetting(db, CARE_STATE_KEY, { greetedOn: null, lastCareAt: null })
+        ctx.proactive.tick(true)
+        const text = await waitInPage(
+          win,
+          `(() => { const l = [...document.querySelectorAll('[data-smoke="chat-msg"][data-proactive="greeting"][data-streaming="0"]')].at(-1); return l ? l.querySelector('p').innerText.trim() : '' })()`,
+          10_000,
+        )
+        // 同一天再 tick 不再问候
+        ctx.proactive.tick(true)
+        await ctx.proactive.idle()
+        const greetings = await js<number>(`document.querySelectorAll('[data-smoke="chat-msg"][data-proactive="greeting"]').length`)
+        if (greetings !== 1) throw new Error(`今天问候了 ${greetings} 次，应为 1 次`)
+        greeting = { shown: String(text).length > 0, once: true }
+        await shot('chat_greeting')
+      }
+
+      // 4. 整理出一条记忆 → 设置 → 人物显示个数 → 删除全部记忆
+      const info = await ctx.memory.extract()
+      const status = ctx.memory.status()
+      if (status.count < 1) throw new Error(`整理以后记忆是 ${status.count} 件：${JSON.stringify(info)}`)
+      await js(`location.hash = '#/settings/persona'`)
+      await waitInPage(win, `(document.querySelector('[data-smoke="memory-count"]')?.innerText ?? '').includes('${status.count} 件事')`, 5_000)
+      await shot('persona_page')
+      await js(`window.confirm = () => true; document.querySelector('[data-smoke="memory-clear"]').click()`)
+      await waitInPage(win, `!!document.querySelector('[data-smoke="memory-cleared"]')`, 5_000)
+      const after = { memories: ctx.memory.status().count, messages: countMessages(db) }
+      if (after.memories !== 0 || after.messages !== 0) throw new Error(`删除以后还剩：${JSON.stringify(after)}`)
+      await js(`location.hash = '#/'`)
+      await waitInPage(win, `document.querySelectorAll('[data-smoke="chat-msg"]').length === 0`, 5_000)
+      return { teacher: { shownBefore: shownForTeacher, prompt: teacherPrompt, stored: teacherCount }, elainaKept: elainaCount, greeting, memory: { extracted: status.count, embed: status.embed, cleared: after } }
+    } finally {
+      fake.respond('deepseek', null)
+      try {
+        ctx.chat.setPersona('elaina')
+      } catch {
+        // 正在回就算了
       }
       ctx.llmOverride.config = null
       ctx.llmOverride.keys = null

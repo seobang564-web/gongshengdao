@@ -1,0 +1,43 @@
+RUN  v5.1.2 <仓库>
+
+ ✓ tests/memory-logic.test.ts > 抽取结果的解析 > 当地时间：日期 + 钟点；只有日期按 20:00；不存在的日子不收
+ ✓ tests/memory-logic.test.ts > 抽取结果的解析 > JSON 数组（可以包在 ```json 里、对象里）；坏的条目丢掉；字段夹到范围
+ ✓ tests/memory-logic.test.ts > 抽取结果的解析 > 不是 JSON 数组 → null（这次算失败，下次再试）
+ ✓ tests/memory-logic.test.ts > 抽取结果的解析 > 跟进时间早于现在、超过 180 天的当作没有；内容截到 80 字；一次最多 10 条
+ ✓ tests/memory-logic.test.ts > 合并去重 > 余弦 ≥ 阈值合并（新说法、重要度取大、新的跟进时间重新跟进），低于阈值新增
+ ✓ tests/memory-logic.test.ts > 合并去重 > 同一批里重复的并成一条；文字相同（去掉标点）直接合并
+ ✓ tests/memory-logic.test.ts > 合并去重 > 没有向量时用字的二元组重合度（只有几乎同样的说法才过 0.6，宁可不合并）
+ ✓ tests/memory-logic.test.ts > 检索 > 0.6 × 相似度 + 0.25 × 重要度 / 5 + 0.15 × 0.98^天数，取前 5
+ ✓ tests/memory-logic.test.ts > 检索 > 写进上下文：「MM-DD 说：…」，整行放不下就不放，合计 ≤ 800
+ ✓ tests/memory-logic.test.ts > 关心类消息（跟进、问候）的时机 > 不在、睡觉时段不说；每小时最多一条
+ ✓ tests/memory-logic.test.ts > 关心类消息（跟进、问候）的时机 > 有到期的跟进先跟进（今天没问候过就顺便打招呼，算一条）；问候每天一次
+ ✓ tests/memory-logic.test.ts > 关心类消息（跟进、问候）的时机 > 过了 3 天还没见到用户：不问了
+ ✓ tests/memory-logic.test.ts > 关心类消息（跟进、问候）的时机 > 模板和事由
+ ✓ tests/persona.test.ts > 人设卡 > 伊蕾娜、Alice 老师：名字、设定、3–5 句示范、不该说的、离线回复、开场白；都「听说过用户的事」
+ ✓ tests/persona.test.ts > 人设卡 > 页面收到的 reset 事件格式检查
+ ✓ tests/persona.test.ts > 切换对话对象 > 切到老师：上下文换成老师的卡，记录记在老师名下；切回来伊蕾娜的记录还在；当前人物存进设置
+ ✓ tests/persona.test.ts > 切换对话对象 > 回复中不能切；没有这个人物抛错
+ ✓ tests/memory-service.test.ts > 整理记忆的时机 > 最后一条聊天停了不到 10 分钟不整理，满 10 分钟整理一次；没有新的不再整理
+ ✓ tests/memory-service.test.ts > 整理记忆的时机 > 只有人物说的话（主动消息、没人接话）不整理，cursor 照样往前走
+ ✓ tests/memory-service.test.ts > 整理记忆的时机 > 模型不可用 / 回的不是 JSON：cursor 不动，10 分钟后再试
+ ✓ tests/memory-service.test.ts > 整理记忆的时机 > 同一件事再说一次：合并，不重复新增；工具录进日程的会标出来
+ ✓ tests/memory-service.test.ts > 向量模型不可用 > 照样整理（向量为空），检索用二元组；模型好了以后补算
+ ✓ tests/memory-service.test.ts > 检索进上下文 > 用户说话时，相关记忆出现在【相关记忆】里（≤ 800 字），两个人物共用
+ ✓ tests/memory-service.test.ts > 删除全部记忆 > 记忆、两个人物的聊天记录都清空；课表、任务保留；cursor 归零
+ ✓ tests/memory-service.test.ts > 删除全部记忆 > 整理到一半删除：回来的结果丢掉，不会把记忆写回去
+ ✓ tests/proactive.test.ts > 7 号提醒带出来的 > 问进度：人物在聊天里先开口，生成好的话回写提醒条；事件照发
+ ✓ tests/proactive.test.ts > 7 号提醒带出来的 > 上课、阶段开始只是报时：用模板，不进聊天
+ ✓ tests/proactive.test.ts > 7 号提醒带出来的 > 模型不可用：人物说模板，提醒条保持模板
+ ✓ tests/proactive.test.ts > 7 号提醒带出来的 > 用户正在聊：排队，这一轮说完再开口；同一个作业的旧风险被新的顶掉
+ ✓ tests/proactive.test.ts > 记忆跟进与每天问候 > 到点、用户在才问；只问一次；问的时候带上这件事
+ ✓ tests/proactive.test.ts > 记忆跟进与每天问候 > 两件同时到期：关心类每小时最多一条，第二件一小时以后再问
+ ✓ tests/proactive.test.ts > 记忆跟进与每天问候 > 过了 3 天才见到用户：不问了（skipped）；睡觉时段不说，起床后用户在再说
+ ✓ tests/proactive.test.ts > 记忆跟进与每天问候 > 每天第一次回到桌面问候一次；断网用模板（提一句今天的课）
+ ✓ tests/proactive.test.ts > 记忆跟进与每天问候 > 删除全部记忆：排着的不说了
+ ✓ tests/memory-spec.test.ts > SPEC-AI-3 > 本机假接口 + 假向量器：3 件计划按时各跟进 1 次；删除后 0 次跟进、0 次提及
+ ✓ tests/memory-spec.test.ts > SPEC-AI-3 > 检查本身管用：不删除时，删除后那几句的请求里会带出旧计划（关键词命中 > 0）
+ ✓ tests/memory-spec.test.ts > SPEC-AI-3 > 本机假接口 + 识别服务里的真 bge-small-zh：同样通过
+ ✓ tests/memory-spec.test.ts > 合并阈值标定（真 bge-small-zh） > 同一件事的说法 ≥ 阈值的多、不同的事 < 阈值；检索命中率
+
+ Test Files  5 passed (5)
+      Tests  38 passed (38)
