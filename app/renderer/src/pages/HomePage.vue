@@ -10,6 +10,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import islandNight from '../assets/island_night.jpg'
 import AppIcon from '../components/AppIcon.vue'
 import LeafSprig from '../components/LeafSprig.vue'
+import ReminderBar from '../components/ReminderBar.vue'
 import { minClock } from '@shared/schedule'
 import { timetableVersion, today as todayStr } from '../timetable'
 import { ensureTodo, reloadTodo, todayView } from '../todo'
@@ -110,6 +111,7 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
       <RouterLink class="btn leaf" to="/todo"><AppIcon name="plus" />添加任务</RouterLink>
     </div>
 
+    <ReminderBar :limit="2" />
     <ol v-if="agenda.length" class="agenda card">
       <li v-for="(item, i) in agenda" :key="`${i}-${item.time}-${item.title}`" :class="[item.kind, { done: item.done }]">
         <span class="dot" aria-hidden="true"></span>

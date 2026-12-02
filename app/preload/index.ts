@@ -4,7 +4,7 @@
  */
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { isAppEvent, type AppEvent } from '@shared/events'
-import { EVENT_CHANNEL, IPC_CHANNELS, type GsdApi } from '@shared/ipc'
+import { EVENT_CHANNEL, IPC_CHANNELS, NAVIGATE_CHANNEL, type GsdApi } from '@shared/ipc'
 
 const allowed: readonly string[] = IPC_CHANNELS
 
@@ -19,6 +19,14 @@ const api: GsdApi = {
     }
     ipcRenderer.on(EVENT_CHANNEL, listener)
     return () => ipcRenderer.removeListener(EVENT_CHANNEL, listener)
+  },
+  onNavigate(handler) {
+    // 只接受应用内的路径（以 / 开头），不让主进程以外的东西借它跳到外部地址
+    const listener = (_e: IpcRendererEvent, path: unknown) => {
+      if (typeof path === 'string' && path.startsWith('/') && !path.startsWith('//')) handler(path)
+    }
+    ipcRenderer.on(NAVIGATE_CHANNEL, listener)
+    return () => ipcRenderer.removeListener(NAVIGATE_CHANNEL, listener)
   },
 }
 

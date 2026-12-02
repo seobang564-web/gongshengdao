@@ -16,6 +16,9 @@
  *                 为了任何时刻跑都有空档，先把作息窗口临时放宽到全天（跑完恢复）；最后留几条示例任务给截图用
  *   reschedule    重排确认（6 号分支）：录一个作业 → 在页面里点「添加临时活动」填一个压在它第一段上的活动 → 弹出三行卡片，
  *                 这时库里没有这个活动、作业没动 → 点「确认调整」→ 活动写进库、作业挪到活动之后。调课一项也改成走方案 → 确认
+ *   reminders     提醒（7 号分支）：造一段 15 分钟前结束、还没勾的阶段和一个截止前排不完的作业 → 主进程 tick →
+ *                 页面收到 reminder / deadline_risk 事件，今日待办顶上的提醒条出现「问进度」「截止风险」→ 点「知道了」、
+ *                 「暂停到明早」→ 两条消失，库里记下已读和暂停时刻；再 tick 不重复发（这一项把系统通知关掉，免得弹到桌面上）
  *   event         主进程发的事件，页面收到了（走 preload 的 onEvent）
  *   log           日志文件写出来了
  *
@@ -39,6 +42,7 @@ import { addDays, todayOf } from '@shared/timetable'
 import type { EventBus } from './events'
 import type { Logger } from './log/logger'
 import type { OcrBridge } from './ocr-bridge'
+import type { ReminderService } from './reminders'
 import type { RescheduleService } from './reschedule'
 import type { TodoService } from './todo'
 
@@ -59,6 +63,7 @@ export interface SmokeContext {
   log: Logger
   todo: TodoService
   reschedule: RescheduleService
+  reminders: ReminderService
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -511,6 +516,104 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
           })()`)
         }
       }
+    }
+  })
+
+  await check('reminders', async () => {
+    const js = <T>(code: string) => win.webContents.executeJavaScript(code, true) as Promise<T>
+    const { reminders } = ctx
+    const originalSchedule = await js<{ config: Record<string, unknown> }>(`window.gsd.invoke('schedule:get')`)
+    const originalReminders = reminders.config()
+    // 全天都不算睡觉时段、短空档也能排；系统通知关掉（只在这一项里）
+    await js(`window.gsd.invoke('schedule:setConfig', { dayStart: '00:00', dayEnd: '24:00', minFreeSlot: 5, shortSlot: 5 })`)
+    reminders.setConfig({ enabled: true, progressOn: true, riskOn: true, systemNotify: false })
+    const created: number[] = []
+    try {
+      await js(`(() => {
+        window.__smokeEvents = []
+        window.gsd.onEvent((e) => window.__smokeEvents.push(e))
+        location.hash = '#/todo'
+      })()`)
+      await waitInPage(win, `!!document.querySelector('[data-smoke="todo-add"]')`, 5_000)
+
+      // ① 一段 15 分钟前结束、还没勾的阶段（结束 10 分钟后该问进度）
+      const flex = saveTask(db, { title: '冒烟·读论文', kind: 'flexible', estimateMin: 20 })
+      created.push(flex.id)
+      let endMs = Date.now() - 15 * 60_000
+      let end = toNow(new Date(endMs))
+      if (end.minute < 10) {
+        endMs = Date.now() - 25 * 60_000
+        end = toNow(new Date(endMs))
+      }
+      db.run(
+        "INSERT INTO schedule_block (task_id, date, start_min, end_min, status, created_at) VALUES (?, ?, ?, ?, 'planned', ?)",
+        flex.id,
+        end.date,
+        Math.max(0, end.minute - 20),
+        end.minute,
+        Date.now(),
+      )
+      // ② 一个一小时后截止、还要 10 小时的作业：一定有截止风险
+      const due = new Date(Date.now() + 60 * 60_000)
+      const dueNow = toNow(due)
+      const hh = String(Math.floor(dueNow.minute / 60)).padStart(2, '0')
+      const mm = String(dueNow.minute % 60).padStart(2, '0')
+      const hw = await js<{ id: number }>(
+        `window.gsd.invoke('todo:saveTask', { title: '冒烟·赶报告', kind: 'homework', deadline: { date: '${dueNow.date}', time: '${hh}:${mm}' }, estimateMin: 600 })`,
+      )
+      created.push(hw.id)
+      todo.replan('smoke_reminders')
+
+      // 只看这一项造的（前面 todo 一项给截图留的演示数据也可能到点）
+      const fired = reminders.tick().filter((f) => f.title.startsWith('冒烟·'))
+      const kinds = fired.map((f) => f.kind)
+      if (!kinds.includes('progress_check') || !kinds.includes('deadline_risk')) throw new Error(`tick 没发出问进度和截止风险：${JSON.stringify(kinds)}`)
+      if (fired.some((f) => f.notified)) throw new Error('系统通知关着，不应该发')
+      const again = reminders.tick().filter((f) => f.title.startsWith('冒烟·'))
+      if (again.length) throw new Error(`再 tick 又发了：${JSON.stringify(again.map((f) => f.kind))}`)
+
+      const events = await waitInPage(
+        win,
+        // 前面几项也订阅过 onEvent，同一条会收到几次：按 reminderId 去重
+        `(() => { const a = window.__smokeEvents.filter((e) => (e.type === 'reminder' || e.type === 'deadline_risk') && e.title.startsWith('冒烟·')).filter((e, i, all) => all.findIndex((x) => x.reminderId === e.reminderId) === i); return a.length >= 2 ? JSON.stringify(a.map((e) => ({ type: e.type, kind: e.kind ?? null, title: e.title, level: e.level ?? null }))) : '' })()`,
+        5_000,
+      )
+      const rowsText = (kind: string) =>
+        `[...document.querySelectorAll('[data-smoke="reminder-row"][data-kind="${kind}"]')].filter((r) => r.textContent.includes('冒烟·'))`
+      const progressRow = await waitInPage(win, `(() => ${rowsText('progress_check')}.map((r) => r.innerText.replace(/\s+/g, ' ').trim())[0] ?? '')()`, 5_000)
+      const riskRow = await waitInPage(win, `(() => ${rowsText('deadline_risk')}.map((r) => r.innerText.replace(/\s+/g, ' ').trim())[0] ?? '')()`, 5_000)
+      const badge = await waitInPage(win, `document.querySelector('[data-smoke="reminder-count"]')?.textContent.trim() ?? ''`, 3_000)
+      if ((process.env.GSD_SMOKE_SHOTS ?? '').split(',').some((r) => r.startsWith('/todo'))) {
+        await sleep(700)
+        mkdirSync(outDir, { recursive: true })
+        writeFileSync(join(outDir, `smoke_${tag}_todo_reminders.png`), (await win.webContents.capturePage()).toPNG())
+      }
+
+      // 点「知道了」（问进度那条）和「暂停到明早」（截止风险那条）
+      await js(`${rowsText('progress_check')}[0].querySelector('[data-smoke="reminder-ack"]').click()`)
+      await waitInPage(win, `${rowsText('progress_check')}.length === 0`, 3_000)
+      await js(`[...${rowsText('deadline_risk')}[0].querySelectorAll('button')].find((b) => b.textContent.includes('暂停到明早')).click()`)
+      await waitInPage(win, `${rowsText('deadline_risk')}.length === 0`, 3_000)
+
+      const acked = db.get<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM reminder WHERE kind = 'progress_check' AND title = '冒烟·读论文' AND acked_at IS NOT NULL",
+      )!.n
+      const snooze = db.get<{ snooze_until: number | null }>('SELECT snooze_until FROM risk_alert WHERE task_id = ?', hw.id)?.snooze_until ?? null
+      if (acked !== 1) throw new Error('「知道了」没记进库')
+      if (!snooze || snooze <= Date.now()) throw new Error(`「暂停到明早」没记进库：${snooze}`)
+      return {
+        fired: kinds,
+        events: JSON.parse(String(events)) as unknown,
+        progressRow,
+        riskRow,
+        badge,
+        acked,
+        snoozedUntil: new Date(snooze).toISOString(),
+      }
+    } finally {
+      for (const id of created) deleteTask(db, id)
+      reminders.setConfig(originalReminders)
+      await js(`window.gsd.invoke('schedule:setConfig', ${JSON.stringify(originalSchedule.config)})`)
     }
   })
 

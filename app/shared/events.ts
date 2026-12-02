@@ -22,8 +22,8 @@ export type TaskKind = (typeof TASK_KINDS)[number]
 export const REMINDER_KINDS = ['class_start', 'block_start', 'progress_check'] as const
 export type ReminderKind = (typeof REMINDER_KINDS)[number]
 
-/** 提醒指向的对象：一节课、一个排程块 */
-export const REMINDER_REF_KINDS = ['course_slot', 'schedule_block'] as const
+/** 提醒指向的对象：一节课（课表里的上课时段）、一节补课（调课记录，课表里没有时段）、一个排程块 */
+export const REMINDER_REF_KINDS = ['course_slot', 'course_override', 'schedule_block'] as const
 export type ReminderRefKind = (typeof REMINDER_REF_KINDS)[number]
 
 /** 任务是在哪里被勾掉的：桌面 / 待办卡，或聊天里说做完了 */
@@ -31,17 +31,26 @@ export const TASK_DONE_SOURCES = ['card', 'chat'] as const
 export type TaskDoneSource = (typeof TASK_DONE_SOURCES)[number]
 
 /**
- * 截止风险的档位，对应提醒重复的间隔：1 = 每 3 小时，2 = 每 1 小时，3 = 每 30 分钟。
- * 具体按离截止多近升档，由 7 号分支（reminders）定。
+ * 截止风险的档位，对应提醒重复的间隔（开题 4.8，7 号分支定的）：
+ *   1 = 离截止还有 24 小时以上，每 3 小时一次
+ *   2 = 6–24 小时（正好 24 小时算这一档），每 1 小时一次
+ *   3 = 6 小时以内（正好 6 小时算这一档）或已经过了截止，每 30 分钟一次
+ * 实际间隔不短于用户设的最短间隔（app/shared/reminders 的 riskLevel / riskInterval）。
  */
 export const DEADLINE_RISK_LEVELS = [1, 2, 3] as const
 export type DeadlineRiskLevel = (typeof DEADLINE_RISK_LEVELS)[number]
 
-/** 提醒：桌面上人物挥手，同时发系统通知 */
+/**
+ * 提醒：桌面上人物挥手；只在应用内 / 桌面显示，不发系统通知（开题 5.7）。
+ * 睡觉时段里不发这个事件（提醒只记进库，起床后在提醒列表里看），见 7 号分支 app/main/reminders.ts。
+ */
 export interface ReminderEvent {
   type: 'reminder'
+  /** 库里 reminder 表那一条的 id：页面、桌面、16 号主动消息按它点「知道了」 */
+  reminderId: number
   kind: ReminderKind
   ref: { kind: ReminderRefKind; id: number }
+  /** 课程名 / 任务名 */
   title: string
   /** 被提醒的那件事开始（progress_check 时是结束）的时刻 */
   at: EpochMs
@@ -56,14 +65,23 @@ export interface TaskDoneEvent {
   at: EpochMs
 }
 
-/** 截止风险：按现在的安排，截止前排不完；桌面上人物小跑回屋 */
+/**
+ * 截止风险：按现在的安排，截止前排不完；桌面上人物小跑回屋，同时发系统通知（开题 5.7）。
+ * 风险没解除就按 level 的间隔重复发；睡觉时段、用户暂停期间不发。
+ */
 export interface DeadlineRiskEvent {
   type: 'deadline_risk'
+  /** 库里 reminder 表那一条的 id */
+  reminderId: number
   taskId: number
   title: string
   deadline: EpochMs
-  /** 截止前还差多少分钟排不进去 */
+  /** 截止前还差多少分钟排不进去（排程结果的 shortfall，> 0） */
   shortfallMinutes: number
+  /** 开题 4.8 的缺口 = 剩余 − 截止前的空闲，是下限，可能 ≤ 0；「今晚至少推进多少」用它 */
+  gapMinutes: number
+  /** 已经过了截止（只发一次） */
+  overdue: boolean
   level: DeadlineRiskLevel
 }
 
@@ -101,6 +119,7 @@ export function isAppEvent(v: unknown): v is AppEvent {
   switch (v.type) {
     case 'reminder':
       return (
+        isId(v.reminderId) &&
         isOneOf(REMINDER_KINDS, v.kind) &&
         isObj(v.ref) &&
         isOneOf(REMINDER_REF_KINDS, v.ref.kind) &&
@@ -117,11 +136,15 @@ export function isAppEvent(v: unknown): v is AppEvent {
       )
     case 'deadline_risk':
       return (
+        isId(v.reminderId) &&
         isId(v.taskId) &&
         typeof v.title === 'string' &&
         isTime(v.deadline) &&
         typeof v.shortfallMinutes === 'number' &&
         v.shortfallMinutes > 0 &&
+        typeof v.gapMinutes === 'number' &&
+        Number.isFinite(v.gapMinutes) &&
+        typeof v.overdue === 'boolean' &&
         isOneOf(DEADLINE_RISK_LEVELS, v.level)
       )
     case 'schedule_state':

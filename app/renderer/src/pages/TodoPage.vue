@@ -3,6 +3,7 @@
  * 今日待办（5 号分支）：两个标签——「今天」是待办卡，「全部任务」是任务列表；右上角添加任务。
  * 录入、修改、删除、勾选以后主进程自动重排（只动当前时刻之后，已勾选、已开始的段不变）。
  * 「添加临时活动」（6 号分支，开题 4.6）：会挪动已有安排时先弹三行确认卡片，确认才改；「今天」标签下面列出以后几天的活动。
+ * 顶上的提醒条（7 号分支）：上课、阶段开始、问进度、截止风险，可以点「知道了」「暂停」。
  * 全部在本机，断网也能用（SPEC-0-4）。
  */
 import { computed, onMounted, ref, watch } from 'vue'
@@ -15,6 +16,7 @@ import { WEEKDAY_NAMES, shortDate, weekdayOf } from '@shared/timetable'
 import AppIcon from '../components/AppIcon.vue'
 import FinishDialog from '../components/FinishDialog.vue'
 import LeafSprig from '../components/LeafSprig.vue'
+import ReminderBar from '../components/ReminderBar.vue'
 import EventEditor from '../components/EventEditor.vue'
 import TaskEditor from '../components/TaskEditor.vue'
 import TaskList from '../components/TaskList.vue'
@@ -82,6 +84,8 @@ async function removeUpcoming(x: TempEvent) {
         <button type="button" class="btn leaf" data-smoke="todo-add" @click="editing = null"><AppIcon name="plus" />添加任务</button>
       </div>
     </header>
+
+    <ReminderBar />
 
     <nav class="tabs" aria-label="待办">
       <RouterLink to="/todo" :class="{ on: tab === 'today' }" :aria-current="tab === 'today' ? 'page' : undefined">今天</RouterLink>

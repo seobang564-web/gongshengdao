@@ -4,13 +4,14 @@
  * 设置页要地方大，那时候不显示聊天。
  * 重排确认卡片（6 号分支）全局只有一张，挂在这里：哪个页面要出方案都弹同一张。
  */
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import AppIcon from './components/AppIcon.vue'
 import AppLogo from './components/AppLogo.vue'
 import ChatPanel from './components/ChatPanel.vue'
 import PlantDecor from './components/PlantDecor.vue'
 import RescheduleCard from './components/RescheduleCard.vue'
+import { reloadReminders, reminders } from './reminders'
 import { pending } from './reschedule'
 import { MAIN_NAV } from './pages'
 
@@ -18,6 +19,15 @@ const route = useRoute()
 /** 现在在哪个大栏目：/settings/xxx 都算「设置」 */
 const section = computed(() => `/${route.path.split('/')[1] ?? ''}`)
 const showChat = computed(() => section.value !== '/settings')
+
+// 左边栏「今日待办」上的提醒个数（7 号分支）；点系统通知时主进程让页面跳到今日待办
+const router = useRouter()
+let offNavigate: (() => void) | undefined
+onMounted(() => {
+  void reloadReminders()
+  offNavigate = window.gsd.onNavigate((path) => void router.push(path))
+})
+onBeforeUnmount(() => offNavigate?.())
 </script>
 
 <template>
@@ -29,6 +39,9 @@ const showChat = computed(() => section.value !== '/settings')
           <RouterLink :to="item.path" :class="{ current: section === item.path }">
             <AppIcon :name="item.icon" />
             {{ item.title }}
+            <span v-if="item.path === '/todo' && reminders.length" class="count" data-smoke="reminder-count" :aria-label="`${reminders.length} 条提醒`">{{
+              reminders.length
+            }}</span>
           </RouterLink>
         </li>
       </ul>
@@ -138,6 +151,23 @@ a.current {
   anchor-name: --nav-current;
   color: var(--leaf-ink);
   font-weight: 600;
+}
+
+/* 提醒个数：贴在链接右上角，不占文字的地方（栏目名不换行） */
+.count {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 19px;
+  text-align: center;
+  color: var(--card);
+  background: var(--moss);
 }
 
 .plant {

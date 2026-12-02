@@ -1,0 +1,72 @@
+RUN  v5.1.2 <仓库>
+
+ ✓ tests/events.test.ts > isAppEvent > 四种事件的样例都通过
+ ✓ tests/events.test.ts > isAppEvent > 过一遍 IPC（JSON 序列化）以后仍然通过
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：不是对象
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：null
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：没见过的类型
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：少字段
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：id 不是正整数
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：时间传成了字符串
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：枚举值不认识
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：提醒指向的对象不认识
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：风险档位超出范围
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：缺口不是正数
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：风险没带 overdue
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：提醒没带 reminderId
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：提醒指向的对象不认识
+ ✓ tests/events.test.ts > isAppEvent > 拒绝：until 没填
+ ✓ tests/events.test.ts > EventBus > 按类型订阅只收到那一种，onAny 全收到
+ ✓ tests/events.test.ts > EventBus > 取消订阅以后不再收到
+ ✓ tests/events.test.ts > EventBus > 结构不对的事件发不出去
+ ✓ tests/events.test.ts > EventBus > 一个订阅者抛错不影响其他订阅者，错误交给 onHandlerError
+ ✓ tests/reminders-rules.test.ts > 截止风险的档位和间隔（开题 4.8） > 离截止 3000 分钟 → 档位 1
+ ✓ tests/reminders-rules.test.ts > 截止风险的档位和间隔（开题 4.8） > 离截止 1441 分钟 → 档位 1
+ ✓ tests/reminders-rules.test.ts > 截止风险的档位和间隔（开题 4.8） > 离截止 1440 分钟 → 档位 2
+ ✓ tests/reminders-rules.test.ts > 截止风险的档位和间隔（开题 4.8） > 离截止 361 分钟 → 档位 2
+ ✓ tests/reminders-rules.test.ts > 截止风险的档位和间隔（开题 4.8） > 离截止 360 分钟 → 档位 3
+ ✓ tests/reminders-rules.test.ts > 截止风险的档位和间隔（开题 4.8） > 离截止 1 分钟 → 档位 3
+ ✓ tests/reminders-rules.test.ts > 截止风险的档位和间隔（开题 4.8） > 离截止 0 分钟 → 档位 3
+ ✓ tests/reminders-rules.test.ts > 截止风险的档位和间隔（开题 4.8） > 离截止 -30 分钟 → 档位 3
+ ✓ tests/reminders-rules.test.ts > 截止风险的档位和间隔（开题 4.8） > 间隔 3 小时 / 1 小时 / 30 分钟，不短于用户的最短间隔
+ ✓ tests/reminders-rules.test.ts > 睡觉时段 = 作息里「几点以后不再安排」→「几点开始安排」 > 默认 23:00 → 07:00，跨午夜
+ ✓ tests/reminders-rules.test.ts > 睡觉时段 = 作息里「几点以后不再安排」→「几点开始安排」 > 一直排到午夜（24:00）：00:00 → 07:00
+ ✓ tests/reminders-rules.test.ts > 睡觉时段 = 作息里「几点以后不再安排」→「几点开始安排」 > 全天都能排（00:00 → 24:00）：没有睡觉时段
+ ✓ tests/reminders-rules.test.ts > 暂停到今晚 / 明早 > 下午：今晚 = 今天 19:00，明早 = 明天 07:00
+ ✓ tests/reminders-rules.test.ts > 暂停到今晚 / 明早 > 过了 19:00 就没有「今晚」
+ ✓ tests/reminders-rules.test.ts > 暂停到今晚 / 明早 > 凌晨 1 点点「明早」= 当天 07:00；「今晚」可以改成 20:30
+ ✓ tests/reminders-rules.test.ts > 设置检查 > 范围外的值报错，合法的不报
+ ✓ tests/reminders-rules.test.ts > 设置检查 > 库里的旧值、坏值：用默认值补上
+ ✓ tests/reminders-rules.test.ts > 到点判断 > 上课前 10 分钟到开课后 5 分钟之间才发；去重键带日期、时段和开始时间
+ ✓ tests/reminders-rules.test.ts > 到点判断 > 调课改了开始时间：去重键变了，按新时间再提醒；补课用调课记录 id
+ ✓ tests/reminders-rules.test.ts > 到点判断 > 问进度：结束后 10 分钟到 2 小时之间；勾掉了的、任务完成了的不问
+ ✓ tests/reminders-rules.test.ts > 到点判断 > 睡觉时段：阶段提醒照记但 quiet；截止风险一条都不出
+ ✓ tests/reminders-rules.test.ts > 到点判断 > 截止风险：第一次马上发；之后按间隔；暂停期间不发，暂停到点马上发；过了截止只说一次
+ ✓ tests/reminders-rules.test.ts > 到点判断 > 总开关、单项开关关了不发
+ ✓ tests/reminders-rules.test.ts > 固定模板 > 五种提醒各一句
+ ✓ tests/reminders-rules.test.ts > 固定模板 > 时间换算：localMs ↔ nowOf 往返
+ ✓ tests/reminders-service.test.ts > 开始提醒 > 上课前 10 分钟提醒一次（07:50），反复 tick 不重发；只在应用内显示，不发系统通知
+ ✓ tests/reminders-service.test.ts > 开始提醒 > 开课后 3 分钟才打开应用：还提醒（「要开始了」）；开课后 6 分钟才打开：不补
+ ✓ tests/reminders-service.test.ts > 开始提醒 > 阶段开始前 5 分钟（16:05）提醒一次；提前量改成 15 分钟就是 15:55 以后马上
+ ✓ tests/reminders-service.test.ts > 开始提醒 > 关掉开关不发
+ ✓ tests/reminders-service.test.ts > 超时问进度（开题 4.7） > 17:10 结束、没勾：17:20 问一次，之后不再问；用户不回答也不改任何东西
+ ✓ tests/reminders-service.test.ts > 超时问进度（开题 4.7） > 17:20 之前就勾掉了：不问
+ ✓ tests/reminders-service.test.ts > 超时问进度（开题 4.7） > 结束 2 小时以后才打开应用：不补问
+ ✓ tests/reminders-service.test.ts > 截止风险（开题 4.8） > 拨钟走两天半：> 24 小时每 3 小时、6–24 小时每 1 小时、6 小时以内每 30 分钟；每次同时发系统通知；过了截止只说一次
+ ✓ tests/reminders-service.test.ts > 截止风险（开题 4.8） > 最短间隔设 60 分钟：6 小时以内也是每 1 小时；设 240：每档都是 4 小时
+ ✓ tests/reminders-service.test.ts > 截止风险（开题 4.8） > 「知道了」只表示收到：风险还在，到间隔照样再提醒
+ ✓ tests/reminders-service.test.ts > 截止风险（开题 4.8） > 暂停到今晚（19:00）：期间 0 条，19:00 马上一条；之后照常按间隔
+ ✓ tests/reminders-service.test.ts > 截止风险（开题 4.8） > 暂停到明早：过了 19:00 只有「明早」；到第二天 07:00 马上一条
+ ✓ tests/reminders-service.test.ts > 截止风险（开题 4.8） > 风险解除（任务完成）就不再提醒，列表里那条也消失
+ ✓ tests/reminders-service.test.ts > 睡觉时段不打扰（默认 23:00–07:00） > 阶段提醒只记下（quiet）：不发事件、不发系统通知，起床后在列表里看到
+ ✓ tests/reminders-service.test.ts > 睡觉时段不打扰（默认 23:00–07:00） > 截止风险夜里一条都不发，07:00 只来一条（不把夜里的补出来）
+ ✓ tests/reminders-service.test.ts > 重启、睡眠唤醒后恢复：不补发一堆 > 应用 16:06 关掉、21:30 重新打开：发过的不重发，过期的开始提醒、问进度不补，还在有效期的问进度各问一次，风险只来一条
+ ✓ tests/reminders-service.test.ts > 重启、睡眠唤醒后恢复：不补发一堆 > 同一个服务、电脑睡了 5 个多小时（时钟一下跳过去）：结果和重启一样
+ ✓ tests/reminders-service.test.ts > 重启、睡眠唤醒后恢复：不补发一堆 > 重启时发过的去重键在库里：同一时刻新服务不会再发一遍
+ ✓ tests/reminders-service.test.ts > 提醒列表 > 上课提醒在开课 30 分钟后自动消失；14 天前的记录在跨天时清掉
+ ✓ tests/reminders-service.test.ts > 提醒列表 > 设置：存进库、检查不过抛错；睡觉时段跟着作息
+ ✓ tests/reminders-service.test.ts > 提醒列表 > 迁移 007：去重键唯一、种类和指向检查、作业删了风险状态跟着删
+ ✓ tests/reminders-service.test.ts > 提醒列表 > 风险提醒的时刻都对得上：localMs 和 Date 构造一致
+
+ Test Files  3 passed (3)
+      Tests  67 passed (67)

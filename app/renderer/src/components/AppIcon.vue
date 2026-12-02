@@ -30,6 +30,8 @@ const ICONS = {
   check: '<path d="m5.5 12.5 4.2 4.2 8.8-9.2"/>',
   alert: '<path d="M12 3.8 2.8 19.6h18.4z"/><path d="M12 10v4.4"/><circle cx="12" cy="17" r="0.4" fill="currentColor"/>',
   clock: '<circle cx="12" cy="12" r="8.4"/><path d="M12 7.4V12l3 2"/>',
+  bell: '<path d="M6.2 16.6V11a5.8 5.8 0 0 1 11.6 0v5.6l1.6 1.8H4.6z"/><path d="M10 20.4a2.2 2.2 0 0 0 4 0"/>',
+  moon: '<path d="M19 14.6A7.6 7.6 0 0 1 9.4 5a7.6 7.6 0 1 0 9.6 9.6Z"/>',
 } as const
 
 export type IconName = keyof typeof ICONS

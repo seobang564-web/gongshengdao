@@ -15,7 +15,8 @@
     "evidence:override": "node scripts/override-evidence.mjs",
     "evidence:scheduler": "node scripts/scheduler-evidence.mjs",
     "evidence:todo": "node scripts/todo-evidence.mjs",
-    "evidence:reschedule": "node scripts/reschedule-evidence.mjs"
+    "evidence:reschedule": "node scripts/reschedule-evidence.mjs",
+    "evidence:reminders": "node scripts/reminders-evidence.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
