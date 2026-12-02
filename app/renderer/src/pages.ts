@@ -78,9 +78,8 @@ export const SETTINGS_PAGES: SettingsPage[] = [
   {
     path: 'persona',
     title: '人物',
-    summary: '聊天对象：伊蕾娜和老师。',
-    branch: '11 号 feat/memory',
-    todo: ['两张人设卡', '切换对话对象的方式'],
+    summary: '聊天对象（伊蕾娜、Alice 老师）和记忆：删除全部记忆。',
+    component: () => import('./settings/PersonaPage.vue'),
   },
   {
     path: 'assets',

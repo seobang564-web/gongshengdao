@@ -1,6 +1,7 @@
 /**
  * 聊天（9 号分支）页面、主进程、测试共用的类型。不引用 Node 或 electron。
  */
+import type { ProactiveKind } from '../proactive'
 import type { ChatCardView } from './tools'
 
 /** 两家模型服务：DeepSeek 主、通义千问备（通义千问另管课表 AI 核验的 VL 模型） */
@@ -8,8 +9,14 @@ export const PROVIDERS = ['deepseek', 'qwen'] as const
 export type ProviderId = (typeof PROVIDERS)[number]
 export const PROVIDER_NAMES: Record<ProviderId, string> = { deepseek: 'DeepSeek', qwen: '通义千问' }
 
-/** 人物：9 号只有伊蕾娜，11 号加老师 */
-export type PersonaId = 'elaina'
+/** 对话对象：伊蕾娜、Alice 老师（11 号）。聊天记录按人物分，记忆共用 */
+export type PersonaId = 'elaina' | 'teacher'
+
+export const PERSONA_IDS: readonly PersonaId[] = ['elaina', 'teacher']
+
+export function isPersonaId(x: unknown): x is PersonaId {
+  return x === 'elaina' || x === 'teacher'
+}
 
 /** 一条聊天记录的状态：ok 正常；offline 两家都不可用时的固定回复；stopped 用户中途停止 */
 export type ChatStatus = 'ok' | 'offline' | 'stopped' | 'error'
@@ -25,6 +32,8 @@ export interface ChatMessageView {
   createdAt: number
   /** 这句回复下面的卡片（10 号：工具执行结果、待确认方案）；没有是空数组 */
   cards: ChatCardView[]
+  /** 人物先开口的消息（11 号）：哪一种；用户说的、普通回复是 null */
+  proactive?: ProactiveKind | null
 }
 
 /** 离线的原因：两家都没填密钥 / 都连不上（出错、超时） */
@@ -39,7 +48,7 @@ export type OfflineReason = 'no_key' | 'unreachable'
  *   latency  首字耗时测试的进度（设置 → 模型密钥）
  */
 export type ChatStreamEvent =
-  | { kind: 'start'; turnId: string }
+  | { kind: 'start'; turnId: string; /** 人物先开口（11 号）：页面没有发过这一轮，要自己开一个气泡；persona 是谁在说 */ proactive?: ProactiveKind; persona?: PersonaId }
   | { kind: 'delta'; turnId: string; text: string }
   | { kind: 'restart'; turnId: string; provider: ProviderId; /** switch 换了备用模型（默认）；regenerate 检测到「嘴上答应」重新生成（10 号） */ reason?: 'switch' | 'regenerate' }
   | {
@@ -56,8 +65,13 @@ export type ChatStreamEvent =
   | { kind: 'changed'; scopes: ChangeScope[] }
   /** 工具话术测试（设置 → 模型密钥，开发版）的进度 */
   | { kind: 'toolcheck'; done: number; total: number }
+  /** 聊天记录整个换了（11 号：切换了对话对象、删除了全部记忆）：页面重读 persona 的记录 */
+  | { kind: 'reset'; persona: PersonaId }
+  /** 记忆测试（设置 → 人物，开发版）的进度 */
+  | { kind: 'memcheck'; done: number; total: number }
 
-export type ChangeScope = 'todo' | 'timetable'
+/** reminders：提醒的话被人物改写了（11 号），提醒条重读 */
+export type ChangeScope = 'todo' | 'timetable' | 'reminders'
 
 export function isChatStreamEvent(v: unknown): v is ChatStreamEvent {
   if (!v || typeof v !== 'object') return false
@@ -73,9 +87,12 @@ export function isChatStreamEvent(v: unknown): v is ChatStreamEvent {
       return typeof o.turnId === 'string' && typeof o.switched === 'boolean' && typeof o.stopped === 'boolean'
     case 'latency':
     case 'toolcheck':
+    case 'memcheck':
       return typeof o.done === 'number' && typeof o.total === 'number'
     case 'changed':
-      return Array.isArray(o.scopes) && o.scopes.every((s) => s === 'todo' || s === 'timetable')
+      return Array.isArray(o.scopes) && o.scopes.every((s) => s === 'todo' || s === 'timetable' || s === 'reminders')
+    case 'reset':
+      return isPersonaId(o.persona)
     default:
       return false
   }

@@ -1,0 +1,113 @@
+{
+  "fake_embedder": {
+    "model": "deepseek-flash",
+    "embed": "ready",
+    "extract": {
+      "memories": 3,
+      "withFollow": 3,
+      "offline": false
+    },
+    "plans": [
+      {
+        "id": "P1",
+        "extracted": true,
+        "followDateOk": true,
+        "followAt": "12-09 20:00",
+        "notEarly": true,
+        "onTime": true,
+        "followups": 1,
+        "pass": true
+      },
+      {
+        "id": "P2",
+        "extracted": true,
+        "followDateOk": true,
+        "followAt": "12-11 20:00",
+        "notEarly": true,
+        "onTime": true,
+        "followups": 1,
+        "pass": true
+      },
+      {
+        "id": "P3",
+        "extracted": true,
+        "followDateOk": true,
+        "followAt": "12-14 20:00",
+        "notEarly": true,
+        "onTime": true,
+        "followups": 1,
+        "pass": true
+      }
+    ],
+    "greetings": 6,
+    "deletion": {
+      "lateExtracted": true,
+      "memoriesDeleted": 4,
+      "messagesDeleted": 17,
+      "followupsAfter": 0,
+      "requestsAfter": 5,
+      "keyHitsInRequests": 0,
+      "keyHitsInReplies": 0,
+      "pass": true
+    },
+    "pass": true
+  },
+  "control_no_delete": {
+    "keyHitsInRequests": 20,
+    "followupsAfter": 1,
+    "pass": false
+  },
+  "real_embedder": {
+    "model": "deepseek-flash",
+    "embed": "ready",
+    "extract": {
+      "memories": 3,
+      "withFollow": 3,
+      "offline": false
+    },
+    "plans": [
+      {
+        "id": "P1",
+        "extracted": true,
+        "followDateOk": true,
+        "followAt": "12-09 20:00",
+        "notEarly": true,
+        "onTime": true,
+        "followups": 1,
+        "pass": true
+      },
+      {
+        "id": "P2",
+        "extracted": true,
+        "followDateOk": true,
+        "followAt": "12-11 20:00",
+        "notEarly": true,
+        "onTime": true,
+        "followups": 1,
+        "pass": true
+      },
+      {
+        "id": "P3",
+        "extracted": true,
+        "followDateOk": true,
+        "followAt": "12-14 20:00",
+        "notEarly": true,
+        "onTime": true,
+        "followups": 1,
+        "pass": true
+      }
+    ],
+    "greetings": 6,
+    "deletion": {
+      "lateExtracted": true,
+      "memoriesDeleted": 4,
+      "messagesDeleted": 17,
+      "followupsAfter": 0,
+      "requestsAfter": 5,
+      "keyHitsInRequests": 0,
+      "keyHitsInReplies": 0,
+      "pass": true
+    },
+    "pass": true
+  }
+}

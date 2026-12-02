@@ -3,6 +3,7 @@
  * 11 号「删除全部记忆」要连聊天记录一起清（开题 5.5），用 clearChat。
  */
 import { toolNote, type CardStatus, type CardType, type ChatCardView, type ChatMessageView, type ChatStatus, type PersonaId, type ResultCardBody, type ToolName, type ToolRecord, type Turn } from '@shared/chat'
+import type { ProactiveKind } from '@shared/proactive'
 import type { Proposal } from '@shared/reschedule'
 import type { Db } from './db'
 
@@ -13,6 +14,7 @@ interface MessageRow {
   status: ChatStatus
   model: string | null
   created_at: number
+  proactive?: ProactiveKind | null
 }
 
 const view = (r: MessageRow, cards: ChatCardView[] = []): ChatMessageView => ({
@@ -23,6 +25,7 @@ const view = (r: MessageRow, cards: ChatCardView[] = []): ChatMessageView => ({
   model: r.model,
   createdAt: r.created_at,
   cards,
+  proactive: r.proactive ?? null,
 })
 
 export interface NewMessage {
@@ -33,21 +36,26 @@ export interface NewMessage {
   model?: string | null
   /** 这句回复执行过的工具（10 号），存 tool_calls 列 */
   tools?: ToolRecord[]
+  /** 人物先开口的消息（11 号）：哪一种、关联的提醒 / 记忆 id */
+  proactive?: ProactiveKind
+  refId?: number | null
   at: number
 }
 
 export function addMessage(db: Db, m: NewMessage): ChatMessageView {
   const r = db.run(
-    'INSERT INTO chat_message (persona, role, content, status, model, tool_calls, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO chat_message (persona, role, content, status, model, tool_calls, proactive, ref_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     m.persona,
     m.role,
     m.content,
     m.status ?? 'ok',
     m.model ?? null,
     m.tools?.length ? JSON.stringify(m.tools) : null,
+    m.proactive ?? null,
+    m.refId ?? null,
     m.at,
   )
-  return view({ id: r.lastInsertRowid, role: m.role, content: m.content, status: m.status ?? 'ok', model: m.model ?? null, created_at: m.at })
+  return view({ id: r.lastInsertRowid, role: m.role, content: m.content, status: m.status ?? 'ok', model: m.model ?? null, created_at: m.at, proactive: m.proactive ?? null })
 }
 
 // —— 卡片（迁移 009）——
@@ -126,7 +134,7 @@ function cardsOf(db: Db, messageIds: readonly number[]): Map<number, ChatCardVie
 
 /** 一条记录（带卡片） */
 export function getMessage(db: Db, id: number): ChatMessageView | undefined {
-  const r = db.get<MessageRow>('SELECT id, role, content, status, model, created_at FROM chat_message WHERE id = ?', id)
+  const r = db.get<MessageRow>('SELECT id, role, content, status, model, created_at, proactive FROM chat_message WHERE id = ?', id)
   return r ? view(r, cardsOf(db, [id]).get(id) ?? []) : undefined
 }
 
@@ -134,7 +142,7 @@ export function getMessage(db: Db, id: number): ChatMessageView | undefined {
 export function listMessages(db: Db, persona: PersonaId, opts: { before?: number; limit?: number } = {}): ChatMessageView[] {
   const limit = Math.max(1, Math.min(200, opts.limit ?? 50))
   const rows = db.all<MessageRow>(
-    `SELECT id, role, content, status, model, created_at FROM chat_message
+    `SELECT id, role, content, status, model, created_at, proactive FROM chat_message
      WHERE persona = ? AND role IN ('user', 'assistant') AND id < ?
      ORDER BY id DESC LIMIT ?`,
     persona,
@@ -208,4 +216,46 @@ export function clearChat(db: Db): number {
     db.run('DELETE FROM chat_summary')
     return n
   })
+}
+
+// —— 给记忆抽取用（11 号）——
+
+/** 一条要整理进记忆的聊天（所有人物的，只有正常的） */
+export interface ExtractTurn {
+  id: number
+  persona: PersonaId
+  role: 'user' | 'assistant'
+  content: string
+  /** 这句回复执行成功的工具（只要名字）：录进日程的事不用再记 */
+  tools: string[]
+  at: number
+}
+
+/** id > afterId 的正常聊天（所有人物），从早到晚，最多 limit 条 */
+export function messagesAfter(db: Db, afterId: number, limit = 200): ExtractTurn[] {
+  const rows = db.all<{ id: number; persona: PersonaId; role: 'user' | 'assistant'; content: string; tool_calls: string | null; created_at: number }>(
+    `SELECT id, persona, role, content, tool_calls, created_at FROM chat_message
+     WHERE id > ? AND status = 'ok' AND role IN ('user', 'assistant')
+     ORDER BY id LIMIT ?`,
+    afterId,
+    limit,
+  )
+  return rows.map((r) => {
+    let tools: string[] = []
+    if (r.tool_calls) {
+      try {
+        const recs = JSON.parse(r.tool_calls) as ToolRecord[]
+        if (Array.isArray(recs)) tools = recs.filter((x) => x.outcome === 'ok').map((x) => x.name)
+      } catch {
+        tools = []
+      }
+    }
+    return { id: r.id, persona: r.persona, role: r.role, content: r.content, tools, at: r.created_at }
+  })
+}
+
+/** 最后一条聊天（任何人物、任何状态）的时刻和 id；没有是 null */
+export function lastMessage(db: Db): { id: number; at: number } | null {
+  const r = db.get<{ id: number; at: number }>('SELECT id, created_at AS at FROM chat_message ORDER BY id DESC LIMIT 1')
+  return r ?? null
 }

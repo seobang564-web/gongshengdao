@@ -1,7 +1,7 @@
 # 共生岛 · 功能开发说明
 
 > 给做**功能开发**（课表、排程、聊天、桌面播放器）的对话看。美术（建模、动画、渲染）另有交接文档 `docs/04_Harness/交接文档_claude.md`，两边讲的不一样时，**功能开发以本文为准**。
-> 更新：2026-12-02（10 号分支 `feat/chat-tools`：聊天里的工具调用）。
+> 更新：2026-12-02（11 号分支 `feat/memory`：记忆、主动消息、人设切换）。
 
 ## 1. 先读什么
 | 要做的事 | 读 |
@@ -10,7 +10,7 @@
 | 判断做完没有 | `docs/02_规约/验收规约.md`（SPEC 编号）；任务状态在 `docs/05_Global_Plan_Tasks/Tasks.md` |
 | 接播放器、状态机 | `docs/04_Harness/播放器接入说明.md`、`木屋室内接入说明.md` |
 | 课表导入、接 AI 核验 | `docs/04_Harness/课表导入说明.md`、`docs/03_ADR/ADR-010_课表识别引擎.md` |
-| 调模型、接聊天、工具调用、记忆 | `docs/04_Harness/聊天接入说明.md`（工具调用见第 5 节） |
+| 调模型、接聊天、工具调用、记忆、主动消息、人设 | `docs/04_Harness/聊天接入说明.md`（工具调用见第 5 节，记忆与主动消息见第 6 节） |
 | 桌面窗口 | `docs/03_ADR/ADR-008_桌面层窗口.md` |
 | 为什么这样选型 | `docs/03_ADR/`（数据库访问见 ADR-009） |
 
@@ -36,10 +36,13 @@ npm run evidence:reminders   # 提醒测试 + 各场景时间线写进 evidence/
 npm run evidence:import      # 课表导入测试 + 合成集 / 真实集准确率、SPEC-TT-5/6 写进 evidence/timetable_import/（要 .venv）
 npm run evidence:chat        # 聊天测试 + SPEC-0-3 抓包、SPEC-AI-5 切换时间线写进 evidence/chat/（本机假接口，不连外网）
 npm run evidence:chat-tools  # 工具调用测试 + SPEC-SC-5 / AI-2 话术结果、话术集组成写进 evidence/chat_tools/（本机假接口）
+npm run evidence:memory     # 记忆 / 主动消息 / 人设测试 + SPEC-AI-3、向量阈值标定写进 evidence/memory/（本机假接口；标定要 .venv 和向量模型）
+.venv/bin/python services/ocr/tools/fetch_embed_model.py  # 下载 bge-small-zh-v1.5（ONNX fp32，约 95 MB）到主目录 .models/，对 sha256（要联网，先问用户）
 node scripts/reminder-demo.mjs  # 手动演示：临时数据启动应用，马上弹截止风险系统通知（先 npm run build）
 ```
 - `npm run smoke` 默认把结果写进 `evidence/app_scaffold/`；设 `GSD_SMOKE_OUT=evidence/<目录>` 改地方，`GSD_SMOKE_SHOTS=/,/timetable,/settings/term` 另外截这些页。
 - Node 24；Python 3.9 以上。识别服务的骨架只用标准库；**课表识别要仓库主目录的 `.venv`**（`python3 -m venv .venv && .venv/bin/pip install -r services/ocr/requirements.txt`，约 300 MB，worktree 共用主目录这一份）。没装时服务照样起来，只有导入报「缺依赖」，`npm test` 里真识别的那组测试跳过。
+- **记忆的向量模型**（11 号）：bge-small-zh-v1.5 放仓库主目录 `.models/bge-small-zh-v1.5/`（worktree 共用，不进 Git，用上面的 `fetch_embed_model.py` 下载），在识别服务里用 `.venv` 现有的 onnxruntime 跑，没加依赖。没有模型时记忆照样整理，合并 / 检索退回字的二元组，`npm test` 里真模型的两项跳过；`GSD_EMBED_MODEL` 可以指定别的目录。
 - 环境变量：`GSD_PYTHON` 指定 Python 解释器（不设就按 `app/main/ocr-python.ts`：本目录 `.venv` → worktree 主目录 `.venv` → 系统 python3）；`GSD_IMPORT_DATASET` 指定真实课表测试集（默认 `~/Desktop/共生岛/课表测试集`）；`GSD_USER_DATA` 指定数据目录（数据库和日志），调试时用它避开正式数据。
 - 模型密钥不在任何环境变量和文件里：用户自己在 设置 → 模型密钥 填（`npm run dev`）。真实调用只有那一页的「测试连接」「首字耗时测试」和真聊天；`npm test` / smoke 都用本机假接口 `app/main/llm/fake-server.ts`。
 
@@ -50,12 +53,14 @@ app/main/        主进程。index.ts 入口；db/ 数据库与迁移；log/ 日
                  reschedule.ts 重排确认（出方案不写库，确认才写）；reminders.ts 提醒调度（每 30 秒按现在的状态算到点的）；
                  timetable-import.ts 课表导入（会话、临时目录、AI 核验接口）；ocr-python.ts 开发时用哪个 Python；
                  chat.ts 聊天（存记录、拼上下文、模型 ⇄ 工具往返、嘴上答应重新生成、流式推给页面、摘要）；
-                 chat-tools.ts 聊天的 6 个工具（执行、卡片、撤销）；toolcheck/ 工具调用话术集与跑分；llm/ 模型调用层（client 主备切换、sse、keys 密钥、
+                 chat-tools.ts 聊天的 6 个工具（执行、卡片、撤销）；toolcheck/ 工具调用话术集与跑分；
+                 memory.ts 记忆（停 10 分钟整理、合并、检索、删除全部）；embedder.ts 识别服务里的向量模型；proactive.ts 主动消息（排队、关心类节流、接 7 号 writer）；
+                 memcheck.ts SPEC-AI-3 的场景（假接口测试和开发版真模型共用）；llm/ 模型调用层（client 主备切换、sse、keys 密钥、
                  models 设置页后台、vlm 课表多模态、latency 首字耗时、fake-server 测试用假接口）
 app/preload/     只暴露 window.gsd（invoke / onEvent / onNavigate）
 app/renderer/    Vue 3 页面，一个主窗口：左边栏（我的岛屿 / 今日待办 / 课程表 / 设置）｜中间的页面｜右边的聊天
                  src/pages.ts 页面表；src/pages/ 大栏目的页；src/settings/ 设置里的分页；
-                 src/components/ 标志、图标、小枝、草丛、聊天面板、待办卡、任务表单、临时活动表单、重排确认卡片（三行内容在 ProposalRows）、聊天卡片 ChatCard、提醒条
+                 src/components/ 标志、图标、小枝、草丛、聊天面板、待办卡、任务表单、临时活动表单、重排确认卡片（三行内容在 ProposalRows）、聊天卡片 ChatCard、提醒条；settings/PersonaPage.vue 设置 → 人物（选人物、记忆个数、删除全部记忆、开发版记忆测试）
                  src/timetable.ts、src/todo.ts、src/reschedule.ts、src/reminders.ts、src/chat.ts 页面这头的课表 / 待办 / 重排确认 / 提醒 / 聊天状态
                  public/local/ 只放本机的素材（头像），不进仓库
 app/shared/      主进程、页面、测试共用：events.ts 事件，ipc.ts 通道和类型；
@@ -65,9 +70,10 @@ app/shared/      主进程、页面、测试共用：events.ts 事件，ipc.ts �
                  reschedule/ 重排确认的纯逻辑（改动的种类、方案对比、三行卡片文案）
                  reminders/ 提醒的纯逻辑（到点判断、截止风险档位与间隔、睡觉时段、暂停时刻、设置检查、固定模板）
                  chat/ 聊天的纯逻辑（模型配置与检查、人设卡、规则、日程快照、上下文拼装、流式事件）
+                 memory/ 记忆的纯逻辑（抽取结果校验、合并去重、检索打分、写进上下文）；proactive/ 主动消息的纯逻辑（跟进 / 问候的时机、模板、事由）
                  timetable-import/ 课表导入的纯逻辑（表头、字段解析、坐标聚类、标黄、AI 核验对比、合并、准确率）
-services/ocr/    Python 识别服务。rpc.py 通信层；main.py 登记方法；timetable/ 课表识别（预处理、切格、OCR 引擎）；
-                 tools/make_synthetic.py 合成课表；tests/ Python 单元测试；requirements.txt 锁死的依赖
+services/ocr/    Python 识别服务。rpc.py 通信层；main.py 登记方法；timetable/ 课表识别（预处理、切格、OCR 引擎）；memory/ 向量化（WordPiece 分词、bge-small-zh）；
+                 tools/make_synthetic.py 合成课表、fetch_embed_model.py 下载向量模型；tests/ Python 单元测试；requirements.txt 锁死的依赖
 tests/           Vitest；fixtures/ 放测试数据和假服务
 scripts/         开发辅助脚本
 blender/         美术流水线（功能开发不动）
@@ -182,6 +188,19 @@ blender/         美术流水线（功能开发不动）
 - 日志只记工具名、结果种类、错误码、耗时（`chat-tools` 模块），不记参数里的任务名和聊天内容。
 - 话术集在 `app/main/toolcheck/corpus.ts`（AI-1 30 句、SC-5 10 句、AI-2 5 句，编的），`runToolcheck` 每句一个全新内存库 + 固定时钟。本机假接口跑 `npm run evidence:chat-tools`；真模型在开发版 设置 → 模型密钥 → 工具调用话术测试（用户在场），写 `evidence/chat_tools/real_run.json`。改了工具、规则或人设卡后两边都要再跑。
 
+### 记忆与主动消息（11 号分支定的）
+- 表 `memory`（迁移 010）：一句话的内容、类型（经历 / 偏好 / 情绪 / 计划）、重要度 1–5、跟进时刻 `follow_at`（毫秒）、`followed_at` / `follow_state`（`done` 问过 / `skipped` 过了 3 天没见到用户）、向量（512 个 float32 的 BLOB，可以为空）、`mentions`、`updated_at`（新近度按它）。`chat_message` 加 `proactive`（人物先开口的种类）和 `ref_id`（提醒 id 或记忆 id）。库层只走 `app/main/db/memory.ts`。
+- **整理**：`MemoryService.tick()`（和提醒同一个 30 秒定时器）：所有人物里最后一条聊天停了 10 分钟、`memory.cursor` 之后有用户说的话 → `llm.chat({ purpose: 'memory', stream: false, temperature: 0 })`，只带 cursor 之后的对话（多于 4000 字分批），工具已经录进日程的那句会标出来；不带已有记忆，合并在本地做。失败 cursor 不动，10 分钟后再试。纯逻辑在 `@shared/memory`：`parseExtraction`（坏条目丢掉、内容截 80 字、跟进时间早于现在 / 超过 180 天当没有、一次最多 10 条、只有日期按那天 20:00）、`mergePlan`（余弦 ≥ `MERGE_COSINE = 0.85` 或去标点后相同 → 合并：新说法、重要度取大、有新跟进时间就重新跟进；没向量时用二元组 ≥ 0.6）。0.85 是用真 bge 标定的（`evidence/memory/embed_calibration.json`），换模型要重新标定。
+- **向量**：bge-small-zh-v1.5 在识别服务里（`embed.status`、`embed.texts`，第一次用才加载，CLS + 归一化，512 维），主进程 `OcrEmbedder`；向量存库，检索在主进程内存里算。模型 / 依赖 / 服务不在 → 照样存（向量空），合并检索退回二元组，好了以后后台补算。
+- **检索**：用户每说一句 `MemoryService.retrieve(这句)`：`rankMemories` = 0.6 × 相似度 + 0.25 × 重要度/5 + 0.15 × 0.98^天数，取前 5，`memoryLines` 写成「MM-DD 说：…」≤ 800 字，放进 9 号留的【相关记忆】。两个人物共用记忆。出错当没有。
+- **删除全部记忆**（设置 → 人物）：`MemoryService.clearAll()` 一个事务删记忆、两个人物的全部聊天记录（含摘要、卡片），cursor 归零；作废正在进行的整理（结果回来丢掉）、排着的主动消息；聊天流推 `reset`。课表、任务、作息、提醒记录保留。界面上没有记忆清单，只显示件数和向量模型状态。
+- **主动消息**（`ProactiveService`，规则在 `@shared/proactive`）：人物用 `ChatService.speak(req)` 先开口——同样拼上下文（当前人物的卡、规则、快照、相关记忆、最近几轮），最后加一条 system「【现在由你先开口】…」，**不给工具**，流式进聊天面板，存 `chat_message`（标 `proactive`）；模型不可用用模板。用户正在聊就排队，这一句说完再说。
+  - 问进度、截止风险、已过截止：7 号 `ReminderService` 照旧判断时机和去重，`ReminderWriter` 多了可选的 `after(fired)`（事务提交、事件发完后调）；`ProactiveService.writer` 交给 `setWriter`：文案先用模板，人物说完后 `rewriteBody` 回写提醒条，推 `changed: ['reminders']`。上课、阶段开始只是报时，仍是模板、不进聊天。同一个作业排着的旧风险被新的顶掉；排了 30 分钟还没说的提醒丢掉。睡觉时段 7 号只记不发，这里也不说。
+  - 记忆跟进、每天问候（关心类）：`tick(present)` / `arrive()`；**用户「在」才说**（12 号以前 = 主窗口获得焦点，`browser-window-focus`），睡觉时段不说，**合起来每小时最多一条**；跟进每条只问一次，过了跟进时刻 3 天还没见到用户就 `skipped`；今天第一次见面时跟进里顺便打招呼，问候不再单独来。状态在 settings `proactive.state`。smoke 模式不自动 tick（由 smoke 自己调）。
+- **人设**：`@shared/chat/persona.ts` 有 `ELAINA`、`TEACHER`（Alice，魔法教室的老师，用户 12-02 定的名字），`PersonaId = 'elaina' | 'teacher'`。`ChatService.setPersona(id)`（回复中不能切，抛 `ChatBusyError`）：当前人物存 settings `chat.persona`，聊天记录和摘要按人物分，**记忆共用**；主动消息由当前人物说；岛屿画面不跟着切。IPC `persona:get / set`、`memory:clearAll`、开发版 `memory:memcheck`。
+- 日志只记种类、id、条数、分数、是否排队 / 跳过 / 用了模板，**不记聊天、记忆的文字和提醒的话**；证据只有计划编号、日期、计数和对错。
+- 测试：`tests/memory-logic` / `memory-service` / `proactive` / `persona` / `memory-spec`，假接口 + 假向量器（`tests/helpers/memory-env.ts`）+ 假时钟。真模型：开发版 设置 → 人物 → 记忆测试（用户在场），写 `evidence/memory/real_run.json`。改了抽取提示、人设卡、主动消息的事由后两边都要再跑。
+
 ### 识别服务
 - 协议是标准输入输出上的 JSON Lines，见 `services/ocr/rpc.py` 开头。加方法：在 Python 里 `@method("名字")`，主进程用 `ocr.request('名字', 参数)`。
 - 标准输出只走协议，Python 里的 `print` 和第三方库的输出都会进日志，不会搞乱协议。
@@ -197,9 +216,9 @@ blender/         美术流水线（功能开发不动）
 - 颜色只用 `app/renderer/src/styles.css` 里的变量（`light-dark(浅, 深)`），组件里不直接写颜色值。
 - 现成的样式：`.page` / `.page-head` / `.page-title`（小枝 + 标题 + 副标题）、`.section-head`、`.card`、`.btn`（描边）和 `.btn.leaf`（草绿底）、`.rise`（进场上浮）。图标用 `<AppIcon name="…">`，加图标在 `components/AppIcon.vue` 的表里加一项。
 - 大栏目都已经有自己的页了（今日待办 `pages/TodoPage.vue`，`/todo` 和 `/todo/tasks` 两个标签）；设置里的分页做到时改 `src/pages.ts` 里对应那一项的 `component`。
-- 首页今日安排里的课和任务都是真的（2、5 号分支）；右边聊天是真的（9 号，`components/ChatPanel.vue` + `src/chat.ts`）；岛屿画面现在是一张夜景静帧，13 号分支换成视频。
+- 首页今日安排里的课和任务都是真的（2、5 号分支）；右边聊天是真的（9 号，`components/ChatPanel.vue` + `src/chat.ts`；11 号在顶上加了伊蕾娜 / Alice 老师的切换）；岛屿画面现在是一张夜景静帧，13 号分支换成视频。
 - 今日课程卡是 `components/TodayCourses.vue`（14 号分支的桌面卡片可以直接用）。
-- 头像图片放 `app/renderer/public/local/avatar.png`（不进仓库，人物形象有版权）；没有这个文件时显示魔女帽剪影。**新开 worktree 时它不会跟过来**（不进 Git），要从仓库主目录的同一位置拷一份，否则聊天头像变成帽子。
+- 头像图片放 `app/renderer/public/local/avatar.png`（不进仓库，人物形象有版权）；没有这个文件时显示魔女帽剪影。**新开 worktree 时它不会跟过来**（不进 Git），要从仓库主目录的同一位置拷一份，否则聊天头像变成帽子。Alice 老师的头像是同一个文件夹的 `teacher.png`。
 - 动画都要在系统开了「减弱动态效果」时停掉（`styles.css` 末尾统一处理了，新加的动画用 `animation` / `transition` 写就会被覆盖到）。
 
 ## 6. 现在的状态
@@ -215,4 +234,5 @@ blender/         美术流水线（功能开发不动）
 | 8 `feat/timetable-import` | Mac 上完成：识别服务（OpenCV 切格、透视校正、RapidOCR，依赖在 `.venv`）、字段解析、坐标聚类、核对页（三类标黄 + AI 核验不一致）、替换 / 追加保存、设置 → 课表导入（AI 核验开关与同意）；合成课表 24 张字段级准确率 96.9%（有线 + 拍照 97.4%）、用户的真实课表 1 张全对，两次识别一致；SPEC-TT-1/2/4（聚类）/5/6 ✅（用户 12-02 定）；`npm test` 全过（真识别一组要 `.venv`），`npm run smoke` 12 项全过（`evidence/timetable_import/`）。**AI 核验的真实调用在 9 号；Windows 上还没跑过（PyInstaller 打包在 15 号）** |
 | 9 `feat/chat` | Mac 上完成自动化部分：模型调用层（流式、主备切换、离线回复、safeStorage 密钥、只记耗时不记内容）、设置 → 模型密钥（测试连接、首字耗时测试）、右边聊天面板接真数据（流式、停止、往上翻加载更早的）、迁移 008、上下文拼装与增量摘要、伊蕾娜人设卡、课表 AI 核验 / 「用 AI 识别」接上通义千问 VL；课表导入顺带两处（用户 12-02 要的）：核对页加「全部确认无误」，金智教务（ehall）「周次,星期N,节次,教室」写法的解析修好（用户真实课表 16 门全对，合成集 96.94% 不变）；SPEC-0-3、SPEC-AI-5 ✅（本机假接口），12-02 用户填真密钥：两家测试连接都通、50 次首字中位数 1110 ms（SPEC-AI-4 ✅）、真实课表 AI 核验（TT-7 ✅）（`evidence/chat/`）；`npm test` 全过，`npm run smoke` 13 项全过。**故意填错密钥的切换演示、「用 AI 识别」的真实调用待补；Windows 上还没跑过（safeStorage、系统代理在 15 号验）** |
 | 10 `feat/chat-tools` | Mac 上完成：6 个工具（查询直接执行、新增出结果卡片可撤销、改动出待确认卡片走 6 号流程）、耗时 / 截止的主进程硬检查、「嘴上答应」检测后重新生成、迁移 009（chat_card）、聊天里改了数据页面跟着刷新、工具规则；本机假接口 SPEC-SC-5 10/10 追问 0 条写库、SPEC-AI-2 5/5 纠正，`npm run evidence:chat-tools` 95 个测试通过，`npm test` 全过，`npm run smoke` 14 项全过；12-02 真模型（deepseek-flash）话术集 45 句全过：AI-1 30/30、闲聊误触发 0，SC-5 10/10，AI-2 5/5（`evidence/chat_tools/`）。**Windows 上还没跑过** |
-| 11–15 | 未开始（2026-12-02 把原来的 8–15 号合并成 8 个分支，见 `功能分支.md`；代码注释里的旧编号按该文第 7 节换算） |
+| 11 `feat/memory` | Mac 上完成：迁移 010（memory、chat_message 加 proactive / ref_id）；停 10 分钟整理记忆（抽取、本地合并去重）、bge-small-zh 在识别服务里本地向量化（没有就退回二元组、好了补算）、0.6 / 0.25 / 0.15 检索前 5 进上下文、删除全部记忆（连聊天记录，课表任务保留）；主动消息：问进度 / 截止风险由人物在聊天里说并回写提醒条、记忆到期跟进只问一次、每天第一次问候（先用主窗口获得焦点代替回到桌面）、关心类每小时最多一条、断网模板；Alice 老师人设与切换、设置 → 人物；SPEC-AI-3 本机假接口 + 真 bge：3 件计划按时各跟进 1 次、删除后 0 次跟进 / 0 次提及（对照组不删时 20 次命中），阈值标定同一件事 11/12 合并、不同的事 0/18 误并、检索前 5 命中 12/12；`npm run evidence:memory` 38 个测试通过，`npm test` 全过，`npm run smoke` 15 项全过；12-02 真模型（deepseek-flash + 真 bge）记忆测试 SPEC-AI-3 全过（`evidence/memory/`）。**Windows 上还没跑过（15 号 PyInstaller 要带 bge 模型到 resources/models）** |
+| 12–15 | 未开始（2026-12-02 把原来的 8–15 号合并成 8 个分支，见 `功能分支.md`；代码注释里的旧编号按该文第 7 节换算） |

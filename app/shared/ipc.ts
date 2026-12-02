@@ -3,6 +3,7 @@
  * 渲染进程不开 Node，只能通过 preload 暴露的 window.gsd 调这里列出来的通道。
  * 新功能要加通道：在 IpcInvokeMap 里加一行，主进程 ipc.ts 里注册处理函数，类型会自动对上。
  */
+import type { MemcheckReport, PersonaView } from './memory'
 import type { Appearance } from './appearance'
 import type { AppEvent } from './events'
 import type {
@@ -30,6 +31,7 @@ import type {
   ModelConfig,
   ModelConfigView,
   ModelTestResult,
+  PersonaId,
   ProviderId,
   ToolcheckReport,
 } from './chat'
@@ -183,6 +185,14 @@ export interface IpcInvokeMap {
   'model:latency': { args: []; result: LatencyReport }
   /** 工具调用话术测试（10 号，SPEC-AI-1 / SC-5 / AI-2，只有开发版）；进度走 CHAT_STREAM_CHANNEL 的 toolcheck */
   'model:toolcheck': { args: []; result: ToolcheckReport }
+  /** 人物（11 号）：两个对话对象、当前是谁、记忆的个数和向量模型状态（没有记忆清单） */
+  'persona:get': { args: []; result: PersonaView }
+  /** 切换对话对象（回复中不能切）；页面收到 CHAT_STREAM_CHANNEL 的 reset 后重读记录 */
+  'persona:set': { args: [id: PersonaId]; result: PersonaView }
+  /** 删除全部记忆：连两个人物的聊天记录一起清；课表、任务、作息保留 */
+  'memory:clearAll': { args: []; result: { memories: number; messages: number } }
+  /** 记忆测试（SPEC-AI-3，只有开发版）：全新内存库里走一遍；进度走 CHAT_STREAM_CHANNEL 的 memcheck */
+  'memory:memcheck': { args: []; result: MemcheckReport }
 }
 
 export type IpcChannel = keyof IpcInvokeMap
@@ -241,6 +251,10 @@ export const IPC_CHANNELS = [
   'model:test',
   'model:latency',
   'model:toolcheck',
+  'persona:get',
+  'persona:set',
+  'memory:clearAll',
+  'memory:memcheck',
 ] as const satisfies readonly IpcChannel[]
 
 /** preload 暴露给页面的接口（window.gsd） */

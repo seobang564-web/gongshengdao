@@ -4,20 +4,23 @@
  * 记录从主进程读（只存在本机）；发一句以后伊蕾娜的回复一个字一个字地出来（流式）。
  * 回复的时候发送键变成「停止」。换了备用模型、离线回复、停止的，气泡下面有一行小字。状态在 src/chat.ts。
  * 10 号：聊天工具执行后，回复下面跟卡片（ChatCard.vue：结果卡可撤销、待确认卡三个按钮）。
+ * 11 号：头部名字下面一个两段的小切换（伊蕾娜 | Alice 老师），回复中不能切；两个人物各自一串记录，记忆共用。
+ * 人物先开口的消息和普通回复一样显示（data-proactive 标出来给 smoke 用）。岛屿画面不跟着切。
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { ELAINA } from '@shared/chat'
-import { GREETING, chatError, hasMore, initChat, loadOlder, loaded, messages, sendChat, stopChat, turnId } from '../chat'
+import { PERSONA_IDS, PERSONAS } from '@shared/chat'
+import { chatError, greeting, hasMore, initChat, loadOlder, loaded, messages, persona, personaCard, sendChat, stopChat, switchPersona, turnId } from '../chat'
 import AppIcon from './AppIcon.vue'
 import ChatCard from './ChatCard.vue'
 import LeafSprig from './LeafSprig.vue'
 
-const NAME = ELAINA.name
+const NAME = computed(() => personaCard.value.name)
 /**
- * 头像放在 public/local/avatar.png，那个文件夹不进仓库（人物形象有版权）。
+ * 头像放在 public/local/avatar.png（伊蕾娜）、teacher.png（Alice 老师），那个文件夹不进仓库（人物形象有版权）。
  * 没有这个文件时显示一顶魔女帽的剪影。
  */
-const avatarUrl = new URL('local/avatar.png', document.baseURI).href
+const AVATAR_FILE = { elaina: 'avatar.png', teacher: 'teacher.png' } as const
+const avatarUrl = computed(() => new URL(`local/${AVATAR_FILE[persona.value]}`, document.baseURI).href)
 const avatarOk = ref(true)
 
 const draft = ref('')
@@ -25,6 +28,10 @@ const list = ref<HTMLElement | null>(null)
 const busy = computed(() => turnId.value !== null)
 /** 用户往上翻了就不自动滚到底，免得读旧记录时被拽下去 */
 let stick = true
+watch(persona, () => {
+  avatarOk.value = true
+  stick = true
+})
 
 function toBottom(smooth = true) {
   void nextTick(() => list.value?.scrollTo({ top: list.value.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }))
@@ -88,6 +95,21 @@ onMounted(async () => {
         <div>
           <h2>{{ NAME }}</h2>
           <p class="status"><span class="dot" aria-hidden="true"></span>{{ busy ? '正在回复…' : '在线' }}</p>
+          <div class="who" role="radiogroup" aria-label="和谁聊">
+            <button
+              v-for="id in PERSONA_IDS"
+              :key="id"
+              type="button"
+              role="radio"
+              :aria-checked="persona === id"
+              :class="{ on: persona === id }"
+              :disabled="busy && persona !== id"
+              :data-smoke="`persona-${id}`"
+              @click="switchPersona(id)"
+            >
+              {{ PERSONAS[id].label }}
+            </button>
+          </div>
         </div>
         <LeafSprig class="corner" />
       </header>
@@ -100,9 +122,9 @@ onMounted(async () => {
               <path d="M32 9c5 6 9 15 10.5 25.5L56 39c-6 5-15 8-24 8S14 44 8 39l13.5-4.5C23 24 27 15 32 9z" />
             </svg>
           </span>
-          <div class="bubble"><p>{{ GREETING }}</p></div>
+          <div class="bubble"><p>{{ greeting }}</p></div>
         </li>
-        <li v-for="m in messages" :key="m.key" :class="m.from" data-smoke="chat-msg" :data-from="m.from" :data-streaming="m.streaming ? '1' : '0'">
+        <li v-for="m in messages" :key="m.key" :class="m.from" data-smoke="chat-msg" :data-from="m.from" :data-streaming="m.streaming ? '1' : '0'" :data-proactive="m.proactive ?? ''">
           <span v-if="m.from === 'her'" class="avatar small">
             <img v-if="avatarOk" :src="avatarUrl" alt="" />
             <svg v-else viewBox="0 0 64 64" aria-hidden="true">
@@ -194,6 +216,37 @@ h2 {
   border-radius: 50%;
   background: var(--ok);
   animation: ripple 2.6s var(--ease-out) infinite;
+}
+/* 和谁聊：两段的小切换 */
+.who {
+  display: inline-flex;
+  margin-top: 7px;
+  padding: 2px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+}
+.who button {
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  padding: 5px 11px;
+  color: var(--ink-2);
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+.who button.on {
+  color: var(--leaf-ink);
+  background: var(--leaf);
+  font-weight: 700;
+}
+.who button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 .corner {
   position: absolute;
@@ -360,7 +413,7 @@ input {
 input::placeholder {
   color: var(--ink-3);
 }
-button {
+form button {
   flex: none;
   display: grid;
   place-items: center;
@@ -373,17 +426,17 @@ button {
   cursor: pointer;
   transition: transform 0.25s var(--ease-spring);
 }
-button .icon {
+form button .icon {
   width: 22px;
   height: 22px;
 }
-button:hover {
+form button:hover {
   transform: translateX(2px) rotate(-6deg);
 }
-button:active {
+form button:active {
   transform: scale(0.92);
 }
-button.stop:hover {
+form button.stop:hover {
   transform: none;
 }
 

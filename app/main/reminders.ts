@@ -122,7 +122,7 @@ export class ReminderService {
     this.writer = deps.writer ?? templateWriter
   }
 
-  /** 16 号分支换成模型生成的文案时用 */
+  /** 11 号：换成「模板 + 人物在聊天里说」的 writer（ProactiveService.writer） */
   setWriter(writer: ReminderWriter): void {
     this.writer = writer
   }
@@ -188,7 +188,24 @@ export class ReminderService {
       this.log?.info('reminders', d.quiet ? '睡觉时段，只记下了提醒' : '发了提醒', { id, kind: d.kind, notified })
       out.push({ id, kind: d.kind, quiet: d.quiet, title: d.title, body, notified, dueAt: d.dueAt, firedAt: nowMs })
     }
+    // 11 号：让人物在聊天里说（异步，生成好了调 rewriteBody）；出错不影响提醒
+    if (this.writer.after) {
+      for (const { d, id, body } of written) {
+        try {
+          this.writer.after({ id, kind: d.kind, quiet: d.quiet, draft: d.draft, body })
+        } catch (e) {
+          this.log?.warn?.('reminders', '文案后续处理出错', { id, err: e instanceof Error ? e.message : String(e) })
+        }
+      }
+    }
     return out
+  }
+
+  /** 人物用自己的口吻说了这条提醒（11 号）：提醒条里也换成这句。返回有没有改到 */
+  rewriteBody(id: number, body: string): boolean {
+    const text = body.trim()
+    if (!text) return false
+    return this.db.run('UPDATE reminder SET body = ? WHERE id = ?', text.slice(0, 500), id).changes > 0
   }
 
   private courses(date: string): DueCourse[] {

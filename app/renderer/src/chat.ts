@@ -6,9 +6,15 @@
  *   done     定稿：换成库里存的那一条；换了模型 / 离线 / 停止的在气泡下面写一行小字
  *   changed  主进程里改了待办 / 课表（10 号：聊天工具、卡片按钮）：重读
  * 10 号：回复下面可以有卡片（结果卡可撤销、待确认卡三个按钮），按钮走 chat:card，主进程处理完换成新的卡片。
+ * 11 号：
+ *   start（带 proactive）  人物先开口：页面没发过这一轮，自己开一个气泡
+ *   reset                  切换了对话对象 / 删除了全部记忆：换人、重读记录
+ *   changed: reminders     提醒的话被人物改写了：提醒条重读
  */
-import { ref } from 'vue'
-import { ELAINA, type CardAction, type ChatCardView, type ChatMessageView, type ChatStreamEvent, type OfflineReason } from '@shared/chat'
+import { computed, ref } from 'vue'
+import { PERSONAS, type CardAction, type ChatCardView, type ChatMessageView, type ChatStreamEvent, type OfflineReason, type PersonaId } from '@shared/chat'
+import type { ProactiveKind } from '@shared/proactive'
+import { reloadReminders } from './reminders'
 import { errorText, reloadTimetable } from './timetable'
 import { reloadTodo } from './todo'
 
@@ -26,6 +32,8 @@ export interface UiMessage {
   needKey?: boolean
   /** 这句回复下面的卡片（10 号） */
   cards?: ChatCardView[]
+  /** 人物先开口的（11 号） */
+  proactive?: ProactiveKind
 }
 
 const PAGE = 50
@@ -36,6 +44,9 @@ export const hasMore = ref(true)
 /** 正在回的那一轮；null = 没在回，可以发 */
 export const turnId = ref<string | null>(null)
 export const chatError = ref<string | null>(null)
+/** 当前对话对象（11 号）；切换走 switchPersona */
+export const persona = ref<PersonaId>('elaina')
+export const personaCard = computed(() => PERSONAS[persona.value])
 
 export const OFFLINE_HINT: Record<OfflineReason, string> = {
   no_key: '还没填模型密钥，这是离线回复',
@@ -45,6 +56,7 @@ export const OFFLINE_HINT: Record<OfflineReason, string> = {
 function fromView(m: ChatMessageView): UiMessage {
   const ui: UiMessage = { key: `m${m.id}`, id: m.id, from: m.role === 'user' ? 'me' : 'her', text: m.content }
   if (m.cards?.length) ui.cards = m.cards
+  if (m.proactive) ui.proactive = m.proactive
   if (m.status === 'offline' || m.status === 'error') ui.hint = '离线回复'
   if (m.status === 'stopped') ui.hint = '已停止'
   return ui
@@ -56,10 +68,24 @@ let tmp = 0
 let early: ChatStreamEvent[] = []
 
 function onStream(e: ChatStreamEvent): void {
-  if (e.kind === 'latency' || e.kind === 'toolcheck') return
+  if (e.kind === 'latency' || e.kind === 'toolcheck' || e.kind === 'memcheck') return
   if (e.kind === 'changed') {
     if (e.scopes.includes('timetable')) void reloadTimetable()
     if (e.scopes.includes('todo')) void reloadTodo()
+    if (e.scopes.includes('reminders')) void reloadReminders()
+    return
+  }
+  if (e.kind === 'reset') {
+    persona.value = e.persona
+    turnId.value = null
+    void reloadHistory()
+    return
+  }
+  // 人物先开口：没有在回的就开一个气泡接住（页面正要发的那句会被主进程以「正在说」拒绝）
+  if (e.kind === 'start' && e.proactive && turnId.value === null) {
+    if (e.persona && e.persona !== persona.value) return
+    turnId.value = e.turnId
+    messages.value.push({ key: `t${++tmp}`, id: null, from: 'her', text: '', streaming: true, proactive: e.proactive })
     return
   }
   if (e.turnId !== turnId.value) {
@@ -97,11 +123,7 @@ function onStream(e: ChatStreamEvent): void {
   turnId.value = null
 }
 
-/** 第一次打开面板时调：订阅流、读最新的记录 */
-export async function initChat(): Promise<void> {
-  if (started) return
-  started = true
-  window.gsd.onChatStream(onStream)
+async function reloadHistory(): Promise<void> {
   try {
     const list = await window.gsd.invoke('chat:history', { limit: PAGE })
     messages.value = list.map(fromView)
@@ -111,6 +133,30 @@ export async function initChat(): Promise<void> {
     chatError.value = errorText(e)
   } finally {
     loaded.value = true
+  }
+}
+
+/** 第一次打开面板时调：订阅流、读当前人物和最新的记录 */
+export async function initChat(): Promise<void> {
+  if (started) return
+  started = true
+  window.gsd.onChatStream(onStream)
+  try {
+    persona.value = (await window.gsd.invoke('persona:get')).current
+  } catch {
+    // 读不到就先按伊蕾娜
+  }
+  await reloadHistory()
+}
+
+/** 切换对话对象（回复中不能切）；主进程切好后推 reset，页面重读 */
+export async function switchPersona(id: PersonaId): Promise<void> {
+  if (id === persona.value || turnId.value) return
+  try {
+    await window.gsd.invoke('persona:set', id)
+    chatError.value = null
+  } catch (e) {
+    chatError.value = errorText(e)
   }
 }
 
@@ -169,4 +215,4 @@ export async function cardAction(cardId: number, action: CardAction): Promise<vo
 }
 
 /** 还没有记录时显示的开场白（不存库，不发给模型） */
-export const GREETING = ELAINA.greeting
+export const greeting = computed(() => personaCard.value.greeting)

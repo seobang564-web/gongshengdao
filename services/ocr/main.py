@@ -2,7 +2,7 @@
 
 做什么
     由 Electron 主进程拉起的 Python 子进程。ping / version 验证主进程和 Python 能互通；
-    timetable.* 是课表识别（8 号分支，timetable/ 目录）；记忆向量化（11 号分支）以后在这里登记方法。
+    timetable.* 是课表识别（8 号分支，timetable/ 目录）；embed.* 是记忆向量化（11 号分支，memory/ 目录，bge-small-zh）。
 
     课表识别要 .venv 里的依赖（services/ocr/requirements.txt）。依赖在第一次调用时才 import：
     没装依赖时服务照样能起来、ping 照样通，只有 timetable.recognize 报 deps_missing（SPEC-0-4）。
@@ -19,7 +19,7 @@ import platform
 from rpc import method, serve
 
 SERVICE = "gsd-ocr"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 
 @method("ping")
@@ -74,6 +74,42 @@ def timetable_recognize(params):
         return rec.recognize(params)
     except engine.DepsMissing as e:
         raise DepsMissingError("deps_missing: %s" % e)
+
+
+def _embed():
+    try:
+        from memory import embed
+    except ImportError as e:
+        raise DepsMissingError("deps_missing: %s" % e)
+    return embed
+
+
+@method("embed.status")
+def embed_status(params):
+    """向量化的依赖、模型文件在不在：params = {modelDir}"""
+    return _embed().status(params.get("modelDir"))
+
+
+@method("embed.texts")
+def embed_texts(params):
+    """把几句话变成向量：params = {modelDir, texts: [...]}；返回 {model, dim, vectors: [base64 的 float32 小端]}"""
+    embed = _embed()
+    texts = params.get("texts")
+    if not isinstance(texts, list) or not all(isinstance(t, str) for t in texts):
+        raise ValueError("texts 要是字符串数组")
+    if len(texts) > 64:
+        raise ValueError("一次最多 64 句")
+    try:
+        vectors = embed.embed_b64(texts, params.get("modelDir"))
+    except embed.DepsMissing as e:
+        raise DepsMissingError("deps_missing: %s" % e)
+    except embed.ModelMissing as e:
+        raise ModelMissingError("model_missing: %s" % e)
+    return {"model": embed.NAME, "dim": embed.DIM, "vectors": vectors}
+
+
+class ModelMissingError(Exception):
+    """主进程认 model_missing 这个前缀"""
 
 
 if __name__ == "__main__":

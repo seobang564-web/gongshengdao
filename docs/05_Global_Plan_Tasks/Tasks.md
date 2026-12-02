@@ -54,9 +54,9 @@
 | T-P3-01 | 模型调用层（主 / 备切换、流式输出） | SPEC-AI-4/5 | 9 chat | ✅ Mac 上：`app/main/llm/`（OpenAI 兼容、流式 SSE、DeepSeek → 通义千问 → 离线回复，10 秒无首字 / 出错 / 断流切换，密钥 safeStorage，日志只记模型、耗时、工具名、是否切换），本机假接口测试全过，SPEC-AI-5 ✅（`evidence/chat/`）。12-02 真密钥：两家测试连接都通，50 次首字中位数 1110 ms（SPEC-AI-4 ✅，`latency.json`）；故意填错密钥的切换演示待补；Windows 上还没跑过（safeStorage 用 DPAPI、net.fetch 走系统代理，15 号验） |
 | T-P3-02 | 聊天窗口与上下文拼接（课表、待办、记忆、人设） | 对话样例 | 9 chat | ✅ Mac 上：右边聊天面板接真数据、流式逐字、停止；迁移 008（chat_message、chat_summary），记录只在本机；上下文「人设 → 规则 → 日程快照 → 记忆空位 → 摘要 → 最近 20 轮」≤ 6000 字；伊蕾娜人设卡；smoke 的 chat 一项全过。12-02 用户和真模型聊过（8 句，首字中位数 1550 ms，`real_run.json` 只记耗时）；记忆、老师人设在 11 号；Windows 上还没跑过 |
 | T-P3-03 | 工具调用：新增任务、记录进度、调课 + 口头答应检测 | SPEC-AI-1/2、SC-5 | 10 chat-tools | ✅ Mac 上完成：6 个工具（`app/main/chat-tools.ts`）接 TodoService / RescheduleService，查询直接执行、新增出结果卡片可撤销、改动出待确认卡片；耗时必须是用户说过的、截止晚于现在（主进程硬检查）；「嘴上答应」检测后重新生成；迁移 009（chat_card）；本机假接口 SPEC-SC-5 10/10、SPEC-AI-2 5/5，95 个测试、smoke 14 项全过；12-02 真模型（deepseek-flash）话术集 45 句全过：AI-1 30/30、闲聊误触发 0，SC-5 10/10 追问，AI-2 5/5（`evidence/chat_tools/`）。**Windows 上还没跑过（15 号）** |
-| T-P3-04 | 记忆抽取、检索、删除 | SPEC-AI-3（删除部分） | 11 memory | ⬜ |
-| T-P3-05 | 人物主动消息：进度询问、截止风险、记忆到期跟进、每日问候（跟进从 T-P3-04 拆出） | SPEC-AI-3（跟进部分） | 11 memory | ⬜ |
-| T-P3-06 | 人设卡（伊蕾娜、老师）与切换 | 规约里没有对应条目 | 11 memory | ⬜ |
+| T-P3-04 | 记忆抽取、检索、删除 | SPEC-AI-3（删除部分） | 11 memory | ✅ Mac 上完成：迁移 010（memory）；停 10 分钟用模型抽取（`purpose: 'memory'`）、本地合并去重（余弦 ≥ 0.85，真 bge 标定）、bge-small-zh-v1.5 在识别服务里本地向量化（`services/ocr/memory/`，没加依赖；模型文件不进 Git，`fetch_embed_model.py` 下载）、没模型时退回二元组并在好了以后补算；0.6 / 0.25 / 0.15 检索前 5 进上下文 ≤ 800 字；设置 → 人物「删除全部记忆」连聊天记录清空、课表任务保留；SPEC-AI-3 删除部分本机假接口和 12-02 真模型都是 0 次提及（`evidence/memory/`）。**Windows 上还没跑过（15 号 PyInstaller 要把 bge 模型带进 resources/models，`embed.*` 也要在 Windows 的识别服务里跑一遍）** |
+| T-P3-05 | 人物主动消息：进度询问、截止风险、记忆到期跟进、每日问候（跟进从 T-P3-04 拆出） | SPEC-AI-3（跟进部分） | 11 memory | ✅ Mac 上完成：`ChatService.speak` 人物先开口（流式、存 chat_message 标 proactive、不给工具、断网模板）；问进度 / 截止风险接 7 号 `ReminderService.setWriter`（新的 `after`），人物说完回写提醒条；记忆到期跟进只问一次、过 3 天不问；每天第一次问候（12 号以前用主窗口获得焦点代替回到桌面）；关心类每小时最多一条、睡觉时段不说、正在聊就排队；SPEC-AI-3 跟进部分本机假接口和 12-02 真模型都是 3/3 按时各 1 次。**12 号做桌面层后把「回到桌面」换成真的；Windows 上还没跑过** |
+| T-P3-06 | 人设卡（伊蕾娜、老师）与切换 | 规约里没有对应条目 | 11 memory | ✅ Mac 上完成：Alice 老师人设卡（用户 12-02 定的名字）、聊天面板顶上切换、设置 → 人物；聊天记录按人物分、记忆共用、回复中不能切、岛屿画面不切；`tests/persona.test.ts`、smoke 的 memory 一项。老师头像 `public/local/teacher.png` 不进仓库，用户自己放。**Windows 上还没跑过** |
 
 ## 5. P4 桌面
 | 编号 | 任务 | 验证 | 分支 | 状态 |
