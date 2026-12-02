@@ -29,6 +29,8 @@ export interface LlmMessage {
   content: string | ContentPart[] | null
   tool_calls?: ToolCall[]
   tool_call_id?: string
+  /** DeepSeek 思考模式：同一轮工具调用往返时要把上一步的推理原样带回去（10 号） */
+  reasoning_content?: string
 }
 
 /** 工具定义（OpenAI 的 function calling 格式），10 号分支用 */
@@ -96,6 +98,8 @@ export interface ChatResult {
   totalMs: number
   finishReason: string | null
   attempts: Attempt[]
+  /** 思考模型的推理过程（不显示、不存库；工具往返时带回给同一家） */
+  reasoning?: string
 }
 
 export interface LlmClientOptions {
@@ -165,6 +169,7 @@ class AttemptError extends Error {
 
 interface AttemptOk {
   text: string
+  reasoning: string
   toolCalls: ToolCall[]
   finishReason: string | null
   firstTokenMs: number | null
@@ -248,6 +253,7 @@ export class LlmClient {
       totalMs,
       finishReason: result?.finishReason ?? null,
       attempts,
+      reasoning: result?.reasoning ?? '',
     }
     this.record(req, out, result?.usage ?? null)
     return out
@@ -355,13 +361,14 @@ export class LlmClient {
           type: 'function' as const,
           function: { name: t.name ?? '', arguments: t.arguments ?? '' },
         }))
-        return { text: d.content, toolCalls, finishReason: d.finishReason, firstTokenMs: this.now() - t0, usage: d.usage }
+        return { text: d.content, reasoning: d.reasoning, toolCalls, finishReason: d.finishReason, firstTokenMs: this.now() - t0, usage: d.usage }
       }
 
       if (!res.body) throw new AttemptError('bad_response')
       const reader = res.body.getReader()
       const parser = new SseParser()
       let text = ''
+      let reasoning = ''
       let firstTokenMs: number | null = null
       let alive = false
       let finishReason: string | null = null
@@ -375,6 +382,7 @@ export class LlmClient {
         const visible = d.content.length > 0 || d.toolCalls.length > 0
         if (visible && firstTokenMs === null) firstTokenMs = this.now() - t0
         // 推理过程（思考模型）不显示，但说明对方还活着，不算「10 秒没响应」
+        if (d.reasoning) reasoning += d.reasoning
         if (visible || d.reasoning) {
           alive = true
           arm(this.stallTimeoutMs, 'stalled')
@@ -415,7 +423,7 @@ export class LlmClient {
       const toolCalls = [...calls.entries()]
         .sort((a, b) => a[0] - b[0])
         .map(([i, c]) => ({ id: c.id ?? `call_${i}`, type: 'function' as const, function: { name: c.name, arguments: c.arguments } }))
-      return { text, toolCalls, finishReason, firstTokenMs, usage }
+      return { text, reasoning, toolCalls, finishReason, firstTokenMs, usage }
     } finally {
       clearTimeout(watchdog)
       clearTimeout(total)

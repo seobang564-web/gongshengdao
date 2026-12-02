@@ -4,13 +4,14 @@
  *   确认调整  按方案写进去（主进程会按现在再算一遍，对不上就换成新方案让用户再看）
  *   暂不调整  改动照样生效（班会照样开），冲突的段留在原处、在待办卡上标红；减量、重新安排的暂不调整什么都不写
  *   ×（放弃） 什么都不写：不加这个活动、不撤销这条调课……
- * 全局只有一张，挂在 App.vue；内容来自 reschedule.ts 的 pending。文案用 @shared/reschedule 的 proposalLines
- * （14 号分支聊天里的确认卡片也用同一套文案）。
+ * 全局只有一张，挂在 App.vue；内容来自 reschedule.ts 的 pending。文案用 @shared/reschedule 的 proposalLines，
+ * 三行内容在 ProposalRows.vue，10 号聊天里的待确认卡片（ChatCard.vue）也用它。
  */
 import { computed, onMounted, ref } from 'vue'
 import { proposalLines, type ChangeKind } from '@shared/reschedule'
 import { confirmPending, discardPending, keepPending, pending, pendingNote } from '../reschedule'
 import AppIcon from './AppIcon.vue'
+import ProposalRows from './ProposalRows.vue'
 
 const dialog = ref<HTMLDialogElement | null>(null)
 onMounted(() => dialog.value?.showModal())
@@ -68,30 +69,7 @@ function onCancel(e: Event) {
       </button>
     </header>
 
-    <dl class="rows">
-      <div class="row before">
-        <dt>原安排</dt>
-        <dd>
-          <span v-for="(l, i) in lines.before" :key="l" :class="{ clash: lines.beforeClash[i] }">{{ l }}</span>
-        </dd>
-      </div>
-      <div class="row cause">
-        <dt>{{ lines.cause.label }}</dt>
-        <dd>
-          <span>{{ lines.cause.text }}</span>
-        </dd>
-      </div>
-      <div class="row after">
-        <dt>建议调整</dt>
-        <dd data-smoke="reschedule-after">
-          <span v-for="l in lines.after" :key="l">{{ l }}</span>
-        </dd>
-      </div>
-    </dl>
-
-    <ul v-if="lines.notes.length" class="notes">
-      <li v-for="n in lines.notes" :key="n"><AppIcon name="alert" />{{ n }}</li>
-    </ul>
+    <ProposalRows :lines="lines" />
     <p v-if="pendingNote" class="note-strong" role="status">{{ pendingNote }}</p>
 
     <footer>
@@ -153,66 +131,6 @@ h2 {
   height: 18px;
 }
 
-.rows {
-  margin: 10px 22px 0;
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
-  background: var(--card);
-}
-.row {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  gap: 12px;
-  padding: 11px 14px;
-}
-.row + .row {
-  border-top: 1px dashed var(--line-strong);
-}
-dt {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--ink-2);
-  line-height: 1.6;
-}
-dd {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin: 0;
-  font-size: 15.5px;
-  font-weight: 600;
-  line-height: 1.6;
-}
-.before dd span.clash {
-  color: var(--bad);
-  text-decoration: line-through;
-  text-decoration-thickness: 1.5px;
-}
-.after dt,
-.after dd {
-  color: var(--ok);
-}
-
-.notes {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 10px 22px 0;
-  font-size: 13.5px;
-}
-.notes li {
-  display: flex;
-  gap: 6px;
-  align-items: flex-start;
-}
-.notes .icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
-  color: var(--warn);
-}
 .note-strong {
   margin: 10px 22px 0;
   font-size: 14px;

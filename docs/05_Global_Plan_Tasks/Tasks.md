@@ -53,7 +53,7 @@
 |---|---|---|---|---|
 | T-P3-01 | 模型调用层（主 / 备切换、流式输出） | SPEC-AI-4/5 | 9 chat | ✅ Mac 上：`app/main/llm/`（OpenAI 兼容、流式 SSE、DeepSeek → 通义千问 → 离线回复，10 秒无首字 / 出错 / 断流切换，密钥 safeStorage，日志只记模型、耗时、工具名、是否切换），本机假接口测试全过，SPEC-AI-5 ✅（`evidence/chat/`）。12-02 真密钥：两家测试连接都通，50 次首字中位数 1110 ms（SPEC-AI-4 ✅，`latency.json`）；故意填错密钥的切换演示待补；Windows 上还没跑过（safeStorage 用 DPAPI、net.fetch 走系统代理，15 号验） |
 | T-P3-02 | 聊天窗口与上下文拼接（课表、待办、记忆、人设） | 对话样例 | 9 chat | ✅ Mac 上：右边聊天面板接真数据、流式逐字、停止；迁移 008（chat_message、chat_summary），记录只在本机；上下文「人设 → 规则 → 日程快照 → 记忆空位 → 摘要 → 最近 20 轮」≤ 6000 字；伊蕾娜人设卡；smoke 的 chat 一项全过。12-02 用户和真模型聊过（8 句，首字中位数 1550 ms，`real_run.json` 只记耗时）；记忆、老师人设在 11 号；Windows 上还没跑过 |
-| T-P3-03 | 工具调用：新增任务、记录进度、调课 + 口头答应检测 | SPEC-AI-1/2、SC-5 | 10 chat-tools | ⬜ |
+| T-P3-03 | 工具调用：新增任务、记录进度、调课 + 口头答应检测 | SPEC-AI-1/2、SC-5 | 10 chat-tools | ✅ Mac 上完成：6 个工具（`app/main/chat-tools.ts`）接 TodoService / RescheduleService，查询直接执行、新增出结果卡片可撤销、改动出待确认卡片；耗时必须是用户说过的、截止晚于现在（主进程硬检查）；「嘴上答应」检测后重新生成；迁移 009（chat_card）；本机假接口 SPEC-SC-5 10/10、SPEC-AI-2 5/5，95 个测试、smoke 14 项全过；12-02 真模型（deepseek-flash）话术集 45 句全过：AI-1 30/30、闲聊误触发 0，SC-5 10/10 追问，AI-2 5/5（`evidence/chat_tools/`）。**Windows 上还没跑过（15 号）** |
 | T-P3-04 | 记忆抽取、检索、删除 | SPEC-AI-3（删除部分） | 11 memory | ⬜ |
 | T-P3-05 | 人物主动消息：进度询问、截止风险、记忆到期跟进、每日问候（跟进从 T-P3-04 拆出） | SPEC-AI-3（跟进部分） | 11 memory | ⬜ |
 | T-P3-06 | 人设卡（伊蕾娜、老师）与切换 | 规约里没有对应条目 | 11 memory | ⬜ |

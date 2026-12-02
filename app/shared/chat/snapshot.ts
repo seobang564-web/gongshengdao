@@ -1,6 +1,7 @@
 /**
  * 日程快照（开题 5.3 的【现在】【今日课程】【今日待办】）：每次发消息时实时生成。
  * 数据由调用的人从已有的接口取（主进程：getDay(db, 日期) 和 TodoService.today()），这里只负责写成文字。纯函数。
+ * 10 号：阶段、截止后面带〔task_id、block_id〕，模型记进度时不用先查一遍。
  */
 import { WEEKDAY_SHORT, toClock, weekdayOf, type DayCourse, type DayInfo } from '../timetable'
 import type { Now } from '../schedule'
@@ -51,7 +52,7 @@ export function buildSnapshot(input: SnapshotInput): string {
   const blocks = todo.blocks.map((b) => {
     const st = blockState(b, now)
     const label = st === 'done' ? '已勾选' : BLOCK_STATE_NAMES[st]
-    return `${toClock(b.startMin)}-${toClock(b.endMin)} ${b.title}${b.count > 1 ? `（第${b.index}/${b.count}段）` : ''}（${label}）`
+    return `${toClock(b.startMin)}-${toClock(b.endMin)} ${b.title}${b.count > 1 ? `（第${b.index}/${b.count}段）` : ''}（${label}）〔task_id ${b.taskId}，block_id ${b.id}〕`
   })
   lines.push(`【今日待办】${list(blocks, '今天没有安排')}`)
 
@@ -63,12 +64,12 @@ export function buildSnapshot(input: SnapshotInput): string {
   const deadlines = todo.deadlines.map((d) => {
     const r = risky.get(d.taskId)
     const risk = r && r.shortfall > 0 ? (r.overdue ? '，已经过了截止还没做完' : `，按现在的安排截止前还差 ${minutesText(r.shortfall)}`) : ''
-    return `${d.title} ${deadlineText(d.deadline, now)}${risk}`
+    return `${d.title} ${deadlineText(d.deadline, now)}${risk}〔task_id ${d.taskId}〕`
   })
   if (deadlines.length) lines.push(`【截止】${list(deadlines, '')}`)
 
   if (todo.unplaced.length) lines.push(`【今天放不下】${list(todo.unplaced.map((u) => u.title), '')}`)
-  if (todo.confirm.length) lines.push(`【等用户回答「整个写完了吗」】${list(todo.confirm.map((c) => c.title), '')}`)
+  if (todo.confirm.length) lines.push(`【等用户回答「整个写完了吗」】${list(todo.confirm.map((c) => `${c.title}〔task_id ${c.taskId}〕`), '')}`)
 
   if (input.tomorrow) {
     const t = input.tomorrow

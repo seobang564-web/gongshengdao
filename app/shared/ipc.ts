@@ -21,6 +21,8 @@ import type { ReminderConfig, ReminderItem, ReminderSettingsView, SnoozeUntil } 
 import type { CheckResult, FinishAnswer, ScheduleSettings, TaskSummary, TodayView } from './todo'
 import type { ImportConfig, ImportInput, ImportMode, ImportSummary, ImportView } from './timetable-import'
 import type {
+  CardAction,
+  CardActionResult,
   ChatMessageView,
   ChatSendResult,
   ChatStreamEvent,
@@ -29,6 +31,7 @@ import type {
   ModelConfigView,
   ModelTestResult,
   ProviderId,
+  ToolcheckReport,
 } from './chat'
 
 /** 主进程把事件广播给所有窗口用的通道 */
@@ -166,6 +169,8 @@ export interface IpcInvokeMap {
   'chat:send': { args: [text: string]; result: ChatSendResult }
   /** 停止正在回的这一轮；返回有没有停 */
   'chat:stop': { args: [turnId: string]; result: boolean }
+  /** 聊天卡片上的按钮（10 号）：确认调整 / 暂不调整 / 放弃 / 撤销 */
+  'chat:card': { args: [cardId: number, action: CardAction]; result: CardActionResult }
   /** 设置 → 模型密钥：模型名、地址、有没有填密钥（密钥本身不给页面） */
   'model:getConfig': { args: []; result: ModelConfigView }
   'model:setConfig': { args: [config: ModelConfig]; result: ModelConfigView }
@@ -176,6 +181,8 @@ export interface IpcInvokeMap {
   'model:test': { args: [provider: ProviderId]; result: ModelTestResult }
   /** 首字耗时测试 50 次（SPEC-AI-4，只有开发版能用）；进度走 CHAT_STREAM_CHANNEL 的 latency */
   'model:latency': { args: []; result: LatencyReport }
+  /** 工具调用话术测试（10 号，SPEC-AI-1 / SC-5 / AI-2，只有开发版）；进度走 CHAT_STREAM_CHANNEL 的 toolcheck */
+  'model:toolcheck': { args: []; result: ToolcheckReport }
 }
 
 export type IpcChannel = keyof IpcInvokeMap
@@ -226,12 +233,14 @@ export const IPC_CHANNELS = [
   'chat:history',
   'chat:send',
   'chat:stop',
+  'chat:card',
   'model:getConfig',
   'model:setConfig',
   'model:setKey',
   'model:clearKey',
   'model:test',
   'model:latency',
+  'model:toolcheck',
 ] as const satisfies readonly IpcChannel[]
 
 /** preload 暴露给页面的接口（window.gsd） */

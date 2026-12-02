@@ -2,8 +2,8 @@
  * 聊天记录和摘要的读写（迁移 008）。只在本机，不上传（SPEC-0-3）。
  * 11 号「删除全部记忆」要连聊天记录一起清（开题 5.5），用 clearChat。
  */
-import type { ChatMessageView, ChatStatus, PersonaId } from '@shared/chat'
-import type { Turn } from '@shared/chat'
+import { toolNote, type CardStatus, type CardType, type ChatCardView, type ChatMessageView, type ChatStatus, type PersonaId, type ResultCardBody, type ToolName, type ToolRecord, type Turn } from '@shared/chat'
+import type { Proposal } from '@shared/reschedule'
 import type { Db } from './db'
 
 interface MessageRow {
@@ -15,13 +15,14 @@ interface MessageRow {
   created_at: number
 }
 
-const view = (r: MessageRow): ChatMessageView => ({
+const view = (r: MessageRow, cards: ChatCardView[] = []): ChatMessageView => ({
   id: r.id,
   role: r.role === 'user' ? 'user' : 'assistant',
   content: r.content,
   status: r.status,
   model: r.model,
   createdAt: r.created_at,
+  cards,
 })
 
 export interface NewMessage {
@@ -30,20 +31,103 @@ export interface NewMessage {
   content: string
   status?: ChatStatus
   model?: string | null
+  /** 这句回复执行过的工具（10 号），存 tool_calls 列 */
+  tools?: ToolRecord[]
   at: number
 }
 
 export function addMessage(db: Db, m: NewMessage): ChatMessageView {
   const r = db.run(
-    'INSERT INTO chat_message (persona, role, content, status, model, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    'INSERT INTO chat_message (persona, role, content, status, model, tool_calls, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
     m.persona,
     m.role,
     m.content,
     m.status ?? 'ok',
     m.model ?? null,
+    m.tools?.length ? JSON.stringify(m.tools) : null,
     m.at,
   )
   return view({ id: r.lastInsertRowid, role: m.role, content: m.content, status: m.status ?? 'ok', model: m.model ?? null, created_at: m.at })
+}
+
+// —— 卡片（迁移 009）——
+
+interface CardRow {
+  id: number
+  message_id: number
+  tool: ToolName
+  type: CardType
+  status: CardStatus
+  body: string
+  note: string | null
+}
+
+function cardView(r: CardRow): ChatCardView {
+  const body = JSON.parse(r.body) as unknown
+  const v: ChatCardView = { id: r.id, tool: r.tool, type: r.type, status: r.status }
+  if (r.type === 'result') v.result = body as ResultCardBody
+  else v.proposal = body as Proposal
+  if (r.note) v.note = r.note
+  return v
+}
+
+export interface NewCard {
+  messageId: number
+  tool: ToolName
+  type: CardType
+  status: CardStatus
+  body: ResultCardBody | Proposal
+  at: number
+}
+
+export function addCard(db: Db, c: NewCard): ChatCardView {
+  const r = db.run(
+    'INSERT INTO chat_card (message_id, tool, type, status, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    c.messageId,
+    c.tool,
+    c.type,
+    c.status,
+    JSON.stringify(c.body),
+    c.at,
+    c.at,
+  )
+  return getCard(db, r.lastInsertRowid)!
+}
+
+export function getCard(db: Db, id: number): ChatCardView | undefined {
+  const r = db.get<CardRow>('SELECT * FROM chat_card WHERE id = ?', id)
+  return r ? cardView(r) : undefined
+}
+
+/** 改卡片的状态（和方案、一句话）；返回新的样子 */
+export function updateCard(db: Db, id: number, patch: { status: CardStatus; body?: ResultCardBody | Proposal; note?: string | null; at: number }): ChatCardView {
+  db.run(
+    'UPDATE chat_card SET status = ?, body = COALESCE(?, body), note = COALESCE(?, note), updated_at = ? WHERE id = ?',
+    patch.status,
+    patch.body ? JSON.stringify(patch.body) : null,
+    patch.note ?? null,
+    patch.at,
+    id,
+  )
+  return getCard(db, id)!
+}
+
+function cardsOf(db: Db, messageIds: readonly number[]): Map<number, ChatCardView[]> {
+  const out = new Map<number, ChatCardView[]>()
+  if (!messageIds.length) return out
+  const rows = db.all<CardRow>(`SELECT * FROM chat_card WHERE message_id IN (${messageIds.map(() => '?').join(',')}) ORDER BY id`, ...messageIds)
+  for (const r of rows) {
+    const list = out.get(r.message_id) ?? []
+    list.push(cardView(r))
+    out.set(r.message_id, list)
+  }
+  return out
+}
+
+/** 一条记录（带卡片） */
+export function getMessage(db: Db, id: number): ChatMessageView | undefined {
+  const r = db.get<MessageRow>('SELECT id, role, content, status, model, created_at FROM chat_message WHERE id = ?', id)
+  return r ? view(r, cardsOf(db, [id]).get(id) ?? []) : undefined
 }
 
 /** 页面翻记录：比 before 早的最近 limit 条（不给 before 就是最新的），从早到晚。不含 tool */
@@ -57,7 +141,8 @@ export function listMessages(db: Db, persona: PersonaId, opts: { before?: number
     opts.before ?? Number.MAX_SAFE_INTEGER,
     limit,
   )
-  return rows.reverse().map(view)
+  const cards = cardsOf(db, rows.map((r) => r.id))
+  return rows.reverse().map((r) => view(r, cards.get(r.id) ?? []))
 }
 
 /**
@@ -65,15 +150,26 @@ export function listMessages(db: Db, persona: PersonaId, opts: { before?: number
  * 离线回复、停止的回复不进上下文。
  */
 export function contextTurns(db: Db, persona: PersonaId, afterId: number, limit = 400): Turn[] {
-  const rows = db.all<{ id: number; role: 'user' | 'assistant'; content: string }>(
-    `SELECT id, role, content FROM chat_message
+  const rows = db.all<{ id: number; role: 'user' | 'assistant'; content: string; tool_calls: string | null }>(
+    `SELECT id, role, content, tool_calls FROM chat_message
      WHERE persona = ? AND id > ? AND status = 'ok' AND role IN ('user', 'assistant')
      ORDER BY id DESC LIMIT ?`,
     persona,
     afterId,
     limit,
   )
-  return rows.reverse()
+  return rows.reverse().map((r) => {
+    const t: Turn = { id: r.id, role: r.role, content: r.content }
+    if (r.tool_calls) {
+      try {
+        const records = JSON.parse(r.tool_calls) as ToolRecord[]
+        if (Array.isArray(records) && records.length) t.note = toolNote(records)
+      } catch {
+        // 坏了就不带
+      }
+    }
+    return t
+  })
 }
 
 export interface Summary {

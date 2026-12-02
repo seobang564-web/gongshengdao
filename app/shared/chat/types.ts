@@ -1,6 +1,7 @@
 /**
  * 聊天（9 号分支）页面、主进程、测试共用的类型。不引用 Node 或 electron。
  */
+import type { ChatCardView } from './tools'
 
 /** 两家模型服务：DeepSeek 主、通义千问备（通义千问另管课表 AI 核验的 VL 模型） */
 export const PROVIDERS = ['deepseek', 'qwen'] as const
@@ -22,6 +23,8 @@ export interface ChatMessageView {
   /** 哪个模型回的；用户的话、离线回复是 null */
   model: string | null
   createdAt: number
+  /** 这句回复下面的卡片（10 号：工具执行结果、待确认方案）；没有是空数组 */
+  cards: ChatCardView[]
 }
 
 /** 离线的原因：两家都没填密钥 / 都连不上（出错、超时） */
@@ -31,14 +34,14 @@ export type OfflineReason = 'no_key' | 'unreachable'
  * 主进程推给页面的聊天流（通道 CHAT_STREAM_CHANNEL）。
  *   start    开始回这一轮（turnId = chat:send 返回的）
  *   delta    追加一段字
- *   restart  主模型答到一半断了，换备用模型从头答：已经显示的字清掉
+ *   restart  主模型答到一半断了，换备用模型从头答（或者 10 号检测到「嘴上答应」重新生成）：已经显示的字清掉
  *   done     这一轮结束：message 是存进库的那条回复（停止时没说出字就是 null）
  *   latency  首字耗时测试的进度（设置 → 模型密钥）
  */
 export type ChatStreamEvent =
   | { kind: 'start'; turnId: string }
   | { kind: 'delta'; turnId: string; text: string }
-  | { kind: 'restart'; turnId: string; provider: ProviderId }
+  | { kind: 'restart'; turnId: string; provider: ProviderId; /** switch 换了备用模型（默认）；regenerate 检测到「嘴上答应」重新生成（10 号） */ reason?: 'switch' | 'regenerate' }
   | {
       kind: 'done'
       turnId: string
@@ -49,6 +52,12 @@ export type ChatStreamEvent =
       stopped: boolean
     }
   | { kind: 'latency'; done: number; total: number; lastMs: number | null }
+  /** 主进程里改了待办 / 课表（聊天工具执行、卡片确认、撤销）：页面重读 */
+  | { kind: 'changed'; scopes: ChangeScope[] }
+  /** 工具话术测试（设置 → 模型密钥，开发版）的进度 */
+  | { kind: 'toolcheck'; done: number; total: number }
+
+export type ChangeScope = 'todo' | 'timetable'
 
 export function isChatStreamEvent(v: unknown): v is ChatStreamEvent {
   if (!v || typeof v !== 'object') return false
@@ -63,7 +72,10 @@ export function isChatStreamEvent(v: unknown): v is ChatStreamEvent {
     case 'done':
       return typeof o.turnId === 'string' && typeof o.switched === 'boolean' && typeof o.stopped === 'boolean'
     case 'latency':
+    case 'toolcheck':
       return typeof o.done === 'number' && typeof o.total === 'number'
+    case 'changed':
+      return Array.isArray(o.scopes) && o.scopes.every((s) => s === 'todo' || s === 'timetable')
     default:
       return false
   }
@@ -90,6 +102,8 @@ export interface ModelConfigView {
   encryption: boolean
   /** 开发版才有首字耗时测试 */
   latencyTest: boolean
+  /** 开发版才有工具调用话术测试（10 号） */
+  toolcheckTest: boolean
 }
 
 /** 测试连接的结果 */

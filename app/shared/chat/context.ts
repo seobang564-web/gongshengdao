@@ -21,6 +21,8 @@ export interface Turn {
   id: number
   role: 'user' | 'assistant'
   content: string
+  /** 这句回复执行过工具（10 号）：在它后面另起一条 system 记录，不混进回复里，免得模型学着写 */
+  note?: string
 }
 
 export interface ContextInput {
@@ -88,15 +90,19 @@ export function buildContext(input: ContextInput): ContextResult {
   const kept: Turn[][] = []
   let left = budget - system.length
   for (let i = all.length - 1; i >= 0; i--) {
-    const round = all[i].map((t) => ({ ...t, content: clip(t.content, MESSAGE_MAX) }))
-    const size = round.reduce((n, t) => n + t.content.length, 0)
+    const round = all[i].map((t) => ({ ...t, content: clip(t.content, MESSAGE_MAX), note: t.note ? clip(t.note, MESSAGE_MAX) : undefined }))
+    const size = round.reduce((n, t) => n + t.content.length + (t.note?.length ?? 0), 0)
     if (kept.length > 0 && size > left) break
     kept.unshift(round)
     left -= size
   }
   const turns = kept.flat()
-  const messages: ContextMessage[] = [{ role: 'system', content: system }, ...turns.map((t) => ({ role: t.role, content: t.content }))]
-  const turnChars = turns.reduce((n, t) => n + t.content.length, 0)
+  const messages: ContextMessage[] = [{ role: 'system', content: system }]
+  for (const t of turns) {
+    messages.push({ role: t.role, content: t.content })
+    if (t.note) messages.push({ role: 'system', content: t.note })
+  }
+  const turnChars = turns.reduce((n, t) => n + t.content.length + (t.note?.length ?? 0), 0)
   return {
     messages,
     sizes: {

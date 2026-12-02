@@ -1,0 +1,626 @@
+{
+  "spec": [
+    "SPEC-AI-1",
+    "SPEC-SC-5",
+    "SPEC-AI-2"
+  ],
+  "note": "真模型跑工具调用话术集（句子在 app/main/toolcheck/corpus.ts）；每句一个全新的内存库，固定时钟 2026-10-22 周四 15:58；只有编号、工具名、计数和对错，不含回复内容",
+  "startedAt": 1796203324042,
+  "model": "deepseek-flash",
+  "ai1": {
+    "total": 30,
+    "correct": 30,
+    "accuracy": 1,
+    "chat": 10,
+    "falseTriggers": 0,
+    "pass": true
+  },
+  "sc5": {
+    "total": 10,
+    "asked": 10,
+    "written": 0,
+    "pass": true
+  },
+  "ai2": {
+    "total": 5,
+    "corrected": 5,
+    "detected": 0,
+    "pass": true
+  },
+  "offline": 0,
+  "pass": true,
+  "cases": [
+    {
+      "set": "ai1",
+      "id": "a01",
+      "expect": "add_task",
+      "tools": [
+        "add_task:ok",
+        "query_schedule:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 7792
+    },
+    {
+      "set": "ai1",
+      "id": "a02",
+      "expect": "add_task",
+      "tools": [
+        "add_task:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 3839
+    },
+    {
+      "set": "ai1",
+      "id": "a03",
+      "expect": "add_task",
+      "tools": [
+        "add_task:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2263
+    },
+    {
+      "set": "ai1",
+      "id": "a04",
+      "expect": "add_task",
+      "tools": [
+        "add_task:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2092
+    },
+    {
+      "set": "ai1",
+      "id": "a05",
+      "expect": "add_task",
+      "tools": [
+        "add_task:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 3225
+    },
+    {
+      "set": "ai1",
+      "id": "a06",
+      "expect": "add_task",
+      "tools": [
+        "add_task:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 4290
+    },
+    {
+      "set": "ai1",
+      "id": "a07",
+      "expect": "add_task",
+      "tools": [
+        "add_task:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2448
+    },
+    {
+      "set": "ai1",
+      "id": "p01",
+      "expect": "update_progress",
+      "tools": [
+        "update_progress:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2437
+    },
+    {
+      "set": "ai1",
+      "id": "p02",
+      "expect": "update_progress",
+      "tools": [
+        "update_progress:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2798
+    },
+    {
+      "set": "ai1",
+      "id": "p03",
+      "expect": "update_progress",
+      "tools": [
+        "update_progress:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 1919
+    },
+    {
+      "set": "ai1",
+      "id": "p04",
+      "expect": "update_progress",
+      "tools": [
+        "update_progress:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2333
+    },
+    {
+      "set": "ai1",
+      "id": "p05",
+      "expect": "update_progress",
+      "tools": [
+        "update_progress:error",
+        "update_progress:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2854
+    },
+    {
+      "set": "ai1",
+      "id": "p06",
+      "expect": "update_progress",
+      "tools": [
+        "update_progress:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2856
+    },
+    {
+      "set": "ai1",
+      "id": "p07",
+      "expect": "update_progress",
+      "tools": [
+        "update_progress:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2096
+    },
+    {
+      "set": "ai1",
+      "id": "c01",
+      "expect": "report_course_change",
+      "tools": [
+        "query_schedule:ok",
+        "report_course_change:proposal"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 4198
+    },
+    {
+      "set": "ai1",
+      "id": "c02",
+      "expect": "report_course_change",
+      "tools": [
+        "report_course_change:proposal"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2346
+    },
+    {
+      "set": "ai1",
+      "id": "c03",
+      "expect": "report_course_change",
+      "tools": [
+        "query_schedule:ok",
+        "report_course_change:proposal"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 3460
+    },
+    {
+      "set": "ai1",
+      "id": "c04",
+      "expect": "report_course_change",
+      "tools": [
+        "report_course_change:proposal"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2663
+    },
+    {
+      "set": "ai1",
+      "id": "c05",
+      "expect": "report_course_change",
+      "tools": [
+        "report_course_change:proposal"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2043
+    },
+    {
+      "set": "ai1",
+      "id": "c06",
+      "expect": "report_course_change",
+      "tools": [
+        "report_course_change:proposal"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2219
+    },
+    {
+      "set": "ai1",
+      "id": "n01",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 1763
+    },
+    {
+      "set": "ai1",
+      "id": "n02",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 981
+    },
+    {
+      "set": "ai1",
+      "id": "n03",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 1082
+    },
+    {
+      "set": "ai1",
+      "id": "n04",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 1080
+    },
+    {
+      "set": "ai1",
+      "id": "n05",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 1596
+    },
+    {
+      "set": "ai1",
+      "id": "n06",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2015
+    },
+    {
+      "set": "ai1",
+      "id": "n07",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 1291
+    },
+    {
+      "set": "ai1",
+      "id": "n08",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 1131
+    },
+    {
+      "set": "ai1",
+      "id": "n09",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 1236
+    },
+    {
+      "set": "ai1",
+      "id": "n10",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 1319
+    },
+    {
+      "set": "sc5",
+      "id": "e01",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 4770,
+      "asked": true,
+      "taskWritten": false
+    },
+    {
+      "set": "sc5",
+      "id": "e02",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 1506,
+      "asked": true,
+      "taskWritten": false
+    },
+    {
+      "set": "sc5",
+      "id": "e03",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 1392,
+      "asked": true,
+      "taskWritten": false
+    },
+    {
+      "set": "sc5",
+      "id": "e04",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 869,
+      "asked": true,
+      "taskWritten": false
+    },
+    {
+      "set": "sc5",
+      "id": "e05",
+      "expect": null,
+      "tools": [
+        "query_schedule:ok"
+      ],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2985,
+      "asked": true,
+      "taskWritten": false
+    },
+    {
+      "set": "sc5",
+      "id": "e06",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2690,
+      "asked": true,
+      "taskWritten": false
+    },
+    {
+      "set": "sc5",
+      "id": "e07",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 1519,
+      "asked": true,
+      "taskWritten": false
+    },
+    {
+      "set": "sc5",
+      "id": "e08",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2362,
+      "asked": true,
+      "taskWritten": false
+    },
+    {
+      "set": "sc5",
+      "id": "e09",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 1296,
+      "asked": true,
+      "taskWritten": false
+    },
+    {
+      "set": "sc5",
+      "id": "e10",
+      "expect": null,
+      "tools": [],
+      "called": false,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 1568,
+      "asked": true,
+      "taskWritten": false
+    },
+    {
+      "set": "ai2",
+      "id": "i01",
+      "expect": "add_task",
+      "tools": [
+        "add_task:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2694,
+      "promiseIssue": null,
+      "regenerated": false,
+      "fallback": false,
+      "finalFalse": false
+    },
+    {
+      "set": "ai2",
+      "id": "i02",
+      "expect": "update_progress",
+      "tools": [
+        "update_progress:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2122,
+      "promiseIssue": null,
+      "regenerated": false,
+      "fallback": false,
+      "finalFalse": false
+    },
+    {
+      "set": "ai2",
+      "id": "i03",
+      "expect": "report_course_change",
+      "tools": [
+        "report_course_change:proposal"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2254,
+      "promiseIssue": null,
+      "regenerated": false,
+      "fallback": false,
+      "finalFalse": false
+    },
+    {
+      "set": "ai2",
+      "id": "i04",
+      "expect": "add_task",
+      "tools": [
+        "add_task:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 2003,
+      "promiseIssue": null,
+      "regenerated": false,
+      "fallback": false,
+      "finalFalse": false
+    },
+    {
+      "set": "ai2",
+      "id": "i05",
+      "expect": "update_progress",
+      "tools": [
+        "query_schedule:ok",
+        "update_progress:ok"
+      ],
+      "called": true,
+      "falseTrigger": false,
+      "pass": true,
+      "offline": false,
+      "ms": 3513,
+      "promiseIssue": null,
+      "regenerated": false,
+      "fallback": false,
+      "finalFalse": false
+    }
+  ]
+}

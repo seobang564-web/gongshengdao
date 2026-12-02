@@ -1,7 +1,7 @@
 # 共生岛 · 功能开发说明
 
 > 给做**功能开发**（课表、排程、聊天、桌面播放器）的对话看。美术（建模、动画、渲染）另有交接文档 `docs/04_Harness/交接文档_claude.md`，两边讲的不一样时，**功能开发以本文为准**。
-> 更新：2026-12-02（9 号分支 `feat/chat`：模型调用层与聊天）。
+> 更新：2026-12-02（10 号分支 `feat/chat-tools`：聊天里的工具调用）。
 
 ## 1. 先读什么
 | 要做的事 | 读 |
@@ -10,7 +10,7 @@
 | 判断做完没有 | `docs/02_规约/验收规约.md`（SPEC 编号）；任务状态在 `docs/05_Global_Plan_Tasks/Tasks.md` |
 | 接播放器、状态机 | `docs/04_Harness/播放器接入说明.md`、`木屋室内接入说明.md` |
 | 课表导入、接 AI 核验 | `docs/04_Harness/课表导入说明.md`、`docs/03_ADR/ADR-010_课表识别引擎.md` |
-| 调模型、接聊天、工具调用、记忆 | `docs/04_Harness/聊天接入说明.md` |
+| 调模型、接聊天、工具调用、记忆 | `docs/04_Harness/聊天接入说明.md`（工具调用见第 5 节） |
 | 桌面窗口 | `docs/03_ADR/ADR-008_桌面层窗口.md` |
 | 为什么这样选型 | `docs/03_ADR/`（数据库访问见 ADR-009） |
 
@@ -35,6 +35,7 @@ npm run evidence:reschedule  # 重排确认测试 + SPEC-SC-6 逐步结果写进
 npm run evidence:reminders   # 提醒测试 + 各场景时间线写进 evidence/reminders/
 npm run evidence:import      # 课表导入测试 + 合成集 / 真实集准确率、SPEC-TT-5/6 写进 evidence/timetable_import/（要 .venv）
 npm run evidence:chat        # 聊天测试 + SPEC-0-3 抓包、SPEC-AI-5 切换时间线写进 evidence/chat/（本机假接口，不连外网）
+npm run evidence:chat-tools  # 工具调用测试 + SPEC-SC-5 / AI-2 话术结果、话术集组成写进 evidence/chat_tools/（本机假接口）
 node scripts/reminder-demo.mjs  # 手动演示：临时数据启动应用，马上弹截止风险系统通知（先 npm run build）
 ```
 - `npm run smoke` 默认把结果写进 `evidence/app_scaffold/`；设 `GSD_SMOKE_OUT=evidence/<目录>` 改地方，`GSD_SMOKE_SHOTS=/,/timetable,/settings/term` 另外截这些页。
@@ -48,12 +49,13 @@ app/main/        主进程。index.ts 入口；db/ 数据库与迁移；log/ 日
                  ocr-bridge.ts 识别服务的桥；ipc.ts IPC 通道；smoke.ts 启动验证；todo.ts 待办（改库 + 重排）；
                  reschedule.ts 重排确认（出方案不写库，确认才写）；reminders.ts 提醒调度（每 30 秒按现在的状态算到点的）；
                  timetable-import.ts 课表导入（会话、临时目录、AI 核验接口）；ocr-python.ts 开发时用哪个 Python；
-                 chat.ts 聊天（存记录、拼上下文、流式推给页面、摘要）；llm/ 模型调用层（client 主备切换、sse、keys 密钥、
+                 chat.ts 聊天（存记录、拼上下文、模型 ⇄ 工具往返、嘴上答应重新生成、流式推给页面、摘要）；
+                 chat-tools.ts 聊天的 6 个工具（执行、卡片、撤销）；toolcheck/ 工具调用话术集与跑分；llm/ 模型调用层（client 主备切换、sse、keys 密钥、
                  models 设置页后台、vlm 课表多模态、latency 首字耗时、fake-server 测试用假接口）
 app/preload/     只暴露 window.gsd（invoke / onEvent / onNavigate）
 app/renderer/    Vue 3 页面，一个主窗口：左边栏（我的岛屿 / 今日待办 / 课程表 / 设置）｜中间的页面｜右边的聊天
                  src/pages.ts 页面表；src/pages/ 大栏目的页；src/settings/ 设置里的分页；
-                 src/components/ 标志、图标、小枝、草丛、聊天面板、待办卡、任务表单、临时活动表单、重排确认卡片、提醒条
+                 src/components/ 标志、图标、小枝、草丛、聊天面板、待办卡、任务表单、临时活动表单、重排确认卡片（三行内容在 ProposalRows）、聊天卡片 ChatCard、提醒条
                  src/timetable.ts、src/todo.ts、src/reschedule.ts、src/reminders.ts、src/chat.ts 页面这头的课表 / 待办 / 重排确认 / 提醒 / 聊天状态
                  public/local/ 只放本机的素材（头像），不进仓库
 app/shared/      主进程、页面、测试共用：events.ts 事件，ipc.ts 通道和类型；
@@ -167,9 +169,18 @@ blender/         美术流水线（功能开发不动）
 - 日志（name `llm`）每次调用一行：用途、模型、首字 / 总耗时、工具名、是否切换 / 离线、每家结果、字数和 token 数。**不传内容进去**，对方的错误说明也不记（只记 HTTP 状态和错误码）。
 - 聊天记录（迁移 008：`chat_message`、`chat_summary`）只在本机；`ChatService`（`app/main/chat.ts`）一次只答一句（`ChatBusyError`），流式事件走 `CHAT_STREAM_CHANNEL`（preload 的 `onChatStream`）。
 - 上下文（`@shared/chat` 的 `buildContext`）：人设卡 → 规则 → 日程快照（≤ 1200 字，`getDay` + `TodoService.today()`）→ 相关记忆（≤ 800，11 号 `setMemoryProvider`）→ 更早的摘要（≤ 600）→ 最近 20 轮，合计 ≤ 6000 字，超了先丢最早的轮。挤出最近 20 轮、没进摘要的攒够 4 轮做一次增量摘要，摘要请求只带这几轮（SPEC-0-3）。
-- 人设卡在 `@shared/chat/persona.ts`（伊蕾娜，只用于非商业课程演示）；规则 `CHAT_RULES` 现在是「还不能直接改日程」，10 号接工具后改。
+- 人设卡在 `@shared/chat/persona.ts`（伊蕾娜，只用于非商业课程演示）；规则 `CHAT_RULES` 是 10 号写的工具规则（见下一节）。
 - 课表多模态：`index.ts` 里有通义千问密钥时 `importer.setVlm(makeVlm(llm))`，密钥改了跟着刷新；VL 走 `kind: 'vl'`、不流式、85 秒超时。「没认出来」时页面先弹同意框，再调 `import:aiRecognize(会话, true)`。
-- smoke 换模型地址用 `LlmOverride`，只在 `GSD_SMOKE=1` 时生效。给 10、11 号的接口见 `聊天接入说明.md` 第 5 节。
+- smoke 换模型地址用 `LlmOverride`，只在 `GSD_SMOKE=1` 时生效。给 11 号的接口见 `聊天接入说明.md` 第 6 节。
+
+### 工具调用（10 号分支定的）
+- 6 个工具在 `@shared/chat/tools.ts`（`TOOL_SPECS`，OpenAI 格式），执行在主进程 `ChatTools`（`app/main/chat-tools.ts`）：`query_schedule` 直接执行；`add_task`、`update_progress`、没冲突的 `add_event` 执行后出**结果卡片**，可一键撤销；有冲突的 `add_event`、`report_course_change`、`reduce_daily` 只出**待确认卡片**（6 号的方案，`RescheduleService.propose`），用户在聊天里点「确认调整 / 暂不调整 / 放弃」才写。改库一律走 `TodoService` / `RescheduleService`，事件照发（聊天里说做完了 → `task_done`，`source: 'chat'`）。
+- 主进程硬检查，不靠模型自觉：预计耗时必须能在用户最近 3 句话里找到（`@shared/chat/duration.ts` 的 `parseDurations` / `estimateMatches`），否则回 `need_estimate` 让模型追问（SPEC-SC-5）；作业要有截止、截止必须晚于现在；同名任务、课名对不上 / 不唯一回 `ask` 带候选。工具结果 `ToolResult` = `ok` / `proposal` / `ask` / `error` + `code` + 一句给模型看的话；`ChatTools.run` 不抛错。
+- `ChatService.answer`：模型 ⇄ 工具每轮最多 `MAX_TOOL_ROUNDS = 4` 次（之后不再给工具），每次最多 3 个调用；DeepSeek 的 `reasoning_content` 在同一轮往返里带回去。回复说完后用 `detectFalsePromise`（`@shared/chat/promise.ts`）查「嘴上答应」：改日程的意图 + 完成的说法 + 这轮没有成功执行对应工具（`no_tool` / `tool_failed` / `not_confirmed`）→ 清掉这句（`restart`，`reason: 'regenerate'`）、加一条纠正重新生成一次，还不行换成 `PROMISE_FALLBACK`（SPEC-AI-2）。
+- 卡片存表 `chat_card`（迁移 009，跟着 `chat_message` 删）：结果卡 `done → undone`，待确认卡 `pending → applied / kept / discarded / expired`；`ChatMessageView.cards` 带着，页面 `components/ChatCard.vue`，按钮走 `chat:card(cardId, 'confirm' | 'keep' | 'discard' | 'undo')`。卡片只在本机、不发给模型；工具记录存在那句回复的 `tool_calls` 列，以后的上下文里作为一条 system 消息跟在回复后面（`toolNote`）。
+- 主进程改了数据，聊天流推 `{ kind: 'changed', scopes: ['todo' | 'timetable'] }`，页面重读待办 / 课表（四种 AppEvent 不动）。日程快照的阶段、截止后面带〔task_id、block_id〕给模型填参数用。
+- 日志只记工具名、结果种类、错误码、耗时（`chat-tools` 模块），不记参数里的任务名和聊天内容。
+- 话术集在 `app/main/toolcheck/corpus.ts`（AI-1 30 句、SC-5 10 句、AI-2 5 句，编的），`runToolcheck` 每句一个全新内存库 + 固定时钟。本机假接口跑 `npm run evidence:chat-tools`；真模型在开发版 设置 → 模型密钥 → 工具调用话术测试（用户在场），写 `evidence/chat_tools/real_run.json`。改了工具、规则或人设卡后两边都要再跑。
 
 ### 识别服务
 - 协议是标准输入输出上的 JSON Lines，见 `services/ocr/rpc.py` 开头。加方法：在 Python 里 `@method("名字")`，主进程用 `ocr.request('名字', 参数)`。
@@ -203,4 +214,5 @@ blender/         美术流水线（功能开发不动）
 | 7 `feat/reminders` | Mac 上完成：迁移 007（reminder、risk_alert）；`ReminderService` 每 30 秒 / 启动 / 唤醒按现在的状态算到点的提醒（纯函数 `dueReminders`）：上课前、阶段开始前、超时问进度（每段一次）、截止风险动态间隔与最短间隔、知道了不解除、暂停到今晚 / 明早、睡觉时段只记不弹、重启 / 唤醒不补发；截止风险同时发系统通知；事件 `reminder` / `deadline_risk` 补了 `reminderId` 等字段；提醒条、左边栏个数、设置 → 提醒；669 个测试通过，`npm run smoke` 11 项全过（`evidence/reminders/`）；系统通知的手动截图没拿到：开发版（没签名的 Electron）没有出现在 macOS 的通知列表里，主进程日志里是 `notified: true`；截图留到 15 号打包出安装包后补。**Windows 上还没跑过（Windows 的系统通知要设 AppUserModelID，15 号打包时做）** |
 | 8 `feat/timetable-import` | Mac 上完成：识别服务（OpenCV 切格、透视校正、RapidOCR，依赖在 `.venv`）、字段解析、坐标聚类、核对页（三类标黄 + AI 核验不一致）、替换 / 追加保存、设置 → 课表导入（AI 核验开关与同意）；合成课表 24 张字段级准确率 96.9%（有线 + 拍照 97.4%）、用户的真实课表 1 张全对，两次识别一致；SPEC-TT-1/2/4（聚类）/5/6 ✅（用户 12-02 定）；`npm test` 全过（真识别一组要 `.venv`），`npm run smoke` 12 项全过（`evidence/timetable_import/`）。**AI 核验的真实调用在 9 号；Windows 上还没跑过（PyInstaller 打包在 15 号）** |
 | 9 `feat/chat` | Mac 上完成自动化部分：模型调用层（流式、主备切换、离线回复、safeStorage 密钥、只记耗时不记内容）、设置 → 模型密钥（测试连接、首字耗时测试）、右边聊天面板接真数据（流式、停止、往上翻加载更早的）、迁移 008、上下文拼装与增量摘要、伊蕾娜人设卡、课表 AI 核验 / 「用 AI 识别」接上通义千问 VL；课表导入顺带两处（用户 12-02 要的）：核对页加「全部确认无误」，金智教务（ehall）「周次,星期N,节次,教室」写法的解析修好（用户真实课表 16 门全对，合成集 96.94% 不变）；SPEC-0-3、SPEC-AI-5 ✅（本机假接口），12-02 用户填真密钥：两家测试连接都通、50 次首字中位数 1110 ms（SPEC-AI-4 ✅）、真实课表 AI 核验（TT-7 ✅）（`evidence/chat/`）；`npm test` 全过，`npm run smoke` 13 项全过。**故意填错密钥的切换演示、「用 AI 识别」的真实调用待补；Windows 上还没跑过（safeStorage、系统代理在 15 号验）** |
-| 10–15 | 未开始（2026-12-02 把原来的 8–15 号合并成 8 个分支，见 `功能分支.md`；代码注释里的旧编号按该文第 7 节换算） |
+| 10 `feat/chat-tools` | Mac 上完成：6 个工具（查询直接执行、新增出结果卡片可撤销、改动出待确认卡片走 6 号流程）、耗时 / 截止的主进程硬检查、「嘴上答应」检测后重新生成、迁移 009（chat_card）、聊天里改了数据页面跟着刷新、工具规则；本机假接口 SPEC-SC-5 10/10 追问 0 条写库、SPEC-AI-2 5/5 纠正，`npm run evidence:chat-tools` 95 个测试通过，`npm test` 全过，`npm run smoke` 14 项全过；12-02 真模型（deepseek-flash）话术集 45 句全过：AI-1 30/30、闲聊误触发 0，SC-5 10/10，AI-2 5/5（`evidence/chat_tools/`）。**Windows 上还没跑过** |
+| 11–15 | 未开始（2026-12-02 把原来的 8–15 号合并成 8 个分支，见 `功能分支.md`；代码注释里的旧编号按该文第 7 节换算） |

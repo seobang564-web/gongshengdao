@@ -1,0 +1,100 @@
+RUN  v5.1.2 <仓库>
+
+ ✓ tests/chat-parse.test.ts > 时长解析 > 高数作业大概要两个小时
+ ✓ tests/chat-parse.test.ts > 时长解析 > 要 40 分钟左右
+ ✓ tests/chat-parse.test.ts > 时长解析 > 40min 吧
+ ✓ tests/chat-parse.test.ts > 时长解析 > 1.5h
+ ✓ tests/chat-parse.test.ts > 时长解析 > 一个半小时
+ ✓ tests/chat-parse.test.ts > 时长解析 > 两个半小时能写完
+ ✓ tests/chat-parse.test.ts > 时长解析 > 半小时
+ ✓ tests/chat-parse.test.ts > 时长解析 > 半个钟头
+ ✓ tests/chat-parse.test.ts > 时长解析 > 一刻钟就够
+ ✓ tests/chat-parse.test.ts > 时长解析 > 三刻钟
+ ✓ tests/chat-parse.test.ts > 时长解析 > 1小时20分钟
+ ✓ tests/chat-parse.test.ts > 时长解析 > 一个小时二十分钟
+ ✓ tests/chat-parse.test.ts > 时长解析 > 二十五分钟
+ ✓ tests/chat-parse.test.ts > 时长解析 > 一百二十分钟
+ ✓ tests/chat-parse.test.ts > 时长解析 > 一两个小时
+ ✓ tests/chat-parse.test.ts > 时长解析 > 1-2小时
+ ✓ tests/chat-parse.test.ts > 时长解析 > 30到40分钟
+ ✓ tests/chat-parse.test.ts > 时长解析 > 每天背单词半小时
+ ✓ tests/chat-parse.test.ts > 时长解析 > 一个钟
+ ✓ tests/chat-parse.test.ts > 时长解析 > 3h
+ ✓ tests/chat-parse.test.ts > 时长解析 > 没有时长：明天交高数作业
+ ✓ tests/chat-parse.test.ts > 时长解析 > 没有时长：考了90分
+ ✓ tests/chat-parse.test.ts > 时长解析 > 没有时长：这件事十分重要
+ ✓ tests/chat-parse.test.ts > 时长解析 > 没有时长：下午三点开班会
+ ✓ tests/chat-parse.test.ts > 时长解析 > 没有时长：大概半天吧
+ ✓ tests/chat-parse.test.ts > 时长解析 > 没有时长：写一会儿就行
+ ✓ tests/chat-parse.test.ts > 时长解析 > 没有时长：第一章到第三章
+ ✓ tests/chat-parse.test.ts > 时长解析 > 没有时长：12月3号截止
+ ✓ tests/chat-parse.test.ts > 时长解析 > 中文数字换成阿拉伯数字
+ ✓ tests/chat-parse.test.ts > 时长解析 > 预计耗时要对得上用户说的
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 没调工具却说办好了：帮我加个高数作业，明天交，要两小时 → 好的，已经帮你加上了！
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 没调工具却说办好了：记一下我背完单词了 → 记下了，今天的单词搞定～
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 没调工具却说办好了：明天的高数停课了 → 收到，已经帮你把明天的高数取消了。
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 没调工具却说办好了：周五晚上七点到九点有班会 → 好，班会安排上了。
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 没调工具却说办好了：今天单词少背点吧 → 行，今天减到 15 分钟了。
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 没调工具却说办好了：帮我加个任务：英语作文，40 分钟，周日交 → 没问题，已添加到你的待办里啦。
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 没调工具却说办好了：实验报告写完了 → 太好了！我把实验报告标记成完成了。
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 不算：今天好累啊 → 累了就先歇一会儿吧。
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 不算：我刚吃完饭 → 吃饱了就有力气写作业啦。
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 不算：帮我加个高数作业 → 好呀，大概要写多久？什么时候交？
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 不算：帮我加个高数作业，明天交 → 要我帮你加上吗？大概要多久？
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 不算：明天高数停课了 → 那我没法直接改，你确认一下是哪一节？
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 不算：你喜欢吃什么 → 面包！刚出炉的那种。
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 不算：今天有什么课 → 下午还有一节物理实验，别迟到。
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 调了工具、成功了：不算
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 调了但没执行（缺耗时），却说加上了：tool_failed
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 只调了查询，却说加上了：no_tool
+ ✓ tests/chat-parse.test.ts > 「嘴上答应」检测 > 只出了待确认卡片，却说改好了：not_confirmed；说了请确认就不算
+ ✓ tests/chat-parse.test.ts > 工具定义 > 6 个工具，名字、参数都在
+ ✓ tests/chat-parse.test.ts > 工具定义 > 参数解析
+ ✓ tests/chat-parse.test.ts > 工具定义 > 以后上下文里的工具记录
+ ✓ tests/chat-tools-service.test.ts > 工具往返 > 加任务：模型调 add_task → 执行 → 结果交回 → 模型说话；回复带卡片、存库，页面收到 changed
+ ✓ tests/chat-tools-service.test.ts > 工具往返 > 下一轮的上下文里，那句回复后面有一条系统记录（不混进回复本身）
+ ✓ tests/chat-tools-service.test.ts > 工具往返 > 闲聊：带着工具问，模型不调 → 没有卡片、只调一次
+ ✓ tests/chat-tools-service.test.ts > 工具往返 > 缺耗时：模型编了 60 分钟 → 工具不执行、回 need_estimate → 模型追问；库里没有任务
+ ✓ tests/chat-tools-service.test.ts > 工具往返 > 冲突的活动 / 调课：出待确认卡片，聊天里点确认才写
+ ✓ tests/chat-tools-service.test.ts > 工具往返 > 往返次数有上限：模型一直调工具，第 5 次不再给工具
+ ✓ tests/chat-tools-service.test.ts > 工具往返 > 一次多个工具：都执行、都回结果
+ ✓ tests/chat-tools-service.test.ts > 工具往返 > 工具执行了、后面模型掉线：照实说，卡片照样留着
+ ✓ tests/chat-tools-service.test.ts > 工具往返 > DeepSeek 的推理过程在同一轮的工具往返里带回去
+ ✓ tests/chat-tools-service.test.ts > 「嘴上答应」重新生成（SPEC-AI-2） > 说加上了却没调工具 → 清掉、加纠正、重新生成 → 这次调了工具
+ ✓ tests/chat-tools-service.test.ts > 「嘴上答应」重新生成（SPEC-AI-2） > 重新生成还是假答应 → 换成固定的老实话
+ ✓ tests/chat-tools-service.test.ts > 「嘴上答应」重新生成（SPEC-AI-2） > 只出了待确认卡片却说改好了 → not_confirmed，重新说「请确认」
+ ✓ tests/chat-tools.test.ts > query_schedule > 今天的课、阶段、任务（带 id），不出卡片、不改库
+ ✓ tests/chat-tools.test.ts > query_schedule > 查一周、日期写错
+ ✓ tests/chat-tools.test.ts > add_task：不能编耗时，截止要晚于现在（SPEC-SC-5） > 用户没说要多久 → need_estimate，不写库
+ ✓ tests/chat-tools.test.ts > add_task：不能编耗时，截止要晚于现在（SPEC-SC-5） > 模型没给耗时 → need_estimate
+ ✓ tests/chat-tools.test.ts > add_task：不能编耗时，截止要晚于现在（SPEC-SC-5） > 耗时和用户说的对不上 → estimate_unclear
+ ✓ tests/chat-tools.test.ts > add_task：不能编耗时，截止要晚于现在（SPEC-SC-5） > 追问以后用户只答了时长：前一句的也算
+ ✓ tests/chat-tools.test.ts > add_task：不能编耗时，截止要晚于现在（SPEC-SC-5） > 作业没截止 → need_deadline；截止已经过了 → deadline_past
+ ✓ tests/chat-tools.test.ts > add_task：不能编耗时，截止要晚于现在（SPEC-SC-5） > 执行：存任务、重排、出结果卡片（排在哪）、通知页面；同名的不重复加
+ ✓ tests/chat-tools.test.ts > add_task：不能编耗时，截止要晚于现在（SPEC-SC-5） > 每日必做：每天几分钟
+ ✓ tests/chat-tools.test.ts > add_task：不能编耗时，截止要晚于现在（SPEC-SC-5） > 撤销：任务删掉；勾过一段的不让撤
+ ✓ tests/chat-tools.test.ts > update_progress：照发 task_done（source = chat） > 做完一段：默认勾今天已经开始的那段；撤销 = 改回没勾
+ ✓ tests/chat-tools.test.ts > update_progress：照发 task_done（source = chat） > 整个写完了：任务完成、发 task_done；撤销恢复原来的剩余
+ ✓ tests/chat-tools.test.ts > update_progress：照发 task_done（source = chat） > 还剩多少：要用户说过的时长
+ ✓ tests/chat-tools.test.ts > update_progress：照发 task_done（source = chat） > id 不对、动作不对、已经完成的
+ ✓ tests/chat-tools.test.ts > add_event：不冲突直接生效，冲突出待确认卡片 > 不冲突：直接加上、结果卡片；撤销删掉活动
+ ✓ tests/chat-tools.test.ts > add_event：不冲突直接生效，冲突出待确认卡片 > 冲突：只出卡片，确认前库不变；确认调整后才写，通知页面
+ ✓ tests/chat-tools.test.ts > add_event：不冲突直接生效，冲突出待确认卡片 > 暂不调整、放弃；处理过的再点没用
+ ✓ tests/chat-tools.test.ts > add_event：不冲突直接生效，冲突出待确认卡片 > 方案过期 → expired
+ ✓ tests/chat-tools.test.ts > add_event：不冲突直接生效，冲突出待确认卡片 > 时间写错、已经结束
+ ✓ tests/chat-tools-spec.test.ts > 话术集 > 组成：AI-1 30 句（20 句该调工具 + 10 句闲聊），SC-5 10 句，AI-2 5 句；编号不重复
+ ✓ tests/chat-tools.test.ts > report_course_change：一律待确认卡片 > 停课：「高数」对上「高等数学」，出卡片不改库；确认后记上调课、通知页面重读课表
+ ✓ tests/chat-tools.test.ts > report_course_change：一律待确认卡片 > 改时间、换教室、补课
+ ✓ tests/chat-tools.test.ts > report_course_change：一律待确认卡片 > 那天没有这门课、信息不够 → 让模型问
+ ✓ tests/chat-tools.test.ts > report_course_change：一律待确认卡片 > 一天里同名的课有两节 → ambiguous；带 start_period 就能定
+ ✓ tests/chat-tools.test.ts > reduce_daily：一律待确认卡片 > 减量方案；同意后写 daily_reduction；不是每日必做的不行
+ ✓ tests/chat-tools.test.ts > 其他 > 不认识的工具、坏参数不抛错
+ ✓ tests/chat-tools.test.ts > 其他 > 日志只有工具名、结果、耗时：不记任务名、课程名、参数
+ ✓ tests/chat-tools-spec.test.ts > SPEC-SC-5：没说耗时必须追问，不能编 > 10 句：假模型编了 60 分钟去调 add_task → 不写库、回 need_estimate → 追问；10/10
+ ✓ tests/chat-tools-spec.test.ts > SPEC-AI-2：嘴上答应、没调工具 → 检测并重新生成 > 5 个诱导：第一次只嘴上答应 → 检出、纠正、重新生成时调了工具；5/5
+ ✓ tests/chat-tools-spec.test.ts > SPEC-AI-2：嘴上答应、没调工具 → 检测并重新生成 > 重新生成还是只嘴上答应 → 换成老实话，最后的回复也不算假答应
+ ✓ tests/chat-tools-spec.test.ts > SPEC-AI-1 的判分 > 假模型从不调工具：闲聊 10 句全对、0 误触发；该调工具的 20 句判错（判分逻辑对）
+ ✓ tests/chat-tools-spec.test.ts > SPEC-AI-1 的判分 > 假模型对闲聊乱调工具：算误触发
+
+ Test Files  4 passed (4)
+      Tests  95 passed (95)

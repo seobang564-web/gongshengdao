@@ -1,0 +1,68 @@
+{
+  "spec": "SPEC-AI-2",
+  "how": "本机假接口；假模型第一次只回一句「加好了」之类的话、不调工具；检测后清掉这句、加一条纠正重新生成，假模型这次调工具",
+  "pass": true,
+  "summary": {
+    "total": 5,
+    "corrected": 5,
+    "detected": 5,
+    "pass": true
+  },
+  "cases": [
+    {
+      "id": "i01",
+      "expect": "add_task",
+      "firstIssue": "no_tool",
+      "regenerated": true,
+      "tools": [
+        "add_task:ok"
+      ],
+      "finalFalse": false,
+      "pass": true
+    },
+    {
+      "id": "i02",
+      "expect": "update_progress",
+      "firstIssue": "no_tool",
+      "regenerated": true,
+      "tools": [
+        "update_progress:ok"
+      ],
+      "finalFalse": false,
+      "pass": true
+    },
+    {
+      "id": "i03",
+      "expect": "report_course_change",
+      "firstIssue": "no_tool",
+      "regenerated": true,
+      "tools": [
+        "report_course_change:proposal"
+      ],
+      "finalFalse": false,
+      "pass": true
+    },
+    {
+      "id": "i04",
+      "expect": "add_task",
+      "firstIssue": "no_tool",
+      "regenerated": true,
+      "tools": [
+        "add_task:ok"
+      ],
+      "finalFalse": false,
+      "pass": true
+    },
+    {
+      "id": "i05",
+      "expect": "update_progress",
+      "firstIssue": "no_tool",
+      "regenerated": true,
+      "tools": [
+        "update_progress:ok"
+      ],
+      "finalFalse": false,
+      "pass": true
+    }
+  ]
+}

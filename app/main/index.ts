@@ -26,6 +26,7 @@ import { ReminderService, type Notify } from './reminders'
 import { RescheduleService } from './reschedule'
 import { TodoService } from './todo'
 import { ChatService } from './chat'
+import { ChatTools } from './chat-tools'
 import { LlmClient } from './llm/client'
 import { KeyStore } from './llm/keys'
 import { ModelService, readModelConfig } from './llm/models'
@@ -222,7 +223,9 @@ function boot() {
   const vlm = makeVlm(llm)
   const refreshVlm = () => importer.setVlm(llm.hasKey('qwen') ? vlm : null)
   refreshVlm()
-  const chat = new ChatService({ db, llm, todo, push: broadcastChat, log: mainLog })
+  // 聊天工具（10 号分支）：查和改日程都接到 TodoService / RescheduleService 上；改了就让页面重读待办、课表
+  const chatTools = new ChatTools({ db, todo, reschedule, log: mainLog, onChanged: (scopes) => broadcastChat({ kind: 'changed', scopes }) })
+  const chat = new ChatService({ db, llm, todo, tools: chatTools, push: broadcastChat, log: mainLog })
   const models = new ModelService({
     db,
     keys,
@@ -231,6 +234,9 @@ function boot() {
     // 开发版把首字耗时测试的结果直接写进仓库的 evidence/chat/
     latencyFile: app.isPackaged ? null : join(app.getAppPath(), 'evidence', 'chat', 'latency.json'),
     onLatencyProgress: (done, total, lastMs) => broadcastChat({ kind: 'latency', done, total, lastMs }),
+    // 工具调用话术测试（10 号）：同样只在开发版，结果写 evidence/chat_tools/real_run.json
+    toolcheckFile: app.isPackaged ? null : join(app.getAppPath(), 'evidence', 'chat_tools', 'real_run.json'),
+    onToolcheckProgress: (done, total) => broadcastChat({ kind: 'toolcheck', done, total }),
     log: mainLog,
   })
 

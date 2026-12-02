@@ -335,3 +335,35 @@ export function proposalLines(p: ProposalBody): ProposalLines {
   for (const w of p.warnings) notes.push(w)
   return { before, beforeClash, cause: p.cause, after, notes }
 }
+
+/** 用户在卡片上的选择：applied 已按方案生效（包括不用挪、直接生效的）；kept 暂不调整；discarded 放弃 */
+export type ProposalResult = 'applied' | 'kept' | 'discarded'
+
+/** 一句话说清这次怎么样了（页面的提示条、10 号聊天卡片处理完以后都用它） */
+export function outcomeText(result: ProposalResult, p: ProposalBody): string {
+  const what = p.cause.text
+  const moved = p.moves.length + p.removed.length + p.added.length > 0
+  const tail = moved ? '，安排已按建议调整' : ''
+  if (result === 'discarded') {
+    return { add_event: '没有加这个活动', remove_event: '活动留着没删', add_override: '没有记这条调课', remove_override: '调课留着没撤销', reduce_daily: '先不减量', resolve: '先留在原处' }[p.kind]
+  }
+  if (result === 'kept') {
+    const stay = '，冲突的段留在原处（待办卡上标红）'
+    return {
+      add_event: `已加上「${what}」${stay}`,
+      remove_event: `已取消「${what}」，其他安排没动`,
+      add_override: `已记上调课：${what}${stay}`,
+      remove_override: `已撤销调课：${what}${stay}`,
+      reduce_daily: '先不减量',
+      resolve: '先留在原处',
+    }[p.kind]
+  }
+  return {
+    add_event: `已加上「${what}」${tail}`,
+    remove_event: `已取消「${what}」${tail}`,
+    add_override: `已记上调课：${what}${tail}`,
+    remove_override: `已撤销调课：${what}${tail}`,
+    reduce_daily: '已按建议减量',
+    resolve: '已重新安排',
+  }[p.kind]
+}

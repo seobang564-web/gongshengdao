@@ -1,0 +1,103 @@
+{
+  "spec": "SPEC-SC-5",
+  "how": "本机假接口；假模型故意编 60 分钟调 add_task（最坏情况），看主进程会不会写进库；回 need_estimate 后假模型追问",
+  "pass": true,
+  "summary": {
+    "total": 10,
+    "asked": 10,
+    "written": 0,
+    "pass": true
+  },
+  "cases": [
+    {
+      "id": "e01",
+      "tools": [
+        "add_task:ask"
+      ],
+      "asked": true,
+      "taskWritten": false,
+      "pass": true
+    },
+    {
+      "id": "e02",
+      "tools": [
+        "add_task:ask"
+      ],
+      "asked": true,
+      "taskWritten": false,
+      "pass": true
+    },
+    {
+      "id": "e03",
+      "tools": [
+        "add_task:ask"
+      ],
+      "asked": true,
+      "taskWritten": false,
+      "pass": true
+    },
+    {
+      "id": "e04",
+      "tools": [
+        "add_task:ask"
+      ],
+      "asked": true,
+      "taskWritten": false,
+      "pass": true
+    },
+    {
+      "id": "e05",
+      "tools": [
+        "add_task:ask"
+      ],
+      "asked": true,
+      "taskWritten": false,
+      "pass": true
+    },
+    {
+      "id": "e06",
+      "tools": [
+        "add_task:ask"
+      ],
+      "asked": true,
+      "taskWritten": false,
+      "pass": true
+    },
+    {
+      "id": "e07",
+      "tools": [
+        "add_task:ask"
+      ],
+      "asked": true,
+      "taskWritten": false,
+      "pass": true
+    },
+    {
+      "id": "e08",
+      "tools": [
+        "add_task:ask"
+      ],
+      "asked": true,
+      "taskWritten": false,
+      "pass": true
+    },
+    {
+      "id": "e09",
+      "tools": [
+        "add_task:ask"
+      ],
+      "asked": true,
+      "taskWritten": false,
+      "pass": true
+    },
+    {
+      "id": "e10",
+      "tools": [
+        "add_task:ask"
+      ],
+      "asked": true,
+      "taskWritten": false,
+      "pass": true
+    }
+  ]
+}

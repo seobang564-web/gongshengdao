@@ -3,11 +3,13 @@
  * 右边的聊天面板（9 号分支接上真数据）。
  * 记录从主进程读（只存在本机）；发一句以后伊蕾娜的回复一个字一个字地出来（流式）。
  * 回复的时候发送键变成「停止」。换了备用模型、离线回复、停止的，气泡下面有一行小字。状态在 src/chat.ts。
+ * 10 号：聊天工具执行后，回复下面跟卡片（ChatCard.vue：结果卡可撤销、待确认卡三个按钮）。
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { ELAINA } from '@shared/chat'
 import { GREETING, chatError, hasMore, initChat, loadOlder, loaded, messages, sendChat, stopChat, turnId } from '../chat'
 import AppIcon from './AppIcon.vue'
+import ChatCard from './ChatCard.vue'
 import LeafSprig from './LeafSprig.vue'
 
 const NAME = ELAINA.name
@@ -60,7 +62,7 @@ async function onScroll() {
 watch(
   () => {
     const last = messages.value[messages.value.length - 1]
-    return `${messages.value.length}:${last?.text.length ?? 0}:${last?.hint ?? ''}`
+    return `${messages.value.length}:${last?.text.length ?? 0}:${last?.hint ?? ''}:${last?.cards?.length ?? 0}`
   },
   () => {
     if (stick) toBottom(false)
@@ -115,6 +117,7 @@ onMounted(async () => {
             <small v-if="m.hint" class="hint" data-smoke="chat-hint">
               {{ m.hint }}<template v-if="m.needKey">（<RouterLink to="/settings/model">去设置填密钥</RouterLink>）</template>
             </small>
+            <ChatCard v-for="c in m.cards ?? []" :key="c.id" :card="c" />
           </div>
         </li>
         <li v-if="chatError" class="note"><p data-smoke="chat-error">{{ chatError }}</p></li>

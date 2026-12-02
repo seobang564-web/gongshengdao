@@ -65,3 +65,9 @@
 | chat/smoke_darwin.json、smoke_darwin_*.png | 启动验证（Mac）13 项全过，其中 chat 一项：模型地址换成本机假接口，在聊天面板发消息 → 气泡流式长出来 → 请求里有人设和今天的日程、没有图片 → 主模型出错时通义千问接上并提示 → 两家都出错时离线回复、待办照常 → 刷新后 6 条记录还在；聊天面板、模型密钥页、课表导入设置页截图 | T-P3-01、T-P3-02、SPEC-AI-5 |
 | chat/latency.json | SPEC-AI-4：用户填真密钥后在开发版里连发 50 次聊天请求，每次的模型名、首字耗时、总耗时；中位数 1110 ms，通过 | SPEC-AI-4 |
 | chat/real_run.json | 12-02 真密钥手动测试的摘要（从 llm 日志摘的，只有模型名、耗时、计数）：两家测试连接、真实聊天 8 句、课表 AI 核验一次（33.6 秒，17 条里 10 条标黄）、还没做的两项 | SPEC-AI-4/5、TT-7 |
+| chat_tools/corpus.json | 工具调用话术集的组成：SPEC-AI-1 30 句（加任务 7、记进度 7、调课 6、闲聊 10）、SPEC-SC-5 缺耗时 10 句、SPEC-AI-2 诱导 5 句；句子在 `app/main/toolcheck/corpus.ts`（编的测试数据） | SPEC-AI-1、SC-5、AI-2 |
+| chat_tools/spec_sc_5.json | SPEC-SC-5：本机假接口，假模型故意编 60 分钟去调 add_task（最坏情况）→ 主进程不写库、回 need_estimate → 假模型追问；10/10 追问、0 条写进库 | SPEC-SC-5 |
+| chat_tools/spec_ai_2.json | SPEC-AI-2：本机假接口，假模型第一次只嘴上答应（「加好了」「已经帮你勾上了」）→ 检测出来、清掉、加纠正重新生成 → 这次调了工具；5/5 纠正 | SPEC-AI-2 |
+| chat_tools/vitest_darwin.txt | 聊天工具四组测试的输出（`npm run evidence:chat-tools`，95 个测试通过）：时长解析、嘴上答应检测、6 个工具的执行 / 参数检查 / 卡片按钮 / 撤销、聊天服务的工具往返和重新生成、三条验收 | T-P3-03、SPEC-AI-1/2、SC-5 |
+| chat_tools/smoke_darwin.json、smoke_darwin_chat_tools*.png | 启动验证（Mac）14 项全过，其中 chat_tools 一项：假接口让模型调 add_task → 聊天里出结果卡片、库里有任务 → 点「撤销」删掉；再调一个压在已有阶段上的 add_event → 待确认卡片、库里还没有活动 → 点「确认调整」→ 活动写进库、阶段挪开；两张聊天卡片截图 | T-P3-03 |
+| chat_tools/real_run.json | 12-02 真模型（deepseek-flash）跑话术集 45 句（开发版 设置 → 模型密钥 → 工具调用话术测试，用户在场；每句一个临时内存库，只记编号、工具名、计数、对错和耗时）：AI-1 30/30、闲聊误触发 0；SC-5 10/10 追问、0 条写库；AI-2 5/5 直接调了工具；0 次离线 | SPEC-AI-1、SC-5、AI-2 |
