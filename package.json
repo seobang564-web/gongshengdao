@@ -23,6 +23,7 @@
     "evidence:memory": "node scripts/memory-evidence.mjs"
   },
   "devDependencies": {
+    "@electron/asar": "4.3.4",
     "@types/node": "^24.19.4",
     "@vitejs/plugin-vue": "^6.0.11",
     "electron": "^45.5.0",
@@ -33,5 +34,8 @@
     "vue": "^3.5.46",
     "vue-router": "^5.5.3",
     "vue-tsc": "^3.3.14"
+  },
+  "dependencies": {
+    "koffi": "3.4.0"
   }
 }

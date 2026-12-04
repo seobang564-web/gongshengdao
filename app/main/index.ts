@@ -5,8 +5,11 @@
  *   GSD_USER_DATA   数据目录（数据库、日志）；不设就用系统给应用的目录。开发和验证时用它避开正式数据
  *   GSD_PYTHON      Python 解释器路径；不设就按 ocr-python.ts 的顺序找（仓库 .venv → 系统 python3 / python）
  *   GSD_SMOKE=1     启动验证模式：自动检查一遍后退出，见 smoke.ts
+ *   GSD_PROBE=1 或命令行 --desktop-probe   桌面层实机验证工具（ADR-008 清单），见 desktop/probe.ts
+ *   GSD_DESKTOP、GSD_FORWARD、GSD_MEDIA_DIR、GSD_DESKTOP_DEBUG   桌面窗口，见 desktop/index.ts
  *
- * 现在只有一个主窗口（我的岛屿、今日待办、课程表、设置，右边带聊天面板）。桌面场景窗口、托盘是 18 号分支。
+ * 两类窗口：主窗口（我的岛屿、今日待办、课程表、设置，右边带聊天面板），和桌面窗口（12 号：岛屿画面 + 今日待办卡，
+ * Windows 嵌进壁纸层、Mac 在桌面层级、开发时是普通窗口）。有托盘，关掉主窗口不退出。
  */
 import { app, BrowserWindow, dialog, nativeTheme, net, Notification, powerMonitor, safeStorage, shell } from 'electron'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -37,9 +40,14 @@ import { KeyStore } from './llm/keys'
 import { ModelService, readModelConfig } from './llm/models'
 import { makeVlm } from './llm/vlm'
 import type { LlmOverride } from './smoke'
+import { DesktopService, prepareDesktopSwitches } from './desktop'
+import { DesktopProbe } from './desktop/probe'
+import { desktopModeFor } from '@shared/desktop'
 
 const SMOKE = process.env.GSD_SMOKE === '1'
+const PROBE = !SMOKE && (process.env.GSD_PROBE === '1' || process.argv.includes('--desktop-probe'))
 const DEV_URL = process.env.ELECTRON_RENDERER_URL
+const PRELOAD = join(__dirname, '../preload/index.js')
 
 if (process.env.GSD_USER_DATA) app.setPath('userData', process.env.GSD_USER_DATA)
 // 启动验证时窗口常常在别的窗口后面，Chromium 会停掉被挡住的窗口的重绘，截图就停在第一帧
@@ -47,12 +55,15 @@ if (SMOKE) {
   app.commandLine.appendSwitch('disable-backgrounding-occluded-windows')
   app.commandLine.appendSwitch('disable-renderer-backgrounding')
 }
+// 桌面窗口（12 号）：gsd-media 协议、Windows 上关掉 Chromium 自己的遮挡判断——都要在 ready 之前
+prepareDesktopSwitches()
 
 let log: Logger | undefined
 let db: Db | undefined
 let ocr: OcrBridge | undefined
 let mainWindow: BrowserWindow | null = null
 let tickTimer: NodeJS.Timeout | undefined
+let desktop: DesktopService | null = null
 
 /** 识别服务怎么拉起来：开发时用 Python 跑源码；打包后是安装目录里的可执行文件（25 号分支负责放进去） */
 function ocrCommand(): { command: string; args: string[]; cwd: string } {
@@ -64,7 +75,37 @@ function ocrCommand(): { command: string; args: string[]; cwd: string } {
   return { command: devPython(app.getAppPath()), args: [join(dir, 'main.py')], cwd: dir }
 }
 
-function createMainWindow(): BrowserWindow {
+/** 新窗口的共同设置：链接不在应用里打开、只许在自己的页面里跳，然后加载 route 这一页 */
+function prepareWindow(win: BrowserWindow, route: string) {
+  // 页面里的链接不在应用窗口里打开：http(s) 交给系统浏览器，其他一律不理
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (event, url) => {
+    const own = DEV_URL ? url.startsWith(DEV_URL) : url.startsWith('file://')
+    if (!own) event.preventDefault()
+  })
+  const hash = route === '/' ? '' : route
+  if (DEV_URL) void win.loadURL(hash ? `${DEV_URL}#${hash}` : DEV_URL)
+  else void win.loadFile(join(__dirname, '../renderer/index.html'), hash ? { hash } : undefined)
+}
+
+/** 打开主窗口并跳到某一页（托盘、桌面卡片、全局快捷键、点系统通知都走这里） */
+function openMain(path: string) {
+  let win = mainWindow
+  if (!win || win.isDestroyed()) {
+    win = mainWindow = createMainWindow(path)
+  } else {
+    win.webContents.send(NAVIGATE_CHANNEL, path)
+  }
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+  if (process.platform === 'darwin') app.focus({ steal: true })
+}
+
+function createMainWindow(route = '/'): BrowserWindow {
   const win = new BrowserWindow({
     // 界面按 1280×800 的内容区设计（docs 里的设计稿是 1586×992，同一个比例）
     width: 1280,
@@ -75,7 +116,7 @@ function createMainWindow(): BrowserWindow {
     title: '共生岛',
     show: false,
     webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
+      preload: PRELOAD,
       // 页面里不开 Node：只能通过 preload 暴露的 window.gsd 调主进程
       contextIsolation: true,
       sandbox: true,
@@ -83,20 +124,10 @@ function createMainWindow(): BrowserWindow {
     },
   })
   win.once('ready-to-show', () => win.show())
-  // 页面里的链接不在应用窗口里打开：http(s) 交给系统浏览器，其他一律不理
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//.test(url)) void shell.openExternal(url)
-    return { action: 'deny' }
-  })
-  win.webContents.on('will-navigate', (event, url) => {
-    const own = DEV_URL ? url.startsWith(DEV_URL) : url.startsWith('file://')
-    if (!own) event.preventDefault()
-  })
   win.on('closed', () => {
     if (mainWindow === win) mainWindow = null
   })
-  if (DEV_URL) void win.loadURL(DEV_URL)
-  else void win.loadFile(join(__dirname, '../renderer/index.html'))
+  prepareWindow(win, route)
   return win
 }
 
@@ -148,13 +179,7 @@ function boot() {
   const notify: Notify = ({ title, body }) => {
     if (!Notification.isSupported()) return false
     const n = new Notification({ title, body, silent: false })
-    n.on('click', () => {
-      const win = mainWindow ?? (mainWindow = createMainWindow())
-      if (win.isMinimized()) win.restore()
-      win.show()
-      win.focus()
-      win.webContents.send(NAVIGATE_CHANNEL, '/todo')
-    })
+    n.on('click', () => openMain('/todo'))
     n.show()
     return true
   }
@@ -163,8 +188,9 @@ function boot() {
   // 记忆和主动消息（11 号）在聊天建好以后才有，先留位置给 tick 用
   let memory: MemoryService | null = null
   let proactive: ProactiveService | null = null
-  // 用户在不在：主窗口在前台（12 号做完以后换成「桌面可见」）
-  const present = () => !!mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && mainWindow.isFocused()
+  // 用户在不在（11 号的关心类主动消息用）：桌面露着且最近 5 分钟动过键盘鼠标（12 号），或者主窗口在前台
+  const present = () =>
+    !!desktop?.present() || (!!mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && mainWindow.isFocused())
 
   // 每 30 秒看一眼：先看跨天要不要重排（5 号），再看有没有到点的提醒；启动、睡眠唤醒、解锁时马上看一次。
   // 提醒按「现在的状态」算，过期的不补发，所以电脑睡着错过的不会一下子补出一堆
@@ -266,9 +292,9 @@ function boot() {
     chat.reset()
     proactive?.reset()
   })
-  // 「回到桌面」：12 号以前用主窗口获得焦点代替
+  // 「回到桌面」：桌面从被挡住变成露出来（12 号，下面建桌面窗口时接上）；主窗口获得焦点也算来了
   app.on('browser-window-focus', () => {
-    if (!SMOKE) proactive?.arrive()
+    if (!SMOKE && !PROBE) proactive?.arrive()
   })
   let memcheckRunning = false
   const memcheckFile = app.isPackaged ? null : join(app.getAppPath(), 'evidence', 'memory', 'real_run.json')
@@ -311,14 +337,50 @@ function boot() {
     log: mainLog,
   })
 
-  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, chat, models, memory, memcheck, devUrl: DEV_URL })
-  mainWindow = createMainWindow()
+  const desktopIpc = {
+    hello: () => {
+      if (!desktop) throw new Error('桌面窗口没有启动')
+      return desktop.hello()
+    },
+    stats: (s: Parameters<DesktopService['stats']>[0]) => desktop?.stats(s),
+    openMain,
+    probeView: () => desktop?.probeView() ?? null,
+    probeAnswer: (id: string, a: Parameters<DesktopService['probeAnswer']>[1]) => desktop?.probeAnswer(id, a),
+  }
+  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, chat, models, memory, memcheck, devUrl: DEV_URL, desktop: SMOKE ? null : desktopIpc })
+  if (!PROBE) mainWindow = createMainWindow()
+
+  // 桌面窗口（12 号）：岛屿画面 + 今日待办卡贴在桌面上，托盘；验证工具模式下固定贴桌面、不建托盘
+  if (!SMOKE) {
+    const native = desktopModeFor(process.platform)
+    desktop = new DesktopService({
+      db,
+      log,
+      preload: PRELOAD,
+      prepare: prepareWindow,
+      openMain,
+      quit: () => app.quit(),
+      forceMode: PROBE ? (native ?? 'window') : undefined,
+      tray: !PROBE,
+    })
+    desktop.onArrive(() => proactive?.arrive())
+    const ds = desktop
+    void ds
+      .start()
+      .then(() => {
+        if (!PROBE) return
+        const probe = new DesktopProbe({ desktop: ds, log: mainLog, logDir, preload: PRELOAD, prepare: prepareWindow })
+        ds.probe = probe
+        void probe.start()
+      })
+      .catch((e: unknown) => mainLog.error('desktop', '桌面窗口没有启动', { err: e instanceof Error ? e : new Error(String(e)) }))
+  }
   // 启动验证时不在这里看：smoke 自己拨好数据再调 tick，免得开发机上的真提醒混进来
   if (!SMOKE) tick('startup')
 
   if (SMOKE) {
     void runSmoke({
-      win: mainWindow,
+      win: mainWindow!,
       db,
       bus,
       ocr,
@@ -342,9 +404,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', () => {
-    if (!mainWindow) return
-    if (mainWindow.isMinimized()) mainWindow.restore()
-    mainWindow.focus()
+    if (db && !PROBE) openMain('/')
   })
 
   app
@@ -359,10 +419,12 @@ if (!app.requestSingleInstanceLock()) {
       app.exit(1)
     })
 
-  // 托盘还没做（18 号分支），所以窗口全关了就退出
-  app.on('window-all-closed', () => app.quit())
+  // 有桌面窗口和托盘时，关掉主窗口不退出（从托盘「退出共生岛」退出）；启动验证时窗口全关了就退出
+  app.on('window-all-closed', () => {
+    if (!desktop) app.quit()
+  })
   app.on('activate', () => {
-    if (app.isReady() && !mainWindow && db) mainWindow = createMainWindow()
+    if (app.isReady() && db && !PROBE) openMain('/')
   })
 
   let quitting = false
@@ -372,6 +434,7 @@ if (!app.requestSingleInstanceLock()) {
     event.preventDefault()
     log?.info('app', '退出')
     clearInterval(tickTimer)
+    desktop?.stop()
     // 先停识别服务再关数据库；停服务最多等 2 秒
     const stopped = ocr ? ocr.stop().catch(() => {}) : Promise.resolve()
     void stopped.then(() => {

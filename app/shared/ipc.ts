@@ -4,6 +4,7 @@
  * 新功能要加通道：在 IpcInvokeMap 里加一行，主进程 ipc.ts 里注册处理函数，类型会自动对上。
  */
 import type { MemcheckReport, PersonaView } from './memory'
+import type { DesktopEvent, DesktopLayout, DesktopStats, PlayState, ProbeAnswer, ProbeView } from './desktop'
 import type { Appearance } from './appearance'
 import type { AppEvent } from './events'
 import type {
@@ -42,6 +43,8 @@ export const EVENT_CHANNEL = 'gsd:event'
 export const NAVIGATE_CHANNEL = 'gsd:navigate'
 /** 聊天回复的流（9 号分支）：主进程一段段推给页面，见 @shared/chat 的 ChatStreamEvent */
 export const CHAT_STREAM_CHANNEL = 'gsd:chat'
+/** 桌面窗口（12 号分支）：主进程推给桌面页的布局、播放状态、转发的鼠标、验证工具进度，见 @shared/desktop 的 DesktopEvent */
+export const DESKTOP_CHANNEL = 'gsd:desktop'
 
 /** 识别服务（Python 子进程）的状态 */
 export interface OcrStatus {
@@ -193,6 +196,16 @@ export interface IpcInvokeMap {
   'memory:clearAll': { args: []; result: { memories: number; messages: number } }
   /** 记忆测试（SPEC-AI-3，只有开发版）：全新内存库里走一遍；进度走 CHAT_STREAM_CHANNEL 的 memcheck */
   'memory:memcheck': { args: []; result: MemcheckReport }
+  /** 桌面页（12 号）打开时要：布局（卡片锚点、鼠标怎么进来、要播的视频）和现在的播放状态 */
+  'desktop:hello': { args: []; result: { layout: DesktopLayout; play: PlayState; visible: boolean } }
+  /** 桌面页每秒报一次帧率、丢帧、收到的鼠标事件数（SPEC-DS-10 的帧率计数） */
+  'desktop:stats': { args: [stats: DesktopStats]; result: void }
+  /** 从桌面打开主窗口的某一页（桌面上没有键盘，录入都在主窗口） */
+  'desktop:openMain': { args: [path: string]; result: void }
+  /** 实机验证工具（ADR-008 清单）：现在的进度；不在验证模式是 null */
+  'probe:get': { args: []; result: ProbeView | null }
+  /** 验证面板上的按钮：做完了 / 看到了 / 没看到 / 跳过 */
+  'probe:answer': { args: [stepId: string, answer: ProbeAnswer]; result: void }
 }
 
 export type IpcChannel = keyof IpcInvokeMap
@@ -255,6 +268,11 @@ export const IPC_CHANNELS = [
   'persona:set',
   'memory:clearAll',
   'memory:memcheck',
+  'desktop:hello',
+  'desktop:stats',
+  'desktop:openMain',
+  'probe:get',
+  'probe:answer',
 ] as const satisfies readonly IpcChannel[]
 
 /** preload 暴露给页面的接口（window.gsd） */
@@ -271,4 +289,6 @@ export interface GsdApi {
   onChatStream(handler: (event: ChatStreamEvent) => void): () => void
   /** 拖进窗口的文件在本机的路径（课表导入用）；不是本机文件返回空字符串 */
   pathForFile(file: File): string
+  /** 桌面窗口的消息（12 号分支）；返回值是取消订阅的函数 */
+  onDesktop(handler: (event: DesktopEvent) => void): () => void
 }
