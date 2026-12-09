@@ -10,18 +10,22 @@ import { WS_CHILD, WS_EX_LAYERED, WS_EX_NOREDIRECTIONBITMAP, type Rect, type She
 import { checkEmbed, embedWallpaper } from '../app/main/desktop/embed'
 import { islandMedia, mediaUrl, serveMediaFile, timeOfDay } from '../app/main/desktop/media'
 import type { Win32 } from '../app/main/desktop/win32'
+import { RELAUNCH_ENV, relaunchEnv, relaunchHistory, shouldRelaunch } from '../app/main/desktop/relaunch'
 
 const PRIMARY: Rect = { x: 0, y: 0, width: 2560, height: 1440 }
 const VIRTUAL: Rect = { x: -1920, y: 0, width: 4480, height: 1440 }
 const SELF = 0x99
 
 /** 假桌面：一棵可变的窗口树，adopt / place 会真的改它 */
-function fakeDesktop(kind: 'classic-unspawned' | 'raised') {
+function fakeDesktop(kind: 'classic-unspawned' | 'raised' | 'raised-unspawned') {
   const n = (hwnd: number, cls: string, extra: Partial<WinNode> = {}): WinNode => ({ hwnd, cls, rect: VIRTUAL, style: 0, exStyle: 0, visible: true, ...extra })
   const self: WinNode = n(SELF, 'Chrome_WidgetWin_1', { rect: { x: 100, y: 100, width: 800, height: 600 }, style: 0x96000000 })
   let top: WinNode[]
   if (kind === 'raised') {
     top = [self, n(0x50, 'Progman', { exStyle: WS_EX_NOREDIRECTIONBITMAP, children: [n(0x21, 'SHELLDLL_DefView'), n(0x22, 'WorkerW')] })]
+  } else if (kind === 'raised-unspawned') {
+    // 24H2 资源管理器刚重启：还没有 WorkerW 子窗口
+    top = [self, n(0x50, 'Progman', { exStyle: WS_EX_NOREDIRECTIONBITMAP, children: [n(0x21, 'SHELLDLL_DefView')] })]
   } else {
     top = [self, n(0x50, 'Progman', { children: [n(0x21, 'SHELLDLL_DefView')] })]
   }
@@ -41,6 +45,10 @@ function fakeDesktop(kind: 'classic-unspawned' | 'raised') {
       calls.push('spawn')
       // 经典系统收到 0x052C：DefView 搬进一个新 WorkerW，后面再来一个壁纸层 WorkerW
       const progman = top.find((t) => t.cls === 'Progman')!
+      if (kind === 'raised-unspawned') {
+        progman.children!.push(n(0x22, 'WorkerW'))
+        return true
+      }
       const dv = progman.children!.shift()!
       top = [self, n(0x60, 'WorkerW', { children: [dv] }), n(0x70, 'WorkerW', { children: [] }), progman]
       return true
@@ -99,6 +107,15 @@ describe('嵌入流程', () => {
     expect(d.find(SELF)!.node.exStyle & WS_EX_LAYERED).toBe(0)
   })
 
+  it('24H2 资源管理器刚重启、还没有 WorkerW：先发 0x052C，再插在 DefView 下面', async () => {
+    const d = fakeDesktop('raised-unspawned')
+    const r = await embedWallpaper(d.w32, SELF)
+    expect(r.spawned).toBe(true)
+    expect(r.layout).toEqual({ kind: 'raised', progman: 0x50, defView: 0x21, workerW: 0x22 })
+    expect(d.calls).toEqual(['spawn', 'adopt:50', 'place:21'])
+    expect(r.ok).toBe(true)
+  })
+
   it('经典系统还没有壁纸层：发一次 0x052C，挂到 DefView 后面那个 WorkerW，不改 z 序', async () => {
     const d = fakeDesktop('classic-unspawned')
     const r = await embedWallpaper(d.w32, SELF)
@@ -151,5 +168,25 @@ describe('视频资源', () => {
     expect(serveMediaFile(dir, 'gsd-media://media/sub%2Fx', null).status).toBe(403)
     expect(serveMediaFile(dir, mediaUrl('nope.mp4'), null).status).toBe(404)
     expect(serveMediaFile(dir, mediaUrl('bg_noon.mp4'), 'bytes=5000-').status).toBe(416)
+  })
+})
+
+describe('看门狗', () => {
+  const MIN = 60_000
+  it('10 分钟里最多重启 3 次，更早的不算', () => {
+    const now = 100 * MIN
+    expect(shouldRelaunch([], now)).toBe(true)
+    expect(shouldRelaunch([now - 1 * MIN, now - 2 * MIN], now)).toBe(true)
+    expect(shouldRelaunch([now - 1 * MIN, now - 2 * MIN, now - 3 * MIN], now)).toBe(false)
+    expect(shouldRelaunch([now - 11 * MIN, now - 12 * MIN, now - 13 * MIN], now)).toBe(true)
+  })
+  it('重启的环境：去掉 ELECTRON_RUN_AS_NODE，记上这次；读回来坏的丢掉', () => {
+    const now = 100 * MIN
+    const env = relaunchEnv({ ELECTRON_RUN_AS_NODE: '1', GSD_USER_DATA: 'x' }, [now - 20 * MIN, now - 1 * MIN], now)
+    expect(env.ELECTRON_RUN_AS_NODE).toBeUndefined()
+    expect(env.GSD_USER_DATA).toBe('x')
+    expect(env[RELAUNCH_ENV]).toBe(`${now - MIN},${now}`)
+    expect(relaunchHistory({ [RELAUNCH_ENV]: '12,abc,,-5,34' })).toEqual([12, 34])
+    expect(relaunchHistory({})).toEqual([])
   })
 })

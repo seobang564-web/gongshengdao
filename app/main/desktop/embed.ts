@@ -1,7 +1,8 @@
 /**
  * 把窗口嵌进 Windows 桌面壁纸层（ADR-008 第 2 节）。不引用 electron：Win32 从参数传进来，判断全交给 @shared/desktop。
  *
- *   1. 拍窗口树 → 判断布局；还没有壁纸层就给 Progman 发一次 0x052C，再拍（最多等 1 秒），不重复发
+ *   1. 拍窗口树 → 判断布局；还没有壁纸层（经典：壁纸层 WorkerW；新版：Progman 里的 WorkerW 子窗口）就给 Progman
+ *      发一次 0x052C，再拍（最多等 2 秒），不重复发
  *   2. 改样式（子窗口；新版布局加分层）→ SetParent → 按父窗口客户区摆到主显示器的位置（新版布局插在 DefView 下面）
  *   3. 再拍一次校验：父窗口、可见、位置、z 序
  * 结果连同前后两张快照返回，验证工具直接写进证据。
@@ -44,10 +45,11 @@ export async function embedWallpaper(w32: Win32, self: number, variant: EmbedVar
   let spawned = false
   if (layout.kind === 'spawn') {
     spawned = w32.spawnWorkerW(w32.findProgman())
-    for (let i = 0; i < 10; i++) {
+    // 等 Explorer 把壁纸层建出来（最多 2 秒）；新版布局要等到 WorkerW 子窗口出现
+    for (let i = 0; i < 20; i++) {
       await sleep(100)
       layout = detectLayout(w32.snapshot(self), true)
-      if (layout.kind !== 'none') break
+      if (layout.kind === 'classic' || (layout.kind === 'raised' && layout.workerW !== null)) break
     }
   }
   const target = w32.primaryMonitor().rect

@@ -5,10 +5,15 @@
  * 面板一步步说要做什么，用户做完点按钮；能自动判断的都自动判断。每步后整屏截图（截图时先把面板藏起来）。
  * 结果写到「桌面\共生岛桌面验证\<时间>\」：probe.json（每步结论 + 自动采集的数据）、shots\*.jpg、日志。
  * 只读、只截图，不改系统设置，不自己重启资源管理器——这些都写成提示让用户自己做。
+ *
+ * --probe-only=explorer,scale   只做这几步（环境、嵌入两步总是做），复测用
+ * 资源管理器重启会把进程带崩（2026-12-04 实测），看门狗重新拉起后从这一步接着做：做之前把进度写进
+ * userData/probe-resume.json，重启后读回来（10 分钟内有效），同一个结果目录。GSD_PROBE_CRASHY=lock 之类可以把别的步骤
+ * 也当成会崩的（在 Mac 上测这套接着做的流程用）。
  */
 import { app, BrowserWindow, desktopCapturer, screen, shell, systemPreferences } from 'electron'
 import { execFile } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { release } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -17,7 +22,19 @@ import { DESKTOP_CHANNEL } from '@shared/ipc'
 import type { Logger } from '../log/logger'
 import { checkEmbed } from './embed'
 import type { DesktopService } from './index'
+import { relaunchHistory } from './relaunch'
 import { loadWin32 } from './win32'
+
+/** 崩溃重启后接着做的进度 */
+interface ResumeState {
+  outDir: string
+  stepId: string
+  steps: { id: string; status: ProbeStepView['status']; detail: string; item: number; title: string }[]
+  data: Record<string, unknown>
+  shotNo: number
+  at: number
+}
+const RESUME_MAX_AGE_MS = 10 * 60_000
 
 type StepId = string
 
@@ -27,6 +44,8 @@ interface Step extends ProbeStepView {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+/** 可能把进程带崩的步骤：做之前存进度 */
+const CRASHY = new Set(['explorer', ...(process.env.GSD_PROBE_CRASHY ?? '').split(',').filter(Boolean)])
 
 export interface ProbeOptions {
   desktop: DesktopService
@@ -46,13 +65,58 @@ export class DesktopProbe {
   private data: Record<string, unknown> = {}
   private waiter: ((a: ProbeAnswer) => void) | null = null
   private finished = false
+  /** 崩溃重启后接着做的那一步 */
+  private resumedStep: string | null = null
+  private readonly resumeFile = join(app.getPath('userData'), 'probe-resume.json')
 
   constructor(private o: ProbeOptions) {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
     this.outDir = join(app.getPath('desktop'), '共生岛桌面验证', stamp)
+    let steps = process.platform === 'win32' ? this.windowsSteps() : this.macSteps()
+    const only = process.argv.find((a) => a.startsWith('--probe-only='))?.slice('--probe-only='.length).split(',')
+    if (only?.length) steps = steps.filter((st) => st.id === 'env' || st.id === 'embed' || only.includes(st.id))
+    this.steps = steps
+    const resume = this.readResume()
+    if (resume) {
+      this.outDir = resume.outDir
+      this.data = resume.data
+      this.shotNo = resume.shotNo
+      for (const st of this.steps) {
+        const r = resume.steps.find((x) => x.id === st.id)
+        if (r) Object.assign(st, { status: r.status, detail: r.detail, item: r.item, title: r.title })
+      }
+      this.resumedStep = resume.stepId
+      this.current = Math.max(0, this.steps.findIndex((st) => st.id === resume.stepId))
+      o.log.info('probe', '崩溃重启后接着做', { step: resume.stepId })
+    }
     this.shotsDir = join(this.outDir, 'shots')
     mkdirSync(this.shotsDir, { recursive: true })
-    this.steps = process.platform === 'win32' ? this.windowsSteps() : this.macSteps()
+  }
+
+  private readResume(): ResumeState | null {
+    try {
+      if (!existsSync(this.resumeFile)) return null
+      const r = JSON.parse(readFileSync(this.resumeFile, 'utf8')) as ResumeState
+      rmSync(this.resumeFile, { force: true })
+      if (Date.now() - r.at > RESUME_MAX_AGE_MS || !existsSync(r.outDir)) return null
+      if (!this.steps.some((st) => st.id === r.stepId)) return null
+      return r
+    } catch {
+      return null
+    }
+  }
+
+  /** 做可能把进程带崩的一步之前：记下进度 */
+  private writeResume(stepId: string) {
+    const state: ResumeState = {
+      outDir: this.outDir,
+      stepId,
+      steps: this.steps.map((st) => ({ id: st.id, status: st.status, detail: st.detail, item: st.item, title: st.title })),
+      data: this.data,
+      shotNo: this.shotNo,
+      at: Date.now(),
+    }
+    writeFileSync(this.resumeFile, JSON.stringify(state))
   }
 
   view(): ProbeView {
@@ -73,10 +137,11 @@ export class DesktopProbe {
   async start(): Promise<void> {
     this.openPanel()
     await sleep(1500)
-    for (this.current = 0; this.current < this.steps.length; this.current++) {
+    for (; this.current < this.steps.length; this.current++) {
       const step = this.steps[this.current]!
       step.status = 'running'
       this.push()
+      if (CRASHY.has(step.id)) this.writeResume(step.id)
       let ok: boolean | null
       try {
         ok = await step.run(null)
@@ -84,6 +149,7 @@ export class DesktopProbe {
         ok = false
         step.detail = `出错：${e instanceof Error ? e.message : String(e)}`
       }
+      if (CRASHY.has(step.id)) rmSync(this.resumeFile, { force: true })
       step.status = ok === null ? 'skip' : ok ? 'pass' : 'fail'
       this.o.log.info('probe', '验证步骤', { id: step.id, status: step.status })
       this.save()
@@ -189,6 +255,17 @@ export class DesktopProbe {
       problems: w32 && layout && host.window ? checkEmbed(w32, host.hwnd(), layout) : host.window ? [] : ['missing'],
       stats: { ...host.stats },
       fallback: host.fallbackReason,
+    }
+  }
+
+  /** 现在的壳层窗口树（只有类名、句柄、位置、样式），看不见画面时用来查原因 */
+  private shellTree() {
+    const w32 = loadWin32()
+    const host = this.o.desktop.host
+    try {
+      return w32 && host ? w32.snapshot(host.hwnd()) : null
+    } catch {
+      return null
     }
   }
 
@@ -331,7 +408,8 @@ export class DesktopProbe {
     const native = this.step('pointer-native', 5, '鼠标：sendInputEvent', '', async (s) => {
       const d = await tryMode('native', s, '')
       this.record('pointerNative', { ...d, forwarder: { ...this.o.desktop.forwarder?.counts, buttonSource: this.o.desktop.forwarder?.buttonSource } })
-      s.detail = `页面收到真实悬停 ${d.hover} 次、点击 ${d.click} 次（按键来源：${this.o.desktop.forwarder?.buttonSource}）`
+      const raw = this.o.desktop.forwarder?.counts.rawEvents ?? 0
+      s.detail = `页面收到真实悬停 ${d.hover} 次、点击 ${d.click} 次（按键：${raw > 0 ? `Raw Input 收到 ${raw} 条` : '轮询'}）`
       return d.hover > 0 && d.click >= 3
     })
     const synthetic = this.step('pointer-synthetic', 5, '鼠标：页面合成事件（兜底方式）', '', async (s) => {
@@ -374,11 +452,18 @@ export class DesktopProbe {
   /** 做一个动作，然后看还嵌着没有、截图 */
   private robustStep(id: string, title: string, todo: string, optional = false, waitMs = 3000): Step {
     return this.step(id, 6, title, '', async (s) => {
-      const before = this.embedState()
-      const a = await this.ask(s, todo + (optional ? '（可选：不想做就点「跳过」）' : ''), 'done')
-      if (a === 'skip') {
-        s.detail = '跳过'
-        return null
+      // 这一步把进程带崩了、看门狗重新拉起来以后接着做：动作已经做过了，直接看结果
+      const resumed = this.resumedStep === id
+      this.resumedStep = null
+      const before = resumed ? (this.data[`${id}Before`] ?? null) : this.embedState()
+      if (!resumed) {
+        this.data[`${id}Before`] = before
+        if (CRASHY.has(id)) this.writeResume(id)
+        const a = await this.ask(s, todo + (optional ? '（可选：不想做就点「跳过」）' : ''), 'done')
+        if (a === 'skip') {
+          s.detail = '跳过'
+          return null
+        }
       }
       // 资源管理器重启后要等它把桌面建好、我们重嵌完
       let state = this.embedState()
@@ -388,9 +473,16 @@ export class DesktopProbe {
         if (t >= 2000 && state.problems.length === 0 && state.mode !== 'none') break
       }
       const file = await this.shot(id)
-      const seen = await this.ask(s, '现在桌面上还看得到岛屿画面、图标还在画面上面吗？', 'yesno')
-      this.record(id, { before, after: state, shot: file, userSees: seen })
-      s.detail = `嵌入状态：${state.problems.length ? state.problems.join('、') : '正常'}；重嵌 ${state.stats?.reembeds ?? 0} 次、重建 ${state.stats?.recreated ?? 0} 次；你看到：${seen === 'yes' ? '正常' : '不正常'}`
+      const seen = await this.ask(
+        s,
+        (resumed ? '程序刚才崩了，看门狗已经把它重新启动。' : '') + '现在桌面上还看得到岛屿画面、图标还在画面上面吗？',
+        'yesno',
+      )
+      const relaunches = relaunchHistory(process.env).length
+      this.record(id, { before, after: state, crashedAndRelaunched: resumed, relaunches, tree: this.shellTree(), lastEmbed: this.o.desktop.host?.lastEmbed ?? null, shot: file, userSees: seen })
+      s.detail =
+        (resumed ? `进程崩溃，看门狗重新启动（第 ${relaunches} 次）后：` : '') +
+        `嵌入状态：${state.problems.length ? state.problems.join('、') : '正常'}；重嵌 ${state.stats?.reembeds ?? 0} 次、重建 ${state.stats?.recreated ?? 0} 次；你看到：${seen === 'yes' ? '正常' : '不正常'}`
       return state.problems.length === 0 && seen === 'yes'
     })
   }
@@ -431,6 +523,7 @@ export class DesktopProbe {
         this.record('embedRetry', r2)
       }
       this.record('embedTried', tried)
+      if (seen !== 'yes') this.record('embedTreeWhenInvisible', this.shellTree())
       s.detail = `${kind === 'raised' ? '新版' : kind === 'classic' ? '经典' : kind} 布局；${tried.map((t) => `${t.variant}：校验${t.ok ? '通过' : '不通过'}、你看到${t.userSees === 'yes' ? '正常' : '不正常'}`).join('；')}`
       return seen === 'yes'
     })

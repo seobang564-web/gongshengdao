@@ -86,6 +86,20 @@ describe('窗口树：判断布局', () => {
     expect(detectLayout(t).kind).toBe('raised')
   })
 
+  it('24H2 资源管理器刚重启：Progman 带 NOREDIRECTIONBITMAP 但没有 WorkerW → 先发 0x052C；发过还没有就报 no_wallpaper_layer', () => {
+    const t: ShellTree = {
+      primary: PRIMARY,
+      virtualScreen: VIRTUAL,
+      top: [node(0x50, 'Progman', { exStyle: WS_EX_NOREDIRECTIONBITMAP, children: [node(0x21, 'SHELLDLL_DefView')] })],
+    }
+    expect(detectLayout(t)).toEqual({ kind: 'spawn', reason: 'defview_in_progman' })
+    const after = detectLayout(t, true)
+    expect(after).toEqual({ kind: 'raised', progman: 0x50, defView: 0x21, workerW: null })
+    const me = node(0x99, 'Chrome_WidgetWin_1', { rect: PRIMARY })
+    t.top[0]!.children = [node(0x21, 'SHELLDLL_DefView'), me]
+    expect(verifyEmbed(t, 0x99, after, PRIMARY)).toEqual(['no_wallpaper_layer'])
+  })
+
   it('经典系统还没生成壁纸层：DefView 在 Progman 里 → 要发 0x052C；发过还这样就放弃', () => {
     const t: ShellTree = { primary: PRIMARY, virtualScreen: VIRTUAL, top: [node(0x50, 'Progman', { children: [node(0x21, 'SHELLDLL_DefView')] })] }
     expect(detectLayout(t)).toEqual({ kind: 'spawn', reason: 'defview_in_progman' })
@@ -276,8 +290,22 @@ const recorded = existsSync(FIXTURES) ? readdirSync(FIXTURES).filter((f) => f.en
 describe.runIf(recorded.length > 0)('真机录下的窗口树', () => {
   for (const f of recorded) {
     it(f, () => {
-      const rec = JSON.parse(readFileSync(join(FIXTURES, f), 'utf8')) as { tree: ShellTree; expect: string }
-      expect(detectLayout(rec.tree).kind).toBe(rec.expect)
+      const rec = JSON.parse(readFileSync(join(FIXTURES, f), 'utf8')) as {
+        tree: ShellTree
+        expect: string
+        /** 有嵌入后的树时：用嵌入前判断出的布局校验嵌入后的树 */
+        self?: number
+        target?: Rect
+        after?: ShellTree
+        afterProblems?: string[]
+      }
+      const layout = detectLayout(rec.tree)
+      expect(layout.kind).toBe(rec.expect)
+      if (rec.after && rec.self && rec.target) {
+        // 要发 0x052C 的：用发过以后的树（spawned = true）重新判断，再校验
+        const used = layout.kind === 'spawn' ? detectLayout(rec.after, true) : layout
+        expect(verifyEmbed(rec.after, rec.self, used, rec.target)).toEqual(rec.afterProblems ?? [])
+      }
     })
   }
 })

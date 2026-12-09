@@ -7,6 +7,7 @@
  *   GSD_SMOKE=1     启动验证模式：自动检查一遍后退出，见 smoke.ts
  *   GSD_PROBE=1 或命令行 --desktop-probe   桌面层实机验证工具（ADR-008 清单），见 desktop/probe.ts
  *   GSD_DESKTOP、GSD_FORWARD、GSD_MEDIA_DIR、GSD_DESKTOP_DEBUG   桌面窗口，见 desktop/index.ts
+ *   GSD_WATCHDOG=0|1   关掉 / 在非壁纸模式下也打开看门狗（desktop/relaunch.ts）；GSD_RELAUNCH_HISTORY 是看门狗自己传的
  *
  * 两类窗口：主窗口（我的岛屿、今日待办、课程表、设置，右边带聊天面板），和桌面窗口（12 号：岛屿画面 + 今日待办卡，
  * Windows 嵌进壁纸层、Mac 在桌面层级、开发时是普通窗口）。有托盘，关掉主窗口不退出。
@@ -42,6 +43,7 @@ import { makeVlm } from './llm/vlm'
 import type { LlmOverride } from './smoke'
 import { DesktopService, prepareDesktopSwitches } from './desktop'
 import { DesktopProbe } from './desktop/probe'
+import { relaunchHistory, startWatchdog, type WatchdogHandle } from './desktop/relaunch'
 import { desktopModeFor } from '@shared/desktop'
 
 const SMOKE = process.env.GSD_SMOKE === '1'
@@ -64,6 +66,24 @@ let ocr: OcrBridge | undefined
 let mainWindow: BrowserWindow | null = null
 let tickTimer: NodeJS.Timeout | undefined
 let desktop: DesktopService | null = null
+let watchdog: WatchdogHandle | null = null
+
+/**
+ * 看门狗（12 号，desktop/relaunch.ts）：贴在 Windows 壁纸层时，资源管理器重启会把我们一起带崩，崩了由它重新拉起。
+ * GSD_WATCHDOG=0 关掉；=1 在别的模式下也开（Mac 上测它用）。
+ */
+function startWatchdogIfNeeded(mode: string, l: Logger) {
+  const history = relaunchHistory(process.env)
+  if (history.length) l.warn('app', '上次没有正常退出，看门狗重新启动了应用', { relaunches: history.length })
+  const flag = process.env.GSD_WATCHDOG
+  if (flag === '0' || watchdog || !(mode === 'wallpaper' || flag === '1')) return
+  try {
+    watchdog = startWatchdog({ script: join(__dirname, 'watchdog.js'), execPath: process.execPath, args: process.argv.slice(1), cwd: process.cwd(), env: process.env })
+    l.info('app', '看门狗', { pid: watchdog.pid ?? null })
+  } catch (e) {
+    l.warn('app', '看门狗没有启动', { err: e instanceof Error ? e : new Error(String(e)) })
+  }
+}
 
 /** 识别服务怎么拉起来：开发时用 Python 跑源码；打包后是安装目录里的可执行文件（25 号分支负责放进去） */
 function ocrCommand(): { command: string; args: string[]; cwd: string } {
@@ -368,6 +388,7 @@ function boot() {
     void ds
       .start()
       .then(() => {
+        startWatchdogIfNeeded(ds.mode, mainLog)
         if (!PROBE) return
         const probe = new DesktopProbe({ desktop: ds, log: mainLog, logDir, preload: PRELOAD, prepare: prepareWindow })
         ds.probe = probe
@@ -423,6 +444,8 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => {
     if (!desktop) app.quit()
   })
+  // Windows 注销 / 关机：不算崩溃，别让看门狗再拉起来
+  app.on('browser-window-created', (_e, w) => w.on('session-end', () => watchdog?.bye()))
   app.on('activate', () => {
     if (app.isReady() && db && !PROBE) openMain('/')
   })
@@ -433,6 +456,7 @@ if (!app.requestSingleInstanceLock()) {
     quitting = true
     event.preventDefault()
     log?.info('app', '退出')
+    watchdog?.bye()
     clearInterval(tickTimer)
     desktop?.stop()
     // 先停识别服务再关数据库；停服务最多等 2 秒

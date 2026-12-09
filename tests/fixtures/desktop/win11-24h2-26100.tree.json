@@ -1,0 +1,600 @@
+{
+ "note": "2026-12-04 用户的 Windows 11 专业版 24H2（build 26100.9711），单屏 1920×1080、缩放 100%，验证工具第一次嵌入前后拍的窗口树（只有壳层窗口的类名、句柄、位置、样式，没有标题）。嵌入前已有 WorkerW 子窗口（当时开着 Wallpaper Engine，应是它发过 0x052C）。",
+ "expect": "raised",
+ "self": 1510356,
+ "target": {
+  "x": 0,
+  "y": 0,
+  "width": 1920,
+  "height": 1080
+ },
+ "tree": {
+  "top": [
+   {
+    "hwnd": 66212,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 264,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 1510356,
+    "cls": "Chrome_WidgetWin_1",
+    "rect": {
+     "x": -8,
+     "y": 0,
+     "width": 1936,
+     "height": 1040
+    },
+    "style": 348127232,
+    "exStyle": 136315136,
+    "visible": true
+   },
+   {
+    "hwnd": 68758,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 1248568,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 11013286,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 262176,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 394782,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66416,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66396,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 131872,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66302,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66304,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66172,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66168,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 0,
+     "height": 0
+    },
+    "style": 2214592512,
+    "exStyle": 134217856,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66160,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66140,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66136,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66148,
+    "cls": "Progman",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 1920,
+     "height": 1080
+    },
+    "style": 2516582400,
+    "exStyle": 2097280,
+    "visible": true,
+    "children": [
+     {
+      "hwnd": 393802,
+      "cls": "SHELLDLL_DefView",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 1920,
+       "height": 1080
+      },
+      "style": 1442906112,
+      "exStyle": 524288,
+      "visible": true
+     },
+     {
+      "hwnd": 66216,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 1920,
+       "height": 1080
+      },
+      "style": 1476395008,
+      "exStyle": 134217888,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "primary": {
+   "x": 0,
+   "y": 0,
+   "width": 1920,
+   "height": 1080
+  },
+  "virtualScreen": {
+   "x": 0,
+   "y": 0,
+   "width": 1920,
+   "height": 1080
+  }
+ },
+ "after": {
+  "top": [
+   {
+    "hwnd": 66212,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 264,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 68758,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 1248568,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 11013286,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 262176,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 394782,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66416,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66396,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 131872,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66302,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66304,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66172,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66168,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 0,
+     "height": 0
+    },
+    "style": 2214592512,
+    "exStyle": 134217856,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66160,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66140,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66136,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 66148,
+    "cls": "Progman",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 1920,
+     "height": 1080
+    },
+    "style": 2516582400,
+    "exStyle": 2097280,
+    "visible": true,
+    "children": [
+     {
+      "hwnd": 393802,
+      "cls": "SHELLDLL_DefView",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 1920,
+       "height": 1080
+      },
+      "style": 1442906112,
+      "exStyle": 524288,
+      "visible": true
+     },
+     {
+      "hwnd": 1510356,
+      "cls": "Chrome_WidgetWin_1",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 1920,
+       "height": 1080
+      },
+      "style": 1409286144,
+      "exStyle": 136839168,
+      "visible": true
+     },
+     {
+      "hwnd": 66216,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 1920,
+       "height": 1080
+      },
+      "style": 1476395008,
+      "exStyle": 134217888,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "primary": {
+   "x": 0,
+   "y": 0,
+   "width": 1920,
+   "height": 1080
+  },
+  "virtualScreen": {
+   "x": 0,
+   "y": 0,
+   "width": 1920,
+   "height": 1080
+  }
+ },
+ "afterProblems": []
+}

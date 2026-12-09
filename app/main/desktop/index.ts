@@ -306,7 +306,15 @@ export class DesktopService {
     if (w) w.webContents.send(DESKTOP_CHANNEL, e)
   }
 
-  /** 托盘「导出性能记录」：帧率、CPU、播放状态的时间线写到桌面上（SPEC-DS-10 的证据） */
+  private shellTree() {
+    try {
+      return this.w32 && this.host ? this.w32.snapshot(this.host.hwnd()) : null
+    } catch {
+      return null
+    }
+  }
+
+  /** 托盘「导出性能记录」：帧率、CPU、播放状态的时间线写到桌面上（SPEC-DS-10 的证据），附带嵌入结果和窗口树 */
   exportTimeline(dir = app.getPath('desktop')): string | null {
     if (!this.monitor) return null
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
@@ -322,6 +330,9 @@ export class DesktopService {
           mode: this.mode,
           forward: this.forwardMode,
           host: this.host ? { ...this.host.stats, fallbackReason: this.host.fallbackReason } : null,
+          // 看不见画面时查原因用：嵌入结果和现在的壳层窗口树（只有类名、句柄、位置、样式，没有标题）
+          embed: this.host?.lastEmbed ? { ...this.host.lastEmbed, before: undefined, after: undefined } : null,
+          shellTree: this.shellTree(),
           timeline: this.monitor.timeline,
         },
         null,

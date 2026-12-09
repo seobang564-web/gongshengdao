@@ -17,6 +17,11 @@ import { hwndOf, type Win32 } from './win32'
 const CHECK_MS = 5_000
 /** Explorer 重启后，Progman 要过一会儿才建好：按这个间隔重试 */
 const REEMBED_RETRY_MS = [1_000, 2_000, 4_000, 8_000, 15_000]
+/** 启动时资源管理器还没建好桌面：最多等这么久再退回普通窗口 */
+const EXPLORER_WAIT_MS = 30_000
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const explorerNotReady = (l: Layout) => l.kind === 'none' && (l.reason === 'no_progman' || l.reason === 'no_defview')
 
 export interface HostOptions {
   mode: DesktopMode
@@ -220,8 +225,13 @@ export class DesktopHost {
     const self = this.hwnd()
     if (!w32 || !self) return null
     let report = await embedWallpaper(w32, self, this.o.variant ?? 'layered')
-    // ADR-008 清单第 1 项「不通过怎么办」：新版布局换一种样式组合再试
-    if (!report.ok && report.layout.kind === 'raised' && report.variant === 'layered' && why === 'start') {
+    // 资源管理器还没起来（开机、或者它重启时我们被看门狗拉起来）：等它建好桌面再嵌，最多等 EXPLORER_WAIT_MS
+    for (let waited = 0; why === 'start' && explorerNotReady(report.layout) && waited < EXPLORER_WAIT_MS && !this.stopped; waited += 1_000) {
+      await sleep(1_000)
+      report = await embedWallpaper(w32, self, this.o.variant ?? 'layered')
+    }
+    // ADR-008 清单第 1 项「不通过怎么办」：新版布局换一种样式组合再试（没有壁纸层时换样式也没用）
+    if (!report.ok && report.layout.kind === 'raised' && report.variant === 'layered' && why === 'start' && !report.problems.includes('no_wallpaper_layer')) {
       this.o.log.warn('desktop', '分层子窗口没嵌好，换不分层的再试', { problems: report.problems.join(',') })
       report = await embedWallpaper(w32, self, 'plain')
       if (report.ok) this.o.variant = 'plain'
@@ -258,7 +268,8 @@ export class DesktopHost {
   private async check() {
     if (this.stopped || this.mode !== 'wallpaper' || !this.o.w32 || !this.layout || !this.window) return
     this.stats.checks++
-    const problems = checkEmbed(this.o.w32, this.hwnd(), this.layout)
+    // no_wallpaper_layer 在嵌入时已经发过一次 0x052C 了，自检里不再反复发
+    const problems = checkEmbed(this.o.w32, this.hwnd(), this.layout).filter((p) => p !== 'no_wallpaper_layer')
     if (problems.length) await this.repair(`check:${problems.join(',')}`, problems.includes('wrong_parent') || problems.includes('missing'))
   }
 

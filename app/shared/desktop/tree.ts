@@ -83,10 +83,15 @@ export function detectLayout(tree: ShellTree, spawned = false): Layout {
     const dv = kids.indexOf(defView)
     // 系统的 WorkerW 子窗口在 DefView 下面
     const workerW = kids.slice(dv + 1).find((c) => c.cls === 'WorkerW') ?? kids.find((c) => c.cls === 'WorkerW') ?? null
-    if ((u32(host.exStyle) & WS_EX_NOREDIRECTIONBITMAP) !== 0 || workerW) {
-      return { kind: 'raised', progman: host.hwnd, defView: defView.hwnd, workerW: workerW?.hwnd ?? null }
+    if (workerW) return { kind: 'raised', progman: host.hwnd, defView: defView.hwnd, workerW: workerW.hwnd }
+    // 2026-12-04 实机：24H2 的 Explorer 刚（重新）启动时 Progman 已经带 WS_EX_NOREDIRECTIONBITMAP，
+    // 但还没有 WorkerW 子窗口——这时壁纸由 Explorer 自己画在最上面，嵌进去也看不见。要先发 0x052C 把壁纸层建出来
+    if (!spawned) return { kind: 'spawn', reason: 'defview_in_progman' }
+    if ((u32(host.exStyle) & WS_EX_NOREDIRECTIONBITMAP) !== 0) {
+      // 发过还是没有：照新版布局嵌，校验会报 no_wallpaper_layer（启动时据此退回普通窗口）
+      return { kind: 'raised', progman: host.hwnd, defView: defView.hwnd, workerW: null }
     }
-    return spawned ? { kind: 'none', reason: 'defview_in_progman_after_spawn' } : { kind: 'spawn', reason: 'defview_in_progman' }
+    return { kind: 'none', reason: 'defview_in_progman_after_spawn' }
   }
 
   // 经典：DefView 在顶层 WorkerW 里，z 序在它后面的下一个大 WorkerW 是壁纸层
@@ -115,7 +120,15 @@ export function findNode(tree: ShellTree, hwnd: number): { node: WinNode; parent
   return null
 }
 
-export type EmbedProblem = 'missing' | 'wrong_parent' | 'hidden' | 'wrong_rect' | 'above_icons' | 'below_workerw'
+export type EmbedProblem =
+  | 'missing'
+  | 'wrong_parent'
+  | 'hidden'
+  | 'wrong_rect'
+  | 'above_icons'
+  | 'below_workerw'
+  /** 新版布局发过 0x052C 仍没有系统的 WorkerW 子窗口：Explorer 自己画壁纸，嵌进去看不见 */
+  | 'no_wallpaper_layer'
 
 /**
  * 嵌入后校验（ADR-008 第 2 节第 4 步）：父窗口对不对、看不看得见、有没有盖住目标范围、z 序对不对。
@@ -138,6 +151,7 @@ export function verifyEmbed(tree: ShellTree, self: number, layout: Layout, targe
     if (dv >= 0 && me < dv) problems.push('above_icons')
     if (ww >= 0 && me > ww) problems.push('below_workerw')
   }
+  if (layout.kind === 'raised' && layout.workerW === null) problems.push('no_wallpaper_layer')
   return problems
 }
 

@@ -2,7 +2,8 @@
  * 在 Mac 上打一个 Windows x64 免安装包（12 号分支：给用户在 Windows 上跑桌面层验证和验收；正式安装包是 15 号）。
  *
  *   node scripts/pack-win.mjs           先 electron-vite build，再打包 → dist/gsd-desktop-test-win-x64.zip
- *   node scripts/pack-win.mjs --asar    只重打 app.asar（改了代码以后，只传这一个文件，几 MB）
+ *   node scripts/pack-win.mjs --asar    只重打 app.asar，另出 dist/gsd-desktop-update.zip（app.asar + 启动脚本 + 说明，
+ *                                       几 MB，解压到旧包的文件夹里覆盖）
  *
  * 做的事：
  *   1. 官方 Electron（版本和 node_modules/electron 一致）的 win32-x64 zip：@electron/get 下载并按 SHASUMS256 校验，有缓存就不再下
@@ -89,17 +90,29 @@ const bat = (args, extra = '') =>
   ]
     .filter((l) => l !== '')
     .join('\r\n') + '\r\n'
-writeFileSync(join(OUT, '1-desktop-probe.bat'), bat('--desktop-probe'))
-writeFileSync(join(OUT, '2-start-app.bat'), bat(''))
+const BATS = ['1-desktop-probe.bat', '2-start-app.bat', '3-retest-explorer.bat']
+writeFileSync(join(OUT, BATS[0]), bat('--desktop-probe'))
+writeFileSync(join(OUT, BATS[1]), bat(''))
+// 复测：只做环境、嵌入、资源管理器重启、改缩放（2026-12-04 第一轮里没过 / 没做的）
+writeFileSync(join(OUT, BATS[2]), bat('--desktop-probe --probe-only=explorer,scale'))
 writeFileSync(join(OUT, '说明.txt'), '\ufeff' + readFileSync(join(ROOT, 'scripts', 'pack-win-readme.txt'), 'utf8').replace(/\n/g, '\r\n'))
 
 if (asarOnly) {
-  step('只打了 app.asar')
-  console.log(join(res, 'app.asar'))
+  step('更新包')
+  const stage = mkdtempSync(join(tmpdir(), 'gsd-update-'))
+  const root = join(stage, NAME)
+  mkdirSync(join(root, 'resources'), { recursive: true })
+  cpSync(join(res, 'app.asar'), join(root, 'resources', 'app.asar'))
+  for (const f of [...BATS, '说明.txt']) cpSync(join(OUT, f), join(root, f))
+  const upd = join(DIST, 'gsd-desktop-update.zip')
+  rmSync(upd, { force: true })
+  execFileSync('ditto', ['-c', '-k', '--norsrc', '--noextattr', '--noqtn', '--keepParent', root, upd])
+  rmSync(stage, { recursive: true, force: true })
+  console.log(`${upd}  ${(statSync(upd).size / 1e6).toFixed(1)} MB`)
 } else {
   step('zip')
   const zipOut = join(DIST, `${NAME}-win-x64.zip`)
   rmSync(zipOut, { force: true })
-  execFileSync('ditto', ['-c', '-k', '--keepParent', OUT, zipOut])
+  execFileSync('ditto', ['-c', '-k', '--norsrc', '--noextattr', '--noqtn', '--keepParent', OUT, zipOut])
   console.log(`${zipOut}  ${(statSync(zipOut).size / 1e6).toFixed(1)} MB`)
 }

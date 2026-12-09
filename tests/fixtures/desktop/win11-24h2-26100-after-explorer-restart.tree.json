@@ -1,0 +1,475 @@
+{
+ "note": "2026-12-09 同一台 Win11 24H2（build 26100.9711）复测：资源管理器重启、看门狗把应用重新拉起后第一次嵌入前后的窗口树。新起的 Explorer 里 Progman 已带 NOREDIRECTIONBITMAP 但没有 WorkerW 子窗口 → 要发 0x052C；发了以后 WorkerW 出现在我们下面。",
+ "expect": "spawn",
+ "self": 459738,
+ "target": {
+  "x": 0,
+  "y": 0,
+  "width": 1920,
+  "height": 1080
+ },
+ "tree": {
+  "top": [
+   {
+    "hwnd": 524498,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 264,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 264952,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 197218,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 197970,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 132322,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 591016,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 0,
+     "height": 0
+    },
+    "style": 2214592512,
+    "exStyle": 134217856,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 525428,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 394248,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 197830,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 132412,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 459738,
+    "cls": "Chrome_WidgetWin_1",
+    "rect": {
+     "x": -8,
+     "y": 0,
+     "width": 1936,
+     "height": 1040
+    },
+    "style": 348127232,
+    "exStyle": 136315136,
+    "visible": true
+   },
+   {
+    "hwnd": 7604758,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 461312,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 132414,
+    "cls": "Progman",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 1920,
+     "height": 1080
+    },
+    "style": 2516582400,
+    "exStyle": 2097280,
+    "visible": true,
+    "children": [
+     {
+      "hwnd": 132872,
+      "cls": "SHELLDLL_DefView",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 1920,
+       "height": 1080
+      },
+      "style": 1442906112,
+      "exStyle": 524288,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "primary": {
+   "x": 0,
+   "y": 0,
+   "width": 1920,
+   "height": 1080
+  },
+  "virtualScreen": {
+   "x": 0,
+   "y": 0,
+   "width": 1920,
+   "height": 1080
+  }
+ },
+ "after": {
+  "top": [
+   {
+    "hwnd": 524498,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 264,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 264952,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 197218,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 197970,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 132322,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 591016,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 0,
+     "height": 0
+    },
+    "style": 2214592512,
+    "exStyle": 134217856,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 525428,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 394248,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 197830,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 132412,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 7604758,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 461312,
+    "cls": "WorkerW",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 136,
+     "height": 39
+    },
+    "style": 79691776,
+    "exStyle": 256,
+    "visible": false,
+    "children": []
+   },
+   {
+    "hwnd": 132414,
+    "cls": "Progman",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 1920,
+     "height": 1080
+    },
+    "style": 2516582400,
+    "exStyle": 2097280,
+    "visible": true,
+    "children": [
+     {
+      "hwnd": 132872,
+      "cls": "SHELLDLL_DefView",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 1920,
+       "height": 1080
+      },
+      "style": 1442906112,
+      "exStyle": 524288,
+      "visible": true
+     },
+     {
+      "hwnd": 459738,
+      "cls": "Chrome_WidgetWin_1",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 1920,
+       "height": 1080
+      },
+      "style": 1409286144,
+      "exStyle": 136839168,
+      "visible": true
+     },
+     {
+      "hwnd": 590824,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 1920,
+       "height": 1080
+      },
+      "style": 1476395008,
+      "exStyle": 0,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "primary": {
+   "x": 0,
+   "y": 0,
+   "width": 1920,
+   "height": 1080
+  },
+  "virtualScreen": {
+   "x": 0,
+   "y": 0,
+   "width": 1920,
+   "height": 1080
+  }
+ },
+ "afterProblems": []
+}
