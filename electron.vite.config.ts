@@ -11,7 +11,8 @@ const alias = { '@shared': resolve(__dirname, 'app/shared') }
 export default defineConfig({
   main: {
     resolve: { alias },
-    build: { lib: { entry: resolve(__dirname, 'app/main/index.ts') } },
+    // watchdog：12 号的看门狗进程（ELECTRON_RUN_AS_NODE 跑的另一个入口，见 app/main/desktop/relaunch.ts）
+    build: { lib: { entry: { index: resolve(__dirname, 'app/main/index.ts'), watchdog: resolve(__dirname, 'app/main/desktop/watchdog.ts') } } },
   },
   preload: {
     resolve: { alias },

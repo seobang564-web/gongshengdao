@@ -5,7 +5,8 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import { isAppEvent, type AppEvent } from '@shared/events'
 import { isChatStreamEvent } from '@shared/chat'
-import { CHAT_STREAM_CHANNEL, EVENT_CHANNEL, IPC_CHANNELS, NAVIGATE_CHANNEL, type GsdApi } from '@shared/ipc'
+import { isDesktopEvent } from '@shared/desktop'
+import { CHAT_STREAM_CHANNEL, DESKTOP_CHANNEL, EVENT_CHANNEL, IPC_CHANNELS, NAVIGATE_CHANNEL, type GsdApi } from '@shared/ipc'
 
 const allowed: readonly string[] = IPC_CHANNELS
 
@@ -35,6 +36,13 @@ const api: GsdApi = {
     }
     ipcRenderer.on(CHAT_STREAM_CHANNEL, listener)
     return () => ipcRenderer.removeListener(CHAT_STREAM_CHANNEL, listener)
+  },
+  onDesktop(handler) {
+    const listener = (_e: IpcRendererEvent, event: unknown) => {
+      if (isDesktopEvent(event)) handler(event)
+    }
+    ipcRenderer.on(DESKTOP_CHANNEL, listener)
+    return () => ipcRenderer.removeListener(DESKTOP_CHANNEL, listener)
   },
   pathForFile(file) {
     try {

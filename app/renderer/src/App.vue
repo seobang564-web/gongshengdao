@@ -16,6 +16,8 @@ import { pending } from './reschedule'
 import { MAIN_NAV } from './pages'
 
 const route = useRoute()
+/** 桌面窗口、验证面板：只有页面本身 */
+const bare = computed(() => route.meta.bare === true)
 /** 现在在哪个大栏目：/settings/xxx 都算「设置」 */
 const section = computed(() => `/${route.path.split('/')[1] ?? ''}`)
 // 设置页、导入课表的核对页（左右两栏要宽）不显示聊天
@@ -32,7 +34,8 @@ onBeforeUnmount(() => offNavigate?.())
 </script>
 
 <template>
-  <div class="shell" :class="{ 'with-chat': showChat }" data-smoke="app">
+  <RouterView v-if="bare" />
+  <div v-else class="shell" :class="{ 'with-chat': showChat }" data-smoke="app">
     <nav class="sidebar" aria-label="栏目">
       <AppLogo class="brand" />
       <ul>

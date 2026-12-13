@@ -20,6 +20,16 @@ import type { MemoryService } from './memory'
 import { PERSONAS, PERSONA_IDS } from '@shared/chat'
 import type { MemcheckReport, PersonaView } from '@shared/memory'
 import { IMAGE_TYPES, type ImportService } from './timetable-import'
+import type { DesktopLayout, DesktopStats, PlayState, ProbeAnswer, ProbeView } from '@shared/desktop'
+
+/** 桌面窗口（12 号）给 IPC 的几个口子 */
+export interface DesktopIpc {
+  hello(): { layout: DesktopLayout; play: PlayState; visible: boolean }
+  stats(s: DesktopStats): void
+  openMain(path: string): void
+  probeView(): ProbeView | null
+  probeAnswer(stepId: string, answer: ProbeAnswer): void
+}
 
 export interface IpcContext {
   db: Db
@@ -39,6 +49,8 @@ export interface IpcContext {
   memcheck?: (() => Promise<MemcheckReport>) | null
   /** 开发时渲染进程的地址（electron-vite 的开发服务器）；打包后是 undefined */
   devUrl: string | undefined
+  /** 桌面窗口（12 号）；启动验证模式下没有 */
+  desktop: DesktopIpc | null
 }
 
 const MAX_KEY_LENGTH = 100
@@ -238,6 +250,19 @@ export function registerIpc(ctx: IpcContext): void {
     return personaView()
   })
   handle('memory:clearAll', () => ctx.memory.clearAll())
+  // 桌面窗口（12 号）
+  const noDesktop = () => new Error('桌面窗口没有启动')
+  handle('desktop:hello', () => {
+    if (!ctx.desktop) throw noDesktop()
+    return ctx.desktop.hello()
+  })
+  handle('desktop:stats', (stats) => ctx.desktop?.stats(stats))
+  handle('desktop:openMain', (path) => {
+    if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) throw new Error('只能打开应用内的页面')
+    ctx.desktop?.openMain(path)
+  })
+  handle('probe:get', () => ctx.desktop?.probeView() ?? null)
+  handle('probe:answer', (stepId, answer) => ctx.desktop?.probeAnswer(stepId, answer))
   handle('memory:memcheck', () => {
     if (!ctx.memcheck) throw new Error('记忆测试只在开发版里能用')
     return ctx.memcheck()

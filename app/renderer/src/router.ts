@@ -28,6 +28,9 @@ export const router = createRouter({
       redirect: DEFAULT_SETTINGS_PATH,
       children: settingsChildren,
     },
+    // 桌面窗口（12 号）和实机验证面板：不带左边栏和聊天（App.vue 看 meta.bare）
+    { path: '/desktop', component: () => import('./pages/DesktopPage.vue'), meta: { bare: true } },
+    { path: '/probe', component: () => import('./pages/ProbePanel.vue'), meta: { bare: true } },
     { path: '/:rest(.*)*', redirect: '/' },
   ],
 })

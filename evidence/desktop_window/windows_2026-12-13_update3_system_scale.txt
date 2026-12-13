@@ -1,0 +1,4 @@
+DPI before change=96
+DPI after change=120
+DPI before change=120
+DPI after change=96

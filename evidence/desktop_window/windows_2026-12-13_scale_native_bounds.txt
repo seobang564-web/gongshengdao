@@ -1,0 +1,2 @@
+Chrome_WidgetWin_1 0,0,1920,1080
+Chrome_RenderWidgetHostHWND 7,0,1913,1073

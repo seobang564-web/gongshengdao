@@ -1,0 +1,14 @@
+复测时 Windows 侧每隔一段时间记录的进程号（Explorer = 资源管理器，App = 共生岛主进程；空 = 没有这个进程）。
+验证工具模式（3-retest-explorer.bat）：
+0.26s Explorer=0 App=19544
+0.69s Explorer=19932 App=19544
+5.85s Explorer=19932 App=
+9.15s Explorer=19932 App=20948
+
+正常启动（2-start-app.bat）：
+0.26s Explorer=0 App=22028
+0.69s Explorer=16896 App=22028
+7.88s Explorer=16896 App=
+11.13s Explorer=16896 App=21680
+
+两次原进程都以 0xc000041d 退出（应用事件 1000，偏移 0x12592e4），看门狗分别在约 9 秒、11 秒后拉起新进程。

@@ -1,0 +1,47 @@
+RUN  v5.1.2 <仓库>
+
+ ✓ tests/desktop-logic.test.ts > 窗口树：判断布局 > 经典布局：DefView 所在 WorkerW 之后的下一个大 WorkerW 是壁纸层（小的辅助 WorkerW 跳过）
+ ✓ tests/desktop-logic.test.ts > 窗口树：判断布局 > 新版布局（24H2）：Progman 带 NOREDIRECTIONBITMAP，嵌到 Progman、插在 DefView 下面
+ ✓ tests/desktop-logic.test.ts > 窗口树：判断布局 > 新版布局只看到 WorkerW 子窗口（没有扩展样式）也算
+ ✓ tests/desktop-logic.test.ts > 窗口树：判断布局 > 24H2 资源管理器刚重启：Progman 带 NOREDIRECTIONBITMAP 但没有 WorkerW → 先发 0x052C；发过还没有就报 no_wallpaper_layer
+ ✓ tests/desktop-logic.test.ts > 窗口树：判断布局 > 经典系统还没生成壁纸层：DefView 在 Progman 里 → 要发 0x052C；发过还这样就放弃
+ ✓ tests/desktop-logic.test.ts > 窗口树：判断布局 > 经典布局缺壁纸层 WorkerW：没发过就发，发过就放弃
+ ✓ tests/desktop-logic.test.ts > 窗口树：判断布局 > 没有 Progman / DefView（资源管理器没在跑）
+ ✓ tests/desktop-logic.test.ts > 窗口树：嵌入样式与校验 > 嵌入样式：去掉弹出窗口位、加子窗口位；新版布局加分层
+ ✓ tests/desktop-logic.test.ts > 窗口树：嵌入样式与校验 > 新版布局：插在 DefView 和 WorkerW 之间、可见、位置对 → 没问题
+ ✓ tests/desktop-logic.test.ts > 窗口树：嵌入样式与校验 > 新版布局：跑到图标上面 / 系统 WorkerW 下面都查得出来
+ ✓ tests/desktop-logic.test.ts > 窗口树：嵌入样式与校验 > 经典布局：在壁纸层 WorkerW 里才对；被挤回顶层、隐藏、位置不对都报出来
+ ✓ tests/desktop-logic.test.ts > 坐标 > 副屏在主屏左边：壁纸层从虚拟屏原点开始，主屏在父窗口里的位置是正的
+ ✓ tests/desktop-logic.test.ts > 坐标 > 屏幕物理像素 → 页面 CSS px（150% 缩放）
+ ✓ tests/desktop-logic.test.ts > 坐标 > 100%：按客户区换算，点在勾选框右缘里面也算点中（按整个窗口换算会偏 7 px，点不中）
+ ✓ tests/desktop-logic.test.ts > 坐标 > 125%：嵌进去以后窗口 DPI 报 96，要用显示器缩放 1.25 换算才点得中
+ ✓ tests/desktop-logic.test.ts > 坐标 > 拿不到显示器缩放时退回窗口 DPI
+ ✓ tests/desktop-logic.test.ts > 坐标 > 客户区比窗口小多少：实测的 7 px 边框
+ ✓ tests/desktop-logic.test.ts > 坐标 > cover 裁切：16:10 屏幕上 16:9 视频左右被裁
+ ✓ tests/desktop-logic.test.ts > 坐标 > 工作区：任务栏在下面 48 px
+ ✓ tests/desktop-logic.test.ts > 暂停与省电 > 最大化窗口（超出显示器 8 px）、全屏窗口算挡住
+ ✓ tests/desktop-logic.test.ts > 暂停与省电 > 普通大小、最小化、别的虚拟桌面（cloaked）、任务栏、自己的窗口不算
+ ✓ tests/desktop-logic.test.ts > 暂停与省电 > 优先级：睡眠 > 锁屏 > 手动 > 挡住 > 全屏 > 电池（静态）
+ ✓ tests/desktop-logic.test.ts > 暂停与省电 > 桌面露着：手动暂停、电池时还算露着；挡住、全屏、锁屏不算
+ ✓ tests/desktop-logic.test.ts > 鼠标转发 > Windows：图标列表、壁纸层算桌面，别的窗口不算
+ ✓ tests/desktop-logic.test.ts > 鼠标转发 > Mac：普通窗口、菜单栏挡着不算桌面；透明窗口、自己的窗口、桌面层级不算挡
+ ✓ tests/desktop-logic.test.ts > 鼠标转发 > 移动、停住不重复发、离开补 leave
+ ✓ tests/desktop-logic.test.ts > 鼠标转发 > 在桌面上点一下：down + up；被别的窗口挡着时按下不转发
+ ✓ tests/desktop-logic.test.ts > 鼠标转发 > 按着拖出桌面：先补 up 再 leave，页面不会卡在按下
+ ✓ tests/desktop-logic.test.ts > 窗口模式 > 设置读不出来用默认
+ ✓ tests/desktop-logic.test.ts > 窗口模式 > auto：打包版贴桌面，开发版普通窗口；环境变量优先，只认这个系统支持的
+ ✓ tests/desktop-logic.test.ts > 真机录下的窗口树 > win11-24h2-26100-after-explorer-restart.tree.json
+ ✓ tests/desktop-logic.test.ts > 真机录下的窗口树 > win11-24h2-26100.tree.json
+ ✓ tests/desktop-embed.test.ts > 嵌入流程 > 新版布局：不发 0x052C，分层子窗口挂到 Progman，插在 DefView 下面，盖住主显示器
+ ✓ tests/desktop-embed.test.ts > 嵌入流程 > 新版布局 plain：不加分层
+ ✓ tests/desktop-embed.test.ts > 嵌入流程 > 24H2 资源管理器刚重启、还没有 WorkerW：先发 0x052C，再插在 DefView 下面
+ ✓ tests/desktop-embed.test.ts > 嵌入流程 > 经典系统还没有壁纸层：发一次 0x052C，挂到 DefView 后面那个 WorkerW，不改 z 序
+ ✓ tests/desktop-embed.test.ts > 嵌入流程 > 被 Explorer 挤到图标上面：自检查出来
+ ✓ tests/desktop-embed.test.ts > 视频资源 > 时段：早 6–11、午 11–18、夜其余
+ ✓ tests/desktop-embed.test.ts > 视频资源 > 读清单：背景 + A1 待机层；这个时段没有就用别的时段；没有目录是 null
+ ✓ tests/desktop-embed.test.ts > 视频资源 > 协议：只给目录里的文件、支持 Range
+ ✓ tests/desktop-embed.test.ts > 看门狗 > 10 分钟里最多重启 3 次，更早的不算
+ ✓ tests/desktop-embed.test.ts > 看门狗 > 重启的环境：去掉 ELECTRON_RUN_AS_NODE，记上这次；读回来坏的丢掉
+
+ Test Files  2 passed (2)
+      Tests  42 passed (42)

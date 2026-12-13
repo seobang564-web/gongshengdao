@@ -1,7 +1,7 @@
 # 共生岛 · 功能开发说明
 
 > 给做**功能开发**（课表、排程、聊天、桌面播放器）的对话看。美术（建模、动画、渲染）另有交接文档 `docs/04_Harness/交接文档_claude.md`，两边讲的不一样时，**功能开发以本文为准**。
-> 更新：2026-12-02（11 号分支 `feat/memory`：记忆、主动消息、人设切换）。
+> 更新：2026-12-09（12 号分支 `feat/desktop-window`：桌面层窗口、鼠标转发、暂停与省电、托盘、看门狗）。
 
 ## 1. 先读什么
 | 要做的事 | 读 |
@@ -11,7 +11,7 @@
 | 接播放器、状态机 | `docs/04_Harness/播放器接入说明.md`、`木屋室内接入说明.md` |
 | 课表导入、接 AI 核验 | `docs/04_Harness/课表导入说明.md`、`docs/03_ADR/ADR-010_课表识别引擎.md` |
 | 调模型、接聊天、工具调用、记忆、主动消息、人设 | `docs/04_Harness/聊天接入说明.md`（工具调用见第 5 节，记忆与主动消息见第 6 节） |
-| 桌面窗口 | `docs/03_ADR/ADR-008_桌面层窗口.md` |
+| 桌面窗口 | `docs/03_ADR/ADR-008_桌面层窗口.md`（文末有 Windows 实机验证结果）；下面第 5 节「桌面窗口」 |
 | 为什么这样选型 | `docs/03_ADR/`（数据库访问见 ADR-009） |
 
 ## 2. 工作方式
@@ -26,7 +26,7 @@
 npm run dev         # 开发：热更新
 npm test            # Vitest 全部测试
 npm run typecheck   # 主进程 + 渲染进程类型检查
-npm run smoke       # 构建后真的启动一遍，检查窗口 / 数据库 / Python 互通 / 课表 / 调课 / 排程 / 待办 / 重排 / 提醒 / 课表导入 / 聊天 / 事件 / 日志
+npm run smoke       # 构建后真的启动一遍，检查窗口 / 数据库 / Python 互通 / 课表 / 调课 / 排程 / 待办 / 重排 / 提醒 / 课表导入 / 聊天 / 记忆 / 桌面窗口 / 事件 / 日志
 npm run evidence:timetable   # 课表测试 + 逐条结果写进 evidence/timetable_core/
 npm run evidence:override    # 调课测试 + SPEC-TM-3 逐步结果写进 evidence/course_override/
 npm run evidence:scheduler   # 排程测试 + SPEC-SC-1 对拍、固定用例、200 组统计写进 evidence/scheduler/
@@ -37,6 +37,9 @@ npm run evidence:import      # 课表导入测试 + 合成集 / 真实集准确�
 npm run evidence:chat        # 聊天测试 + SPEC-0-3 抓包、SPEC-AI-5 切换时间线写进 evidence/chat/（本机假接口，不连外网）
 npm run evidence:chat-tools  # 工具调用测试 + SPEC-SC-5 / AI-2 话术结果、话术集组成写进 evidence/chat_tools/（本机假接口）
 npm run evidence:memory     # 记忆 / 主动消息 / 人设测试 + SPEC-AI-3、向量阈值标定写进 evidence/memory/（本机假接口；标定要 .venv 和向量模型）
+npm run evidence:desktop    # 桌面层测试（布局判断、真机窗口树、假 Win32 嵌入、暂停、鼠标转发、看门狗）写进 evidence/desktop_window/
+node scripts/pack-win.mjs   # 在 Mac 上打 Windows x64 免安装测试包 dist/gsd-desktop-test-win-x64.zip（下载 Electron win32 zip，约 160 MB）；
+                            # 加 --asar 只重打 app.asar，另出 dist/gsd-desktop-update.zip（约 1 MB，解压到旧包上覆盖）
 .venv/bin/python services/ocr/tools/fetch_embed_model.py  # 下载 bge-small-zh-v1.5（ONNX fp32，约 95 MB）到主目录 .models/，对 sha256（要联网，先问用户）
 node scripts/reminder-demo.mjs  # 手动演示：临时数据启动应用，马上弹截止风险系统通知（先 npm run build）
 ```
@@ -44,6 +47,7 @@ node scripts/reminder-demo.mjs  # 手动演示：临时数据启动应用，马�
 - Node 24；Python 3.9 以上。识别服务的骨架只用标准库；**课表识别要仓库主目录的 `.venv`**（`python3 -m venv .venv && .venv/bin/pip install -r services/ocr/requirements.txt`，约 300 MB，worktree 共用主目录这一份）。没装时服务照样起来，只有导入报「缺依赖」，`npm test` 里真识别的那组测试跳过。
 - **记忆的向量模型**（11 号）：bge-small-zh-v1.5 放仓库主目录 `.models/bge-small-zh-v1.5/`（worktree 共用，不进 Git，用上面的 `fetch_embed_model.py` 下载），在识别服务里用 `.venv` 现有的 onnxruntime 跑，没加依赖。没有模型时记忆照样整理，合并 / 检索退回字的二元组，`npm test` 里真模型的两项跳过；`GSD_EMBED_MODEL` 可以指定别的目录。
 - 环境变量：`GSD_PYTHON` 指定 Python 解释器（不设就按 `app/main/ocr-python.ts`：本目录 `.venv` → worktree 主目录 `.venv` → 系统 python3）；`GSD_IMPORT_DATASET` 指定真实课表测试集（默认 `~/Desktop/共生岛/课表测试集`）；`GSD_USER_DATA` 指定数据目录（数据库和日志），调试时用它避开正式数据。
+- 桌面窗口（12 号）：`GSD_DESKTOP=wallpaper|mac-desktop|window` 强制模式（开发默认普通窗口，打包版默认贴桌面）；`GSD_FORWARD=synthetic` 换鼠标转发方式；`GSD_MEDIA_DIR` 视频目录（默认 Windows `D:\gsd_island\output\video`、Mac `~/Desktop/共生岛/视频/island`，没有就用静帧）；`GSD_DESKTOP_DEBUG=1` 托盘里显示调试菜单；`GSD_WATCHDOG=0|1` 关掉看门狗 / 非壁纸模式也开；`GSD_PROBE=1` 或 `--desktop-probe` 打开实机验证工具（`--probe-only=explorer,scale` 只做几步）。
 - 模型密钥不在任何环境变量和文件里：用户自己在 设置 → 模型密钥 填（`npm run dev`）。真实调用只有那一页的「测试连接」「首字耗时测试」和真聊天；`npm test` / smoke 都用本机假接口 `app/main/llm/fake-server.ts`。
 
 ## 4. 目录
@@ -56,12 +60,17 @@ app/main/        主进程。index.ts 入口；db/ 数据库与迁移；log/ 日
                  chat-tools.ts 聊天的 6 个工具（执行、卡片、撤销）；toolcheck/ 工具调用话术集与跑分；
                  memory.ts 记忆（停 10 分钟整理、合并、检索、删除全部）；embedder.ts 识别服务里的向量模型；proactive.ts 主动消息（排队、关心类节流、接 7 号 writer）；
                  memcheck.ts SPEC-AI-3 的场景（假接口测试和开发版真模型共用）；llm/ 模型调用层（client 主备切换、sse、keys 密钥、
-                 models 设置页后台、vlm 课表多模态、latency 首字耗时、fake-server 测试用假接口）
-app/preload/     只暴露 window.gsd（invoke / onEvent / onNavigate）
+                 models 设置页后台、vlm 课表多模态、latency 首字耗时、fake-server 测试用假接口）；
+                 desktop/ 桌面窗口（12 号）：index.ts DesktopService；host.ts 建窗、嵌入、自检、重嵌；embed.ts 嵌入流程；
+                 win32.ts 唯一碰 Win32 的文件（koffi.ts 按需加载）；mac.ts CoreGraphics；forwarder.ts 鼠标转发；monitor.ts 遮挡与省电；
+                 media.ts gsd-media 协议；tray.ts 托盘；relaunch.ts + watchdog.ts 看门狗；probe.ts 实机验证工具
+app/preload/     只暴露 window.gsd（invoke / onEvent / onNavigate / onChatStream / onDesktop）
 app/renderer/    Vue 3 页面，一个主窗口：左边栏（我的岛屿 / 今日待办 / 课程表 / 设置）｜中间的页面｜右边的聊天
                  src/pages.ts 页面表；src/pages/ 大栏目的页；src/settings/ 设置里的分页；
                  src/components/ 标志、图标、小枝、草丛、聊天面板、待办卡、任务表单、临时活动表单、重排确认卡片（三行内容在 ProposalRows）、聊天卡片 ChatCard、提醒条；settings/PersonaPage.vue 设置 → 人物（选人物、记忆个数、删除全部记忆、开发版记忆测试）
                  src/timetable.ts、src/todo.ts、src/reschedule.ts、src/reminders.ts、src/chat.ts 页面这头的课表 / 待办 / 重排确认 / 提醒 / 聊天状态
+                 pages/DesktopPage.vue 桌面窗口的页（#/desktop：视频、待办卡、帧率叠层）；pages/ProbePanel.vue 验证面板（#/probe）；
+                 src/desktop-input.ts 鼠标兜底的合成事件；路由 meta.bare 的页不带左边栏和聊天
                  public/local/ 只放本机的素材（头像），不进仓库
 app/shared/      主进程、页面、测试共用：events.ts 事件，ipc.ts 通道和类型；
                  timetable/ 课表的纯逻辑（周次位图、教学周、节次、按天查课、调课叠加与检查、录入检查）
@@ -72,10 +81,11 @@ app/shared/      主进程、页面、测试共用：events.ts 事件，ipc.ts �
                  chat/ 聊天的纯逻辑（模型配置与检查、人设卡、规则、日程快照、上下文拼装、流式事件）
                  memory/ 记忆的纯逻辑（抽取结果校验、合并去重、检索打分、写进上下文）；proactive/ 主动消息的纯逻辑（跟进 / 问候的时机、模板、事由）
                  timetable-import/ 课表导入的纯逻辑（表头、字段解析、坐标聚类、标黄、AI 核验对比、合并、准确率）
+                 desktop/ 桌面窗口的纯逻辑（窗口树判断布局、嵌入样式与校验、坐标与 cover 裁切、遮挡与暂停、鼠标转发状态机、模式选择）
 services/ocr/    Python 识别服务。rpc.py 通信层；main.py 登记方法；timetable/ 课表识别（预处理、切格、OCR 引擎）；memory/ 向量化（WordPiece 分词、bge-small-zh）；
                  tools/make_synthetic.py 合成课表、fetch_embed_model.py 下载向量模型；tests/ Python 单元测试；requirements.txt 锁死的依赖
 tests/           Vitest；fixtures/ 放测试数据和假服务
-scripts/         开发辅助脚本
+scripts/         开发辅助脚本；pack-win.mjs 在 Mac 上打 Windows 测试包
 blender/         美术流水线（功能开发不动）
 ```
 
@@ -196,10 +206,21 @@ blender/         美术流水线（功能开发不动）
 - **删除全部记忆**（设置 → 人物）：`MemoryService.clearAll()` 一个事务删记忆、两个人物的全部聊天记录（含摘要、卡片），cursor 归零；作废正在进行的整理（结果回来丢掉）、排着的主动消息；聊天流推 `reset`。课表、任务、作息、提醒记录保留。界面上没有记忆清单，只显示件数和向量模型状态。
 - **主动消息**（`ProactiveService`，规则在 `@shared/proactive`）：人物用 `ChatService.speak(req)` 先开口——同样拼上下文（当前人物的卡、规则、快照、相关记忆、最近几轮），最后加一条 system「【现在由你先开口】…」，**不给工具**，流式进聊天面板，存 `chat_message`（标 `proactive`）；模型不可用用模板。用户正在聊就排队，这一句说完再说。
   - 问进度、截止风险、已过截止：7 号 `ReminderService` 照旧判断时机和去重，`ReminderWriter` 多了可选的 `after(fired)`（事务提交、事件发完后调）；`ProactiveService.writer` 交给 `setWriter`：文案先用模板，人物说完后 `rewriteBody` 回写提醒条，推 `changed: ['reminders']`。上课、阶段开始只是报时，仍是模板、不进聊天。同一个作业排着的旧风险被新的顶掉；排了 30 分钟还没说的提醒丢掉。睡觉时段 7 号只记不发，这里也不说。
-  - 记忆跟进、每天问候（关心类）：`tick(present)` / `arrive()`；**用户「在」才说**（12 号以前 = 主窗口获得焦点，`browser-window-focus`），睡觉时段不说，**合起来每小时最多一条**；跟进每条只问一次，过了跟进时刻 3 天还没见到用户就 `skipped`；今天第一次见面时跟进里顺便打招呼，问候不再单独来。状态在 settings `proactive.state`。smoke 模式不自动 tick（由 smoke 自己调）。
+  - 记忆跟进、每天问候（关心类）：`tick(present)` / `arrive()`；**用户「在」才说**（主窗口获得焦点，或 12 号的桌面从被挡住变成露出来 `DesktopService.onArrive`；「在」= 桌面露着且 5 分钟内动过键盘鼠标，或主窗口在前台），睡觉时段不说，**合起来每小时最多一条**；跟进每条只问一次，过了跟进时刻 3 天还没见到用户就 `skipped`；今天第一次见面时跟进里顺便打招呼，问候不再单独来。状态在 settings `proactive.state`。smoke 模式不自动 tick（由 smoke 自己调）。
 - **人设**：`@shared/chat/persona.ts` 有 `ELAINA`、`TEACHER`（Alice，魔法教室的老师，用户 12-02 定的名字），`PersonaId = 'elaina' | 'teacher'`。`ChatService.setPersona(id)`（回复中不能切，抛 `ChatBusyError`）：当前人物存 settings `chat.persona`，聊天记录和摘要按人物分，**记忆共用**；主动消息由当前人物说；岛屿画面不跟着切。IPC `persona:get / set`、`memory:clearAll`、开发版 `memory:memcheck`。
 - 日志只记种类、id、条数、分数、是否排队 / 跳过 / 用了模板，**不记聊天、记忆的文字和提醒的话**；证据只有计划编号、日期、计数和对错。
 - 测试：`tests/memory-logic` / `memory-service` / `proactive` / `persona` / `memory-spec`，假接口 + 假向量器（`tests/helpers/memory-env.ts`）+ 假时钟。真模型：开发版 设置 → 人物 → 记忆测试（用户在场），写 `evidence/memory/real_run.json`。改了抽取提示、人设卡、主动消息的事由后两边都要再跑。
+
+### 桌面窗口（12 号分支定的）
+- 三种模式（`@shared/desktop` 的 `resolveMode`）：`wallpaper`（Windows，嵌进壁纸层）、`mac-desktop`（`type: 'desktop'`）、`window`（普通窗口，开发默认、兜底）。打包版默认贴桌面，托盘可切；设置在 settings `desktop.config`（`mode`、`paused`、`fakeBattery`）。只铺主显示器，视频按 cover 裁切，卡片锚在工作区右上角。
+- **Win32 只在 `app/main/desktop/win32.ts`**（koffi，`koffi.ts` 按需加载；加载失败自动用普通窗口，应用照常能用）。判断全是纯函数：`detectLayout`（看窗口树，不看版本号）、`verifyEmbed`、`embedStyles`。新版布局（24H2）**要求 `Progman` 里有 `WorkerW` 子窗口**，没有就发一次 `0x052C`（资源管理器刚重启时就是这样，12-09 实测）。改嵌入逻辑后跑 `tests/fixtures/desktop/*.tree.json`（真机窗口树）。
+- **资源管理器重启会把主进程带崩**（Chromium 内部 `0xc000041d`，应用拦不住）：贴在壁纸层时有看门狗（`relaunch.ts` / `watchdog.ts`，另一个 `ELECTRON_RUN_AS_NODE` 进程），非正常退出 3 秒后按原参数重启，10 分钟最多 3 次。所以**别的服务都要能从库里的状态冷启动恢复**（提醒不补发、主动消息排队丢了就丢了），不要依赖进程一直活着。正常退出要走 `app.quit()`（会给看门狗发 `bye`）；`app.exit()` 会被当成崩溃。
+- 桌面页 `#/desktop`（`pages/DesktopPage.vue`，`meta.bare`）：没有键盘焦点，**要打字的界面都放主窗口**；它也拿不到焦点事件，所以数据改了要主进程主动通知（`TodoService` 的 `onChange` 每次重排写库后推 `changed: ['todo']`；别的数据要在桌面上显示时照这个做）；右上角是 `TodoCard`，「添加」打开主窗口。页面只上报帧率等数字（`desktop:stats`），播放 / 暂停由主进程推（`DESKTOP_CHANNEL` 的 `state`）。视频走 `gsd-media://media/<文件名>`（只给视频目录里的文件，支持 Range）。13 号播放器在这一页里换掉 `<video>` 那部分。
+- 鼠标：坐标按窗口的**客户区**、用 Electron 报的**显示器缩放**换算（`screenToPage` + `pageScale`）——嵌进 Explorer 后 `GetDpiForWindow` 一直报 96，带边框时客户区比窗口小一圈（12-13 实测）；桌面窗口要 `thickFrame: false`。主进程 30 Hz 看光标正下方是不是桌面（Windows `WindowFromPoint` 类名，Mac CGWindowList），是才转发；左键 Windows 用 Raw Input 旁听。默认 `sendInputEvent`（实机生效），`GSD_FORWARD=synthetic` 换成页面合成事件（`desktop-input.ts`，悬停用 `.gsd-hover` 类，样式里和 `:hover` 一起写）。只转发移动和左键。
+- 暂停与省电（`monitor.ts`，每秒）：优先级 睡眠 > 锁屏 > 用户暂停 > 被挡住（≥ 95% 工作区）> 全屏程序 > 电池（静态画面）。Chromium 自己的遮挡判断关掉了（`CalculateNativeWinOcclusion`、`backgroundThrottling: false`）。托盘「导出性能记录」出每秒时间线和当时的窗口树（SPEC-DS-10 的证据）。
+- 托盘：打开共生岛 / 今日待办 / 设置、贴在桌面上、暂停动画、调试（模拟电池、显示帧率、导出性能记录）、退出；`Ctrl+Alt+G` 打开主窗口。有托盘时关掉主窗口不退出。
+- Windows 上测：`node scripts/pack-win.mjs` 打免安装包（用户用微信传过去），`1-desktop-probe.bat` 跑 ADR-008 清单的验证工具（结果在 Windows 桌面「共生岛桌面验证」），`2-start-app.bat` 正常启动。验证工具的截图会拍到用户桌面上的文件名，**不放进公开仓库**，证据只放 `probe.json` 这类数据（路径换成占位符）。
+- 日志只记模式、布局、问题代号、帧率和状态，不记窗口标题；窗口树只有类名、句柄、位置、样式。
 
 ### 识别服务
 - 协议是标准输入输出上的 JSON Lines，见 `services/ocr/rpc.py` 开头。加方法：在 Python 里 `@method("名字")`，主进程用 `ocr.request('名字', 参数)`。
@@ -235,4 +256,5 @@ blender/         美术流水线（功能开发不动）
 | 9 `feat/chat` | Mac 上完成自动化部分：模型调用层（流式、主备切换、离线回复、safeStorage 密钥、只记耗时不记内容）、设置 → 模型密钥（测试连接、首字耗时测试）、右边聊天面板接真数据（流式、停止、往上翻加载更早的）、迁移 008、上下文拼装与增量摘要、伊蕾娜人设卡、课表 AI 核验 / 「用 AI 识别」接上通义千问 VL；课表导入顺带两处（用户 12-02 要的）：核对页加「全部确认无误」，金智教务（ehall）「周次,星期N,节次,教室」写法的解析修好（用户真实课表 16 门全对，合成集 96.94% 不变）；SPEC-0-3、SPEC-AI-5 ✅（本机假接口），12-02 用户填真密钥：两家测试连接都通、50 次首字中位数 1110 ms（SPEC-AI-4 ✅）、真实课表 AI 核验（TT-7 ✅）（`evidence/chat/`）；`npm test` 全过，`npm run smoke` 13 项全过。**故意填错密钥的切换演示、「用 AI 识别」的真实调用待补；Windows 上还没跑过（safeStorage、系统代理在 15 号验）** |
 | 10 `feat/chat-tools` | Mac 上完成：6 个工具（查询直接执行、新增出结果卡片可撤销、改动出待确认卡片走 6 号流程）、耗时 / 截止的主进程硬检查、「嘴上答应」检测后重新生成、迁移 009（chat_card）、聊天里改了数据页面跟着刷新、工具规则；本机假接口 SPEC-SC-5 10/10 追问 0 条写库、SPEC-AI-2 5/5 纠正，`npm run evidence:chat-tools` 95 个测试通过，`npm test` 全过，`npm run smoke` 14 项全过；12-02 真模型（deepseek-flash）话术集 45 句全过：AI-1 30/30、闲聊误触发 0，SC-5 10/10，AI-2 5/5（`evidence/chat_tools/`）。**Windows 上还没跑过** |
 | 11 `feat/memory` | Mac 上完成：迁移 010（memory、chat_message 加 proactive / ref_id）；停 10 分钟整理记忆（抽取、本地合并去重）、bge-small-zh 在识别服务里本地向量化（没有就退回二元组、好了补算）、0.6 / 0.25 / 0.15 检索前 5 进上下文、删除全部记忆（连聊天记录，课表任务保留）；主动消息：问进度 / 截止风险由人物在聊天里说并回写提醒条、记忆到期跟进只问一次、每天第一次问候（先用主窗口获得焦点代替回到桌面）、关心类每小时最多一条、断网模板；Alice 老师人设与切换、设置 → 人物；SPEC-AI-3 本机假接口 + 真 bge：3 件计划按时各跟进 1 次、删除后 0 次跟进 / 0 次提及（对照组不删时 20 次命中），阈值标定同一件事 11/12 合并、不同的事 0/18 误并、检索前 5 命中 12/12；`npm run evidence:memory` 38 个测试通过，`npm test` 全过，`npm run smoke` 15 项全过；12-02 真模型（deepseek-flash + 真 bge）记忆测试 SPEC-AI-3 全过（`evidence/memory/`）。**Windows 上还没跑过（15 号 PyInstaller 要带 bge 模型到 resources/models）** |
-| 12–15 | 未开始（2026-12-02 把原来的 8–15 号合并成 8 个分支，见 `功能分支.md`；代码注释里的旧编号按该文第 7 节换算） |
+| 12 `feat/desktop-window` | 完成（**Windows 11 24H2 build 26100.9711 实机**，12-04、12-09 两轮，ADR-008 已接受）：嵌进壁纸层（24H2 分层子窗口，图标在画面上面）、Win+D / 虚拟桌面 / 锁屏后都在、资源管理器重启时进程被带崩 → 看门狗约 9–11 秒拉起并补发 `0x052C` 重新嵌入、koffi 在 asar 里可用；视频约 24 fps、被挡住暂停、模拟电池静态；`sendInputEvent` 在壁纸窗口里悬停 / 点击生效、挡住时 0 漏转发；托盘、Ctrl+Alt+G、普通窗口兜底；Mac 用 `type: 'desktop'`（本机能显示）；11 号的「回到桌面」换成真的；`npm test` 全过，`npm run smoke` 16 项全过（`evidence/desktop_window/`）。12-09 最终验收：真实鼠标在桌面待办卡上勾掉一项、全屏 / 最大化暂停、性能计数器采样（SPEC-DS-10 ✅）；验收发现主窗口新建的任务桌面卡要等 30–60 秒，已改成 `TodoService.onChange` 通知所有窗口重读（12-13 复测 101–140 ms 出现）。12-13 补测显示缩放：发现画面左右各露 7 px 壁纸、125% 时鼠标坐标没换算，已修（`thickFrame: false`、按客户区 + 显示器缩放换算），同日复测通过。12-13 Mac 贴桌面模式实测：成品视频播放循环正常（解码 24 fps）、电池时静态，亲手在桌面待办卡上悬停、勾选、答「写完了」都生效。**缺测：Win10 / 23H2 经典布局（没有机器）** |
+| 13–15 | 未开始（2026-12-02 把原来的 8–15 号合并成 8 个分支，见 `功能分支.md`；代码注释里的旧编号按该文第 7 节换算） |

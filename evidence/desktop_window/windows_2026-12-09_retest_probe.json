@@ -1,0 +1,2106 @@
+{
+ "evidenceNote": "复测：更新包（看门狗 + 补发 0x052C）覆盖后跑 3-retest-explorer.bat。资源管理器重启后进程崩溃、看门狗约 9 秒拉起，验证工具从这一步接着做（crashedAndRelaunched: true），嵌入时 spawned: true，用户看到正常；改缩放跳过。",
+ "note": "ADR-008 实机验证清单的结果（共生岛 12 号分支验证工具）。窗口树只有类名、句柄、位置、样式，没有窗口标题；截图在 shots/",
+ "at": "2026-12-09T02:59:42.402Z",
+ "results": [
+  {
+   "id": "env",
+   "item": 7,
+   "title": "环境与依赖",
+   "status": "pass",
+   "detail": "Windows 24H2（build 26100.9711）；1 个显示器，主屏缩放 1；在 asar 里运行，koffi 加载成功（来自 app.asar.unpacked）；找到了视频目录"
+  },
+  {
+   "id": "embed",
+   "item": 1,
+   "title": "嵌进壁纸层：新版布局（Win11 24H2 起）",
+   "status": "pass",
+   "detail": "新版 布局；layered：校验通过、你看到正常"
+  },
+  {
+   "id": "explorer",
+   "item": 6,
+   "title": "资源管理器重启",
+   "status": "pass",
+   "detail": "进程崩溃，看门狗重新启动（第 1 次）后：嵌入状态：正常；重嵌 0 次、重建 0 次；你看到：正常"
+  },
+  {
+   "id": "scale",
+   "item": 6,
+   "title": "改显示缩放",
+   "status": "skip",
+   "detail": "跳过"
+  }
+ ],
+ "data": {
+  "env": {
+   "platform": "win32 x64",
+   "osRelease": "10.0.26100",
+   "windows": {
+    "build": "26100",
+    "displayVersion": "24H2",
+    "ubr": 9711,
+    "product": "Windows 10 Pro"
+   },
+   "electron": "45.5.0",
+   "packaged": true,
+   "appPath": "<测试包目录>\\resources\\app.asar",
+   "koffiPath": "<测试包目录>\\resources\\app.asar\\node_modules\\@koromix\\koffi-win32-x64\\index.js",
+   "inAsar": true,
+   "koffiUnpacked": true,
+   "displays": [
+    {
+     "id": 4031966987,
+     "bounds": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080
+     },
+     "workArea": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1032
+     },
+     "scale": 1,
+     "primary": true
+    }
+   ],
+   "gpuFeatureStatus": {
+    "2d_canvas": "enabled",
+    "direct_rendering_display_compositor": "disabled_off_ok",
+    "gpu_compositing": "enabled",
+    "multiple_raster_threads": "enabled_on",
+    "opengl": "enabled_on",
+    "rasterization": "enabled",
+    "raw_draw": "disabled_off_ok",
+    "skia_graphite": "disabled_off",
+    "trees_in_viz": "disabled_off",
+    "video_decode": "enabled",
+    "video_encode": "enabled",
+    "webgl": "enabled",
+    "webgpu": "enabled",
+    "webnn": "disabled_off"
+   },
+   "gpu": [
+    {
+     "active": false,
+     "deviceId": 11525,
+     "deviceString": "NVIDIA GeForce RTX 5060",
+     "driverVersion": "32.0.16.2114",
+     "gpuPreference": 2,
+     "revision": 161,
+     "subSysId": 755328648,
+     "vendorId": 4318
+    },
+    {
+     "active": false,
+     "deviceId": 11525,
+     "deviceString": "NVIDIA GeForce RTX 5060",
+     "driverVersion": "32.0.16.2114",
+     "gpuPreference": 0,
+     "revision": 161,
+     "subSysId": 755328648,
+     "vendorId": 4318
+    },
+    {
+     "active": false,
+     "deviceId": 140,
+     "deviceString": "Microsoft Basic Render Driver",
+     "driverVersion": "10.0.26100.9711",
+     "gpuPreference": 0,
+     "revision": 0,
+     "subSysId": 0,
+     "vendorId": 5140
+    }
+   ],
+   "mediaDir": true
+  },
+  "embedFirst": {
+   "spawned": false,
+   "variant": "layered",
+   "target": {
+    "x": 0,
+    "y": 0,
+    "width": 1920,
+    "height": 1080
+   },
+   "before": {
+    "top": [
+     {
+      "hwnd": 66214,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 264,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 2755140,
+      "cls": "Chrome_WidgetWin_1",
+      "rect": {
+       "x": -8,
+       "y": 0,
+       "width": 1936,
+       "height": 1040
+      },
+      "style": 348127232,
+      "exStyle": 136315136,
+      "visible": true
+     },
+     {
+      "hwnd": 12782314,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 658072,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66498,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66480,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 131914,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66356,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66358,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66172,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66170,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 0,
+       "height": 0
+      },
+      "style": 2214592512,
+      "exStyle": 134217856,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66158,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66132,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66128,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66140,
+      "cls": "Progman",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 1920,
+       "height": 1080
+      },
+      "style": 2516582400,
+      "exStyle": 2097280,
+      "visible": true,
+      "children": [
+       {
+        "hwnd": 131622,
+        "cls": "SHELLDLL_DefView",
+        "rect": {
+         "x": 0,
+         "y": 0,
+         "width": 1920,
+         "height": 1080
+        },
+        "style": 1442906112,
+        "exStyle": 524288,
+        "visible": true
+       },
+       {
+        "hwnd": 66192,
+        "cls": "WorkerW",
+        "rect": {
+         "x": 0,
+         "y": 0,
+         "width": 1920,
+         "height": 1080
+        },
+        "style": 1476395008,
+        "exStyle": 134217888,
+        "visible": true
+       }
+      ]
+     }
+    ],
+    "primary": {
+     "x": 0,
+     "y": 0,
+     "width": 1920,
+     "height": 1080
+    },
+    "virtualScreen": {
+     "x": 0,
+     "y": 0,
+     "width": 1920,
+     "height": 1080
+    }
+   },
+   "ok": true,
+   "layout": {
+    "kind": "raised",
+    "progman": 66140,
+    "defView": 131622,
+    "workerW": 66192
+   },
+   "problems": [],
+   "after": {
+    "top": [
+     {
+      "hwnd": 66214,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 264,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 12782314,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 658072,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66498,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66480,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 131914,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66356,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66358,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66172,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66170,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 0,
+       "height": 0
+      },
+      "style": 2214592512,
+      "exStyle": 134217856,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66158,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66132,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66128,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 66140,
+      "cls": "Progman",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 1920,
+       "height": 1080
+      },
+      "style": 2516582400,
+      "exStyle": 2097280,
+      "visible": true,
+      "children": [
+       {
+        "hwnd": 131622,
+        "cls": "SHELLDLL_DefView",
+        "rect": {
+         "x": 0,
+         "y": 0,
+         "width": 1920,
+         "height": 1080
+        },
+        "style": 1442906112,
+        "exStyle": 524288,
+        "visible": true
+       },
+       {
+        "hwnd": 2755140,
+        "cls": "Chrome_WidgetWin_1",
+        "rect": {
+         "x": 0,
+         "y": 0,
+         "width": 1920,
+         "height": 1080
+        },
+        "style": 1409286144,
+        "exStyle": 136839168,
+        "visible": true
+       },
+       {
+        "hwnd": 66192,
+        "cls": "WorkerW",
+        "rect": {
+         "x": 0,
+         "y": 0,
+         "width": 1920,
+         "height": 1080
+        },
+        "style": 1476395008,
+        "exStyle": 134217888,
+        "visible": true
+       }
+      ]
+     }
+    ],
+    "primary": {
+     "x": 0,
+     "y": 0,
+     "width": 1920,
+     "height": 1080
+    },
+    "virtualScreen": {
+     "x": 0,
+     "y": 0,
+     "width": 1920,
+     "height": 1080
+    }
+   },
+   "ms": 12
+  },
+  "embedTried": [
+   {
+    "variant": "layered",
+    "ok": true,
+    "problems": [],
+    "userSees": "yes"
+   }
+  ],
+  "explorerBefore": {
+   "mode": "wallpaper",
+   "layout": "raised",
+   "problems": [],
+   "stats": {
+    "reembeds": 0,
+    "recreated": 0,
+    "checks": 8
+   },
+   "fallback": null
+  },
+  "explorer": {
+   "before": {
+    "mode": "wallpaper",
+    "layout": "raised",
+    "problems": [],
+    "stats": {
+     "reembeds": 0,
+     "recreated": 0,
+     "checks": 8
+    },
+    "fallback": null
+   },
+   "after": {
+    "mode": "wallpaper",
+    "layout": "raised",
+    "problems": [],
+    "stats": {
+     "reembeds": 0,
+     "recreated": 0,
+     "checks": 0
+    },
+    "fallback": null
+   },
+   "crashedAndRelaunched": true,
+   "relaunches": 1,
+   "tree": {
+    "top": [
+     {
+      "hwnd": 524498,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 264,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 264952,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 197218,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 197970,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 132322,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 591016,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 0,
+       "height": 0
+      },
+      "style": 2214592512,
+      "exStyle": 134217856,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 525428,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 394248,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 197830,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 132412,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 461312,
+      "cls": "WorkerW",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 136,
+       "height": 39
+      },
+      "style": 79691776,
+      "exStyle": 256,
+      "visible": false,
+      "children": []
+     },
+     {
+      "hwnd": 132414,
+      "cls": "Progman",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 1920,
+       "height": 1080
+      },
+      "style": 2516582400,
+      "exStyle": 2097280,
+      "visible": true,
+      "children": [
+       {
+        "hwnd": 132872,
+        "cls": "SHELLDLL_DefView",
+        "rect": {
+         "x": 0,
+         "y": 0,
+         "width": 1920,
+         "height": 1080
+        },
+        "style": 1442906112,
+        "exStyle": 524288,
+        "visible": true
+       },
+       {
+        "hwnd": 459738,
+        "cls": "Chrome_WidgetWin_1",
+        "rect": {
+         "x": 0,
+         "y": 0,
+         "width": 1920,
+         "height": 1080
+        },
+        "style": 1409286144,
+        "exStyle": 136839168,
+        "visible": true
+       },
+       {
+        "hwnd": 590824,
+        "cls": "WorkerW",
+        "rect": {
+         "x": 0,
+         "y": 0,
+         "width": 1920,
+         "height": 1080
+        },
+        "style": 1476395008,
+        "exStyle": 0,
+        "visible": true
+       }
+      ]
+     }
+    ],
+    "primary": {
+     "x": 0,
+     "y": 0,
+     "width": 1920,
+     "height": 1080
+    },
+    "virtualScreen": {
+     "x": 0,
+     "y": 0,
+     "width": 1920,
+     "height": 1080
+    }
+   },
+   "lastEmbed": {
+    "spawned": true,
+    "variant": "layered",
+    "target": {
+     "x": 0,
+     "y": 0,
+     "width": 1920,
+     "height": 1080
+    },
+    "before": {
+     "top": [
+      {
+       "hwnd": 524498,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 264,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 264952,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 197218,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 197970,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 132322,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 591016,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+       },
+       "style": 2214592512,
+       "exStyle": 134217856,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 525428,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 394248,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 197830,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 132412,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 459738,
+       "cls": "Chrome_WidgetWin_1",
+       "rect": {
+        "x": -8,
+        "y": 0,
+        "width": 1936,
+        "height": 1040
+       },
+       "style": 348127232,
+       "exStyle": 136315136,
+       "visible": true
+      },
+      {
+       "hwnd": 7604758,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 461312,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 132414,
+       "cls": "Progman",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080
+       },
+       "style": 2516582400,
+       "exStyle": 2097280,
+       "visible": true,
+       "children": [
+        {
+         "hwnd": 132872,
+         "cls": "SHELLDLL_DefView",
+         "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+         },
+         "style": 1442906112,
+         "exStyle": 524288,
+         "visible": true
+        }
+       ]
+      }
+     ],
+     "primary": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080
+     },
+     "virtualScreen": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080
+     }
+    },
+    "ok": true,
+    "layout": {
+     "kind": "raised",
+     "progman": 132414,
+     "defView": 132872,
+     "workerW": 590824
+    },
+    "problems": [],
+    "after": {
+     "top": [
+      {
+       "hwnd": 524498,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 264,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 264952,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 197218,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 197970,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 132322,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 591016,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+       },
+       "style": 2214592512,
+       "exStyle": 134217856,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 525428,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 394248,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 197830,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 132412,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 7604758,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 461312,
+       "cls": "WorkerW",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 136,
+        "height": 39
+       },
+       "style": 79691776,
+       "exStyle": 256,
+       "visible": false,
+       "children": []
+      },
+      {
+       "hwnd": 132414,
+       "cls": "Progman",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080
+       },
+       "style": 2516582400,
+       "exStyle": 2097280,
+       "visible": true,
+       "children": [
+        {
+         "hwnd": 132872,
+         "cls": "SHELLDLL_DefView",
+         "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+         },
+         "style": 1442906112,
+         "exStyle": 524288,
+         "visible": true
+        },
+        {
+         "hwnd": 459738,
+         "cls": "Chrome_WidgetWin_1",
+         "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+         },
+         "style": 1409286144,
+         "exStyle": 136839168,
+         "visible": true
+        },
+        {
+         "hwnd": 590824,
+         "cls": "WorkerW",
+         "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+         },
+         "style": 1476395008,
+         "exStyle": 0,
+         "visible": true
+        }
+       ]
+      }
+     ],
+     "primary": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080
+     },
+     "virtualScreen": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080
+     }
+    },
+    "ms": 187
+   },
+   "shot": "02_explorer.jpg",
+   "userSees": "yes"
+  },
+  "scaleBefore": {
+   "mode": "wallpaper",
+   "layout": "raised",
+   "problems": [],
+   "stats": {
+    "reembeds": 0,
+    "recreated": 0,
+    "checks": 9
+   },
+   "fallback": null
+  }
+ },
+ "timeline": [
+  {
+   "t": 1796785124106,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": null,
+   "overlayFps": null,
+   "dropped": null,
+   "raf": null,
+   "cpu": 0,
+   "gpuCpu": 0
+  },
+  {
+   "t": 1796785125110,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 18,
+   "overlayFps": 18,
+   "dropped": 4,
+   "raf": 0,
+   "cpu": 4.3,
+   "gpuCpu": 0
+  },
+  {
+   "t": 1796785126123,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.2,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785127135,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.4,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785128149,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.1,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785129574,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 4.9,
+   "gpuCpu": 0.8
+  },
+  {
+   "t": 1796785130578,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.1,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785131589,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.1,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785132602,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.4,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785133601,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 23,
+   "overlayFps": 25,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.1,
+   "gpuCpu": 0.6
+  },
+  {
+   "t": 1796785134617,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 1.9,
+   "gpuCpu": 0.6
+  },
+  {
+   "t": 1796785135631,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 1.9,
+   "gpuCpu": 0.5
+  },
+  {
+   "t": 1796785136637,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.2,
+   "gpuCpu": 0.6
+  },
+  {
+   "t": 1796785137643,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 1.9,
+   "gpuCpu": 0.6
+  },
+  {
+   "t": 1796785138652,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 25,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 1.8,
+   "gpuCpu": 0.5
+  },
+  {
+   "t": 1796785139661,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 23,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.1,
+   "gpuCpu": 0.5
+  },
+  {
+   "t": 1796785140665,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 1.9,
+   "gpuCpu": 0.6
+  },
+  {
+   "t": 1796785141668,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 25,
+   "overlayFps": 23,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.2,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785142679,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 23,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 1.9,
+   "gpuCpu": 0.6
+  },
+  {
+   "t": 1796785143692,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 25,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 1.9,
+   "gpuCpu": 0.6
+  },
+  {
+   "t": 1796785144703,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 23,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.2,
+   "gpuCpu": 0.6
+  },
+  {
+   "t": 1796785145704,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785146717,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 25,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 1.9,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785147717,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 23,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.2,
+   "gpuCpu": 0.6
+  },
+  {
+   "t": 1796785148731,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 25,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.1,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785149730,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 23,
+   "overlayFps": 23,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.2,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785150742,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 1.9,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785151754,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785152764,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.3,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785153777,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785154789,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.2,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785155790,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.4,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785156802,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.1,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785157810,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 23,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.5,
+   "gpuCpu": 0.8
+  },
+  {
+   "t": 1796785158837,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 25,
+   "overlayFps": 25,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.2,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785159840,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.2,
+   "gpuCpu": 0.8
+  },
+  {
+   "t": 1796785160851,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 23,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.4,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785161862,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 23,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785162876,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 25,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 1.9,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785163889,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 25,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.2,
+   "gpuCpu": 0.6
+  },
+  {
+   "t": 1796785164904,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 23,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.2,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785165915,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 23,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.3,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785166929,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 1.9,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785167936,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 1.9,
+   "gpuCpu": 0.6
+  },
+  {
+   "t": 1796785168949,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.3,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785169962,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 1.9,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785170975,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.3,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785171990,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.5,
+   "gpuCpu": 0.9
+  },
+  {
+   "t": 1796785172996,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.4,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785174007,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 23,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785175021,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 1.9,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785176035,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.3,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785177048,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785178063,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785179073,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.1,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785180074,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 1.9,
+   "gpuCpu": 0.6
+  },
+  {
+   "t": 1796785181086,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.4,
+   "gpuCpu": 0.7
+  },
+  {
+   "t": 1796785182099,
+   "state": "play",
+   "reason": null,
+   "covered": null,
+   "bgFps": 24,
+   "overlayFps": 24,
+   "dropped": 4,
+   "raf": 1,
+   "cpu": 2.1,
+   "gpuCpu": 0.7
+  }
+ ]
+}

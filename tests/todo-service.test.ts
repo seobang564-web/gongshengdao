@@ -424,3 +424,35 @@ describe('开题 4.5 / 4.7 全流程（设了 GSD_EVIDENCE_DIR 时写 todo_flow.
     })
   })
 })
+
+describe('改了就通知窗口重读（12-09 Windows：桌面待办卡不跟着变）', () => {
+  it('新建、勾选、写完了、重排确认各通知一次；只读不通知；改库失败不通知', () => {
+    const e = env()
+    const t = report(e)
+    expect(e.changes).toEqual(['task_add'])
+    e.todo.today()
+    e.todo.tasks()
+    expect(e.changes).toEqual(['task_add'])
+    const [a] = e.todo.today().blocks
+    e.at(THU, '17:00')
+    e.todo.check(a.id)
+    expect(e.changes.at(-1)).toBe('check')
+    e.todo.finish(t.id, { done: true })
+    expect(e.changes.at(-1)).toBe('finish')
+    const n = e.changes.length
+    expect(() => e.todo.saveTask({ title: '过期', kind: 'homework', deadline: { date: THU, time: '08:00' }, estimateMin: 30 })).toThrow()
+    expect(e.changes).toHaveLength(n)
+    e.todo.commit('reschedule_confirm', () => undefined)
+    expect(e.changes.at(-1)).toBe('reschedule_confirm')
+  })
+
+  it('跨天重排也通知（桌面卡第二天自己换成新的一天）', () => {
+    const e = env()
+    report(e)
+    e.todo.today()
+    const n = e.changes.length
+    e.at(FRI, '07:00')
+    e.todo.today()
+    expect(e.changes.slice(n)).toEqual(['new_day'])
+  })
+})

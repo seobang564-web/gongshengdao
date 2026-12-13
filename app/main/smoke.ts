@@ -31,6 +31,9 @@
  *   memory        记忆与人物（11 号分支）：聊天面板切到 Alice 老师发一句（请求里是老师的人设卡、记录记在老师名下）→ 切回伊蕾娜、
  *                 记录各是各的；拨掉今天的问候记录 → 主动消息 tick → 人物先开口的问候气泡出现（睡觉时段跳过这一步）；
  *                 假模型整理出一条记忆 → 设置 → 人物显示「记得 1 件事」→ 点「删除全部记忆」→ 记忆和聊天记录清空、聊天面板只剩开场白
+ *   desktop       桌面窗口（12 号分支）：以普通窗口模式真的开一个桌面窗口（#/desktop）→ 右上角今日待办卡列出临时录的一段 →
+ *                 主进程按卡片里勾选框的坐标推「合成鼠标」事件（移入、按下、抬起，和壁纸层鼠标转发兜底方式同一条路）→
+ *                 页面合成点击勾上这一段 → 总线上收到 task_done → 关掉桌面窗口。真的嵌进壁纸层只能在 Windows 上由验证工具测
  *   event         主进程发的事件，页面收到了（走 preload 的 onEvent）
  *   log           日志文件写出来了
  *
@@ -66,6 +69,7 @@ import { isQuiet, nowOf } from '@shared/reminders'
 import { getScheduleConfig } from './db/schedule'
 import { FakeOpenAi } from './llm/fake-server'
 import { DEFAULT_MODEL_CONFIG, ELAINA, type ModelConfig, type ProviderId } from '@shared/chat'
+import type { DesktopEvent } from '@shared/desktop'
 
 const TOTAL_TIMEOUT_MS = 180_000
 
@@ -89,6 +93,8 @@ export interface SmokeContext {
   chat: ChatService
   memory: MemoryService
   proactive: ProactiveService
+  /** 12 号：以普通窗口模式起一个桌面窗口（DesktopService），返回它；stop 关掉 */
+  desktop: { start: () => Promise<{ window: BrowserWindow | null; push: (e: DesktopEvent) => void }>; stop: () => void }
   llmOverride: LlmOverride
   refreshVlm: () => void
   logDir: string
@@ -1043,6 +1049,57 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
       ctx.llmOverride.keys = null
       ctx.refreshVlm()
       await fake.close()
+    }
+  })
+
+  await check('desktop', async () => {
+    const title = '冒烟·桌面勾选'
+    const original = getScheduleConfig(db)
+    const seen: string[] = []
+    const off = bus.on('task_done', (e) => seen.push(e.title))
+    todo.setConfig({ dayStart: '00:00', dayEnd: '24:00', minFreeSlot: 5, shortSlot: 5 })
+    let taskId: number | null = null
+    try {
+      const d = await ctx.desktop.start()
+      const w = d.window
+      if (!w) throw new Error('桌面窗口没有建出来')
+      if (w.webContents.isLoading()) await new Promise<void>((r) => w.webContents.once('did-finish-load', () => r()))
+      const js = <T>(code: string) => w.webContents.executeJavaScript(code, true) as Promise<T>
+      await waitInPage(w, `!!document.querySelector('[data-smoke="desktop"] [data-smoke="todo-card"]')`, 8_000)
+      // 桌面页开着的时候在主进程里新建任务（= 主窗口里保存）：卡片不靠焦点、鼠标、定时器，2 秒内就出现
+      const savedAt = Date.now()
+      taskId = todo.saveTask({ title, kind: 'flexible', estimateMin: 15 }).id
+      const box = await waitInPage(
+        w,
+        `(() => {
+          const row = [...document.querySelectorAll('[data-smoke="desktop"] [data-smoke="todo-row"]')].find((r) => r.textContent.includes(${JSON.stringify(title)}))
+          const cb = row?.querySelector('input[type="checkbox"]')
+          if (!cb) return ''
+          const r = cb.getBoundingClientRect()
+          return JSON.stringify({ x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) })
+        })()`,
+        2_000,
+      ).catch(async (e: unknown) => {
+        const text = await js<string>(`document.querySelector('[data-smoke="desktop"]')?.innerText.replace(/\\s+/g, ' ').slice(0, 300) ?? '没有桌面页'`)
+        throw new Error(`${e instanceof Error ? e.message.slice(0, 40) : String(e)}…；桌面页上是：${text}`)
+      })
+      const appearedMs = Date.now() - savedAt
+      const at = JSON.parse(String(box)) as { x: number; y: number }
+      d.push({ kind: 'pointer', event: { type: 'move', ...at } })
+      await sleep(150)
+      const hovered = await js<boolean>(`!!document.querySelector('[data-smoke="todo-card"].gsd-hover')`)
+      d.push({ kind: 'pointer', event: { type: 'down', ...at } })
+      d.push({ kind: 'pointer', event: { type: 'up', ...at } })
+      for (let i = 0; i < 50 && !seen.includes(title); i++) await sleep(100)
+      if (!seen.includes(title)) throw new Error('在桌面待办卡上点了勾选框，没有收到 task_done')
+      d.push({ kind: 'pointer', event: { type: 'leave' } })
+      const synthetic = await js<number>(`[...document.querySelectorAll('[data-smoke="desktop"] [data-smoke="todo-row"]')].filter((r) => r.textContent.includes(${JSON.stringify(title)}) && r.querySelector('input[type="checkbox"]')?.checked).length`)
+      return { appearedMs, hoverClass: hovered, taskDone: true, checkedRows: synthetic }
+    } finally {
+      off()
+      ctx.desktop.stop()
+      if (taskId !== null) todo.deleteTask(taskId)
+      todo.setConfig(original)
     }
   })
 

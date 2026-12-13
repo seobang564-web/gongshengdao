@@ -1,0 +1,31 @@
+
+TimeCreated  : 2026/12/9 11:44:37
+Id           : 1000
+ProviderName : Application Error
+Message      : 出错应用程序名称： gongshengdao.exe，版本： 45.5.0.0，时间戳： 0x6b05b9fb
+               出错模块名称： gongshengdao.exe， 版本： 45.5.0.0，时间戳： 0x6b05b9fb
+               异常代码： 0xc000041d
+               错误偏移： 0x00000000012592e4
+               出错进程 ID： 0x540
+               出错应用程序开始时间： 0x1DD878E6815F33B
+               Faulting 应用程序路径： <测试目录>\base\gsd-desktop-test\gongshengdao.exe
+               Faulting 模块路径： <测试目录>\base\gsd-desktop-test\gongshengdao.exe
+               Report ID： 67a60763-fb3e-4cdd-bfa4-97365b38fbff
+               Faulting 包全名： 
+               Faulting 程序包相对应用程序 ID：  个
+
+TimeCreated  : 2026/12/9 11:44:33
+Id           : 1000
+ProviderName : Application Error
+Message      : 出错应用程序名称： gongshengdao.exe，版本： 45.5.0.0，时间戳： 0x6b05b9fb
+               出错模块名称： gongshengdao.exe， 版本： 45.5.0.0，时间戳： 0x6b05b9fb
+               异常代码： 0x80000003
+               错误偏移： 0x00000000012592e4
+               出错进程 ID： 0x540
+               出错应用程序开始时间： 0x1DD878E6815F33B
+               Faulting 应用程序路径： <测试目录>\base\gsd-desktop-test\gongshengdao.exe
+               Faulting 模块路径： <测试目录>\base\gsd-desktop-test\gongshengdao.exe
+               Report ID： a96418e8-1da2-48ec-b0bf-8cc507238778
+               Faulting 包全名： 
+               Faulting 程序包相对应用程序 ID：  个
+
