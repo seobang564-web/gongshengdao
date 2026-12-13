@@ -1,0 +1,336 @@
+{
+ "what": "12-13 显示缩放补测：每一步的页面几何（dpr、视口、勾选框）和页面收到的点击坐标（转发修复前）",
+ "steps": {
+  "100-back-center-click": {
+   "dpr": 1,
+   "width": 1906,
+   "height": 1073,
+   "screenX": 0,
+   "screenY": 0,
+   "row": "11:00–11:15Scale125Check",
+   "checked": true,
+   "box": {
+    "x": 1541,
+    "y": 188.890625,
+    "w": 28,
+    "h": 28
+   },
+   "finish": {
+    "x": 1088,
+    "y": 570.1875,
+    "w": 82,
+    "h": 39
+   },
+   "clicks": [
+    {
+     "clientX": 1571,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "LI",
+     "type": "",
+     "row": "11:00–11:15Scale125Check"
+    },
+    {
+     "clientX": 1571,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "LI",
+     "type": "",
+     "row": "11:00–11:15Scale125Check"
+    },
+    {
+     "clientX": 1571,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "LI",
+     "type": "",
+     "row": "11:00–11:15Scale125Check"
+    },
+    {
+     "clientX": 1562,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "svg",
+     "type": null,
+     "row": "11:00–11:15Scale125Check"
+    },
+    {
+     "clientX": 1562,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "svg",
+     "type": null,
+     "row": "11:00–11:15Scale125Check"
+    },
+    {
+     "clientX": 1562,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "svg",
+     "type": null,
+     "row": "11:00–11:15Scale125Check"
+    },
+    {
+     "clientX": 1562,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "INPUT",
+     "type": "checkbox",
+     "row": "11:00–11:15Scale125Check"
+    },
+    {
+     "clientX": 1562,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "INPUT",
+     "type": "checkbox",
+     "row": "11:00–11:15Scale125Check"
+    },
+    {
+     "clientX": 1562,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "INPUT",
+     "type": "checkbox",
+     "row": "11:00–11:15Scale125Check"
+    }
+   ]
+  },
+  "100-back-geometry": {
+   "dpr": 1,
+   "width": 1906,
+   "height": 1073,
+   "screenX": 0,
+   "screenY": 0,
+   "row": "11:00–11:15Scale125Check",
+   "checked": false,
+   "box": {
+    "x": 1541,
+    "y": 188.890625,
+    "w": 28,
+    "h": 28
+   },
+   "finish": null,
+   "clicks": []
+  },
+  "100-back-right-edge-click": {
+   "dpr": 1,
+   "width": 1906,
+   "height": 1073,
+   "screenX": 0,
+   "screenY": 0,
+   "row": "11:00–11:15Scale125Check",
+   "checked": false,
+   "box": {
+    "x": 1541,
+    "y": 188.890625,
+    "w": 28,
+    "h": 28
+   },
+   "finish": null,
+   "clicks": [
+    {
+     "clientX": 1571,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "LI",
+     "type": "",
+     "row": "11:00–11:15Scale125Check"
+    },
+    {
+     "clientX": 1571,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "LI",
+     "type": "",
+     "row": "11:00–11:15Scale125Check"
+    },
+    {
+     "clientX": 1571,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "LI",
+     "type": "",
+     "row": "11:00–11:15Scale125Check"
+    }
+   ]
+  },
+  "100-before-click": {
+   "dpr": 1,
+   "width": 1906,
+   "height": 1073,
+   "screenX": 0,
+   "screenY": 0,
+   "row": "10:45–11:00GSD-Dec13-Repeat",
+   "checked": true,
+   "box": {
+    "x": 1541,
+    "y": 134.890625,
+    "w": 28,
+    "h": 28
+   },
+   "finish": {
+    "x": 1088,
+    "y": 570.1875,
+    "w": 82,
+    "h": 39
+   },
+   "clicks": [
+    {
+     "clientX": 1562,
+     "clientY": 149,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "svg",
+     "type": null,
+     "row": "10:45–11:00GSD-Dec13-Repeat"
+    },
+    {
+     "clientX": 1562,
+     "clientY": 149,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "INPUT",
+     "type": "checkbox",
+     "row": "10:45–11:00GSD-Dec13-Repeat"
+    }
+   ]
+  },
+  "100-before-geometry": {
+   "dpr": 1,
+   "width": 1906,
+   "height": 1073,
+   "screenX": 0,
+   "screenY": 0,
+   "row": "10:45–11:00GSD-Dec13-Repeat",
+   "checked": false,
+   "box": {
+    "x": 1541,
+    "y": 134.890625,
+    "w": 28,
+    "h": 28
+   },
+   "finish": null,
+   "clicks": []
+  },
+  "125-center-click": {
+   "dpr": 1.25,
+   "width": 1524,
+   "height": 858,
+   "screenX": 0,
+   "screenY": 0,
+   "row": "11:00–11:15Scale125Check",
+   "checked": false,
+   "box": {
+    "x": 1158.800048828125,
+    "y": 188.60000610351562,
+    "w": 28,
+    "h": 28
+   },
+   "finish": null,
+   "clicks": [
+    {
+     "clientX": 1486,
+     "clientY": 253,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "SECTION",
+     "type": null,
+     "row": null
+    },
+    {
+     "clientX": 1486,
+     "clientY": 253,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "SECTION",
+     "type": null,
+     "row": null
+    },
+    {
+     "clientX": 1474,
+     "clientY": 253,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "P",
+     "type": null,
+     "row": null
+    },
+    {
+     "clientX": 1474,
+     "clientY": 253,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "P",
+     "type": null,
+     "row": null
+    }
+   ]
+  },
+  "125-geometry": {
+   "dpr": 1.25,
+   "width": 1524,
+   "height": 858,
+   "screenX": 0,
+   "screenY": 0,
+   "row": "11:00–11:15Scale125Check",
+   "checked": false,
+   "box": {
+    "x": 1158.800048828125,
+    "y": 188.60000610351562,
+    "w": 28,
+    "h": 28
+   },
+   "finish": null,
+   "clicks": []
+  },
+  "125-right-edge-click": {
+   "dpr": 1.25,
+   "width": 1524,
+   "height": 858,
+   "screenX": 0,
+   "screenY": 0,
+   "row": "11:00–11:15Scale125Check",
+   "checked": false,
+   "box": {
+    "x": 1158.800048828125,
+    "y": 188.60000610351562,
+    "w": 28,
+    "h": 28
+   },
+   "finish": null,
+   "clicks": [
+    {
+     "clientX": 1486,
+     "clientY": 253,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "SECTION",
+     "type": null,
+     "row": null
+    },
+    {
+     "clientX": 1486,
+     "clientY": 253,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "SECTION",
+     "type": null,
+     "row": null
+    }
+   ]
+  }
+ }
+}

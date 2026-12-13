@@ -1,0 +1,23 @@
+10:34:19.060 [信息] [app] 启动 {"version":"0.1.0","electron":"45.5.0","platform":"win32 x64","packaged":true,"smoke":false}
+10:34:19.070 [信息] [db] 数据库就绪 {"path":"<测试目录>\\profile\\gongshengdao.db","from":10,"to":10,"applied":[]}
+10:34:19.085 [信息] [todo] 重排了 {"reason":"startup","blocks":2,"unplaced":0,"risks":0,"suggestions":0}
+10:34:19.160 [信息] [desktop] 视频资源目录 {"found":true}
+10:34:19.240 [信息] [desktop] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","ms":20}
+10:34:19.244 [信息] [desktop] 播放状态 {"state":"play","reason":null,"visible":true,"coveredBy":null}
+10:34:19.245 [信息] [desktop] 桌面窗口 {"mode":"wallpaper","forward":"native","fallback":null}
+10:34:19.259 [信息] [app] 看门狗 {"pid":8512}
+10:34:19.261 [错误] [ocr] 识别服务没有启动 {"reason":"启动失败：找不到 <测试目录>\\base\\gsd-desktop-test\\resources\\ocr\\gsd-ocr.exe（没装 Python，或者要用环境变量 GSD_PYTHON 指定路径）"}
+10:35:46.863 [信息] [todo] 重排了 {"reason":"task_add","blocks":3,"unplaced":0,"risks":0,"suggestions":0}
+10:35:46.867 [信息] [todo] 新建了任务 {"id":3,"kind":"flexible"}
+10:36:42.072 [信息] [todo] 重排了 {"reason":"check","blocks":3,"unplaced":0,"risks":0,"suggestions":0}
+10:36:42.074 [信息] [todo] 勾了一段 {"block":2,"task":2}
+10:36:42.075 [信息] [event] 事件 {"type":"task_done"}
+10:36:49.157 [信息] [memory] 整理了一次记忆 {"ok":true,"messages":"<略>","chunks":0,"candidates":0,"inserted":0,"merged":0,"withFollow":0,"embedded":false}
+10:37:51.717 [信息] [desktop] 重新摆放 {"why":"display_changed","ok":true}
+10:38:55.686 [信息] [desktop] 重新摆放 {"why":"display_changed","ok":true}
+10:39:19.987 [信息] [todo] 重排了 {"reason":"check","blocks":3,"unplaced":0,"risks":0,"suggestions":0}
+10:39:20.059 [信息] [todo] 勾了一段 {"block":3,"task":3}
+10:39:20.059 [信息] [event] 事件 {"type":"task_done"}
+10:39:20.877 [信息] [todo] 重排了 {"reason":"finish","blocks":3,"unplaced":0,"risks":0,"suggestions":0}
+10:39:20.878 [信息] [todo] 任务写完了 {"task":3,"early":false}
+10:39:48.600 [信息] [app] 退出

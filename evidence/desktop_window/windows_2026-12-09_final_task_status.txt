@@ -1,0 +1,4 @@
+task ['id', 'title', 'kind', 'deadline_date', 'deadline_time', 'estimate_min', 'remaining_min', 'splittable', 'min_seg', 'max_seg', 'preferred', 'weekdays', 'status', 'created_at', 'updated_at']
+[(1, 'GSDFinalReview', 'flexible', None, None, 15, 0, 1, 30, 60, None, 127, 'done', 1796787282222, 1796787402054), (2, "Refresh'Check", 'flexible', None, None, 15, 15, 1, 30, 60, None, 127, 'active', 1796787795579, 1796787795579)]
+schedule_block ['id', 'task_id', 'date', 'start_min', 'end_min', 'status', 'created_at', 'pinned']
+[(1, 1, '2026-12-09', 820, 835, 'done', 1796787282223, 0), (2, 2, '2026-12-09', 835, 850, 'planned', 1796787795579, 0)]

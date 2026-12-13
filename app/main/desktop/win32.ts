@@ -56,6 +56,8 @@ export interface Win32 {
   place(self: number, rect: Rect, insertAfter: number): boolean
   /** 窗口客户区左上角在屏幕上的位置 */
   clientOrigin(hwnd: number): Point
+  /** 客户区在屏幕上的范围（物理像素）：页面就画在这里 */
+  clientRect(hwnd: number): Rect
   windowRect(hwnd: number): Rect
   isWindow(hwnd: number): boolean
   styles(hwnd: number): { style: number; exStyle: number }
@@ -99,6 +101,7 @@ function bind(koffi: typeof Koffi): Win32 {
   const GetClassNameW = user32.func('int __stdcall GetClassNameW(intptr_t hWnd, void *buf, int n)')
   const GetWindowRect = user32.func('bool __stdcall GetWindowRect(intptr_t hWnd, _Out_ RECT *rect)')
   const ClientToScreen = user32.func('bool __stdcall ClientToScreen(intptr_t hWnd, _Inout_ POINT *pt)')
+  const GetClientRect = user32.func('bool __stdcall GetClientRect(intptr_t hWnd, _Out_ RECT *rect)')
   const GetWindowLongPtrW = user32.func('intptr_t __stdcall GetWindowLongPtrW(intptr_t hWnd, int index)')
   const SetWindowLongPtrW = user32.func('intptr_t __stdcall SetWindowLongPtrW(intptr_t hWnd, int index, intptr_t value)')
   const SetParent = user32.func('intptr_t __stdcall SetParent(intptr_t child, intptr_t parent)')
@@ -222,6 +225,13 @@ function bind(koffi: typeof Koffi): Win32 {
       const p = { x: 0, y: 0 }
       ClientToScreen(h, p)
       return p
+    },
+    clientRect(h) {
+      const p = { x: 0, y: 0 }
+      ClientToScreen(h, p)
+      const r = { left: 0, top: 0, right: 0, bottom: 0 }
+      GetClientRect(h, r)
+      return { x: p.x, y: p.y, width: r.right - r.left, height: r.bottom - r.top }
     },
     windowRect,
     isWindow: (h) => !!IsWindow(h),

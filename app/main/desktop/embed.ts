@@ -8,6 +8,7 @@
  * 结果连同前后两张快照返回，验证工具直接写进证据。
  */
 import {
+  clientInset,
   detectLayout,
   embedStyles,
   toParentClient,
@@ -33,6 +34,8 @@ export interface EmbedReport {
   target: Rect
   before: ShellTree
   after: ShellTree | null
+  /** 嵌好以后客户区比窗口小多少（物理像素）；不是 0 = 窗口还带着边框，画面边上会露出壁纸 */
+  inset: { left: number; top: number; right: number; bottom: number } | null
   ms: number
 }
 
@@ -55,12 +58,13 @@ export async function embedWallpaper(w32: Win32, self: number, variant: EmbedVar
   const target = w32.primaryMonitor().rect
   const base = { spawned, variant, target, before }
   if (layout.kind !== 'classic' && layout.kind !== 'raised') {
-    return { ...base, ok: false, layout, problems: ['missing'], after: null, ms: now() - t0 }
+    return { ...base, ok: false, layout, problems: ['missing'], after: null, inset: null, ms: now() - t0 }
   }
   place(w32, self, layout, variant, target)
   const after = w32.snapshot(self)
   const problems = verifyEmbed(after, self, layout, target)
-  return { ...base, ok: problems.length === 0, layout, problems, after, ms: now() - t0 }
+  const inset = clientInset(w32.windowRect(self), w32.clientRect(self))
+  return { ...base, ok: problems.length === 0, layout, problems, after, inset, ms: now() - t0 }
 }
 
 /** 改样式、换父窗口、摆位置（重新摆 z 序也走这里） */

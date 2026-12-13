@@ -69,6 +69,7 @@ export class TodoError extends Error {
 
 interface MiniLog {
   info(tag: string, msg: string, fields?: Record<string, unknown>): void
+  error?(tag: string, msg: string, fields?: Record<string, unknown>): void
 }
 
 export interface TodoDeps {
@@ -78,6 +79,11 @@ export interface TodoDeps {
   /** 现在几点；测试里换成假的 */
   clock?: () => Date
   log?: MiniLog
+  /**
+   * 重排写进库以后（事务提交后）调一次，reason 同日志里的。主进程用它通知所有窗口重读待办——
+   * 桌面窗口（12 号）没有焦点，不通知的话主窗口里加的任务要等它下一次定时重读才出现（12-09 Windows 实测）。
+   */
+  onChange?: (reason: string) => void
 }
 
 interface BlockRow {
@@ -96,6 +102,7 @@ export class TodoService {
   private readonly emit: (event: AppEvent) => void
   private readonly clock: () => Date
   private readonly log: MiniLog | undefined
+  private readonly onChange: (reason: string) => void
   private last: PlanResult | null = null
   private lastDate: string | null = null
 
@@ -104,14 +111,21 @@ export class TodoService {
     this.emit = deps.emit ?? (() => {})
     this.clock = deps.clock ?? (() => new Date())
     this.log = deps.log
+    this.onChange = deps.onChange ?? (() => {})
   }
 
   private now(): Now {
     return toNow(this.clock())
   }
 
-  /** 重排并写库（只动当前时刻之后），记下结果 */
+  /** 重排并写库（只动当前时刻之后），记下结果；写完通知 onChange */
   replan(reason = 'manual'): PlanResult {
+    const result = this.plan(reason)
+    this.changed(reason)
+    return result
+  }
+
+  private plan(reason: string): PlanResult {
     const now = this.now()
     const result = replan(this.db, now)
     this.last = result
@@ -146,13 +160,24 @@ export class TodoService {
     return this.mutate(reason, fn)
   }
 
-  /** 改库 + 重排放在一个事务里：重排失败，改动一起回滚 */
+  /** 改库 + 重排放在一个事务里：重排失败，改动一起回滚；提交后才通知 */
   private mutate<T>(reason: string, fn: () => T): T {
-    return this.db.transaction(() => {
+    const r = this.db.transaction(() => {
       const r = fn()
-      this.replan(reason)
+      this.plan(reason)
       return r
     })
+    this.changed(reason)
+    return r
+  }
+
+  /** 通知出错不影响改库的结果 */
+  private changed(reason: string): void {
+    try {
+      this.onChange(reason)
+    } catch (e) {
+      this.log?.error?.('todo', '通知改动时出错', { err: e instanceof Error ? e : new Error(String(e)) })
+    }
   }
 
   // —— 读 ——

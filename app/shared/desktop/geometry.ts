@@ -52,10 +52,33 @@ export function toParentClient(target: Rect, parentOrigin: Point): Rect {
   return { x: target.x - parentOrigin.x, y: target.y - parentOrigin.y, width: target.width, height: target.height }
 }
 
-/** 屏幕上的一点（物理像素）→ 窗口里的页面坐标（CSS px）。scale = 这个显示器的缩放（DPI / 96） */
-export function screenToPage(p: Point, windowRect: Rect, scale: number): Point {
+/**
+ * 屏幕上的一点（物理像素）→ 页面坐标（CSS px）。area 是页面在屏幕上的范围——**窗口的客户区**，不是整个窗口：
+ * 12-13 Windows 实测，无边框窗口嵌进壁纸层后 Chromium 仍留着左右下各 7 px 的缩放边框，页面从客户区开始。
+ * scale = 这个显示器的缩放（125% = 1.25）。
+ */
+export function screenToPage(p: Point, area: Rect, scale: number): Point {
   const s = scale > 0 ? scale : 1
-  return { x: (p.x - windowRect.x) / s, y: (p.y - windowRect.y) / s }
+  return { x: (p.x - area.x) / s, y: (p.y - area.y) / s }
+}
+
+/**
+ * 页面坐标要除的缩放：优先用 Electron 报的显示器缩放（显示设置改了会跟着变）；
+ * 嵌进 Explorer 的窗口后 GetDpiForWindow 会一直报 96（12-13 实测，125% 时也是），只在拿不到显示器缩放时用它。
+ */
+export function pageScale(displayScale: number | undefined, windowDpi: number): number {
+  if (displayScale && displayScale > 0) return displayScale
+  return windowDpi > 0 ? windowDpi / 96 : 1
+}
+
+/** 客户区比窗口小多少（物理像素）：嵌进去以后应该是 0，不是 0 说明还带着边框（画面边上会露出壁纸） */
+export function clientInset(windowRect: Rect, client: Rect): { left: number; top: number; right: number; bottom: number } {
+  return {
+    left: client.x - windowRect.x,
+    top: client.y - windowRect.y,
+    right: windowRect.x + windowRect.width - (client.x + client.width),
+    bottom: windowRect.y + windowRect.height - (client.y + client.height),
+  }
 }
 
 /**

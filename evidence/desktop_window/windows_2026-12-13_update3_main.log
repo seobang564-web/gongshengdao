@@ -1,0 +1,37 @@
+10:58:24.627 [信息] [app] 启动 {"version":"0.1.0","electron":"45.5.0","platform":"win32 x64","packaged":true,"smoke":false}
+10:58:24.715 [信息] [db] 数据库就绪 {"path":"<测试目录>\\profile\\gongshengdao.db","from":0,"to":10,"applied":["001_init","002_timetable","003_course_override","004_scheduler","005_block_ids","006_reschedule","007_reminders","008_chat","009_chat_card","010_memory"]}
+10:58:24.739 [信息] [todo] 重排了 {"reason":"startup","blocks":0,"unplaced":0,"risks":0,"suggestions":0}
+10:58:24.959 [信息] [desktop] 视频资源目录 {"found":true}
+10:58:25.355 [信息] [proactive] 排队 {"kind":"greeting","refId":null,"queued":1}
+10:58:25.358 [信息] [desktop] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":131}
+10:58:25.396 [信息] [chat] 先开口 {"kind":"greeting","refId":null,"templated":true,"stopped":false,"switched":false,"chars":8}
+10:58:25.399 [信息] [desktop] 播放状态 {"state":"play","reason":null,"visible":true,"coveredBy":null}
+10:58:25.400 [信息] [desktop] 桌面窗口 {"mode":"wallpaper","forward":"native","fallback":null}
+10:58:25.419 [信息] [app] 看门狗 {"pid":22140}
+10:58:25.432 [错误] [ocr] 识别服务没有启动 {"reason":"启动失败：找不到 <测试目录>\\base\\gsd-desktop-test\\resources\\ocr\\gsd-ocr.exe（没装 Python，或者要用环境变量 GSD_PYTHON 指定路径）"}
+10:59:06.281 [信息] [todo] 重排了 {"reason":"task_add","blocks":1,"unplaced":0,"risks":0,"suggestions":0}
+10:59:06.388 [信息] [todo] 新建了任务 {"id":1,"kind":"flexible"}
+10:59:07.141 [信息] [todo] 重排了 {"reason":"task_add","blocks":2,"unplaced":0,"risks":0,"suggestions":0}
+10:59:07.259 [信息] [todo] 新建了任务 {"id":2,"kind":"flexible"}
+10:59:07.592 [信息] [todo] 重排了 {"reason":"task_add","blocks":3,"unplaced":0,"risks":0,"suggestions":0}
+10:59:07.673 [信息] [todo] 新建了任务 {"id":3,"kind":"flexible"}
+10:59:24.748 [信息] [event] 事件 {"type":"reminder"}
+10:59:24.749 [信息] [reminders] 发了提醒 {"id":1,"kind":"block_start","notified":false}
+10:59:56.139 [信息] [todo] 重排了 {"reason":"check","blocks":3,"unplaced":0,"risks":0,"suggestions":0}
+10:59:56.141 [信息] [todo] 勾了一段 {"block":1,"task":1}
+10:59:56.142 [信息] [event] 事件 {"type":"task_done"}
+10:59:57.007 [信息] [todo] 重排了 {"reason":"finish","blocks":3,"unplaced":0,"risks":0,"suggestions":0}
+10:59:57.008 [信息] [todo] 任务写完了 {"task":1,"early":false}
+11:00:00.743 [信息] [desktop] 重新摆放 {"why":"display_changed","ok":true}
+11:00:39.305 [信息] [todo] 重排了 {"reason":"check","blocks":3,"unplaced":0,"risks":0,"suggestions":0}
+11:00:39.306 [信息] [todo] 勾了一段 {"block":4,"task":2}
+11:00:39.307 [信息] [event] 事件 {"type":"task_done"}
+11:00:40.190 [信息] [todo] 重排了 {"reason":"finish","blocks":3,"unplaced":0,"risks":0,"suggestions":0}
+11:00:40.191 [信息] [todo] 任务写完了 {"task":2,"early":false}
+11:00:43.109 [信息] [desktop] 重新摆放 {"why":"display_changed","ok":true}
+11:01:00.014 [信息] [todo] 重排了 {"reason":"check","blocks":3,"unplaced":0,"risks":0,"suggestions":0}
+11:01:00.016 [信息] [todo] 勾了一段 {"block":5,"task":3}
+11:01:00.016 [信息] [event] 事件 {"type":"task_done"}
+11:01:00.781 [信息] [todo] 重排了 {"reason":"finish","blocks":3,"unplaced":0,"risks":0,"suggestions":0}
+11:01:00.782 [信息] [todo] 任务写完了 {"task":3,"early":false}
+11:02:01.463 [信息] [app] 退出

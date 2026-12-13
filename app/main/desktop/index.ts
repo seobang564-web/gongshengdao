@@ -63,6 +63,8 @@ export interface DesktopServiceOptions {
   /** 验证工具模式下：固定用这个模式、不建托盘 */
   forceMode?: DesktopMode
   tray?: boolean
+  /** 验证工具模式：桌面页显示测试卡片，不显示待办卡 */
+  probe?: boolean
 }
 
 export class DesktopService {
@@ -268,7 +270,7 @@ export class DesktopService {
       debug: this.showStats,
       forward: this.mode === 'window' ? 'none' : this.forwardMode,
       media: islandMedia(this.mediaDir, new Date().getHours()),
-      probe: !!this.o.forceMode,
+      probe: !!this.o.probe,
     }
   }
 

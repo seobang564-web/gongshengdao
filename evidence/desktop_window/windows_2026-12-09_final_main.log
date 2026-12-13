@@ -1,0 +1,45 @@
+11:33:39.517 [信息] [app] 启动 {"version":"0.1.0","electron":"45.5.0","platform":"win32 x64","packaged":true,"smoke":false}
+11:33:39.540 [信息] [db] 数据库就绪 {"path":"<测试目录>\\profile\\gongshengdao.db","from":0,"to":10,"applied":["001_init","002_timetable","003_course_override","004_scheduler","005_block_ids","006_reschedule","007_reminders","008_chat","009_chat_card","010_memory"]}
+11:33:39.553 [信息] [todo] 重排了 {"reason":"startup","blocks":0,"unplaced":0,"risks":0,"suggestions":0}
+11:33:39.621 [信息] [desktop] 视频资源目录 {"found":true}
+11:33:39.710 [信息] [proactive] 排队 {"kind":"greeting","refId":null,"queued":1}
+11:33:39.711 [信息] [desktop] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","ms":17}
+11:33:39.718 [信息] [chat] 先开口 {"kind":"greeting","refId":null,"templated":true,"stopped":false,"switched":false,"chars":10}
+11:33:39.722 [信息] [desktop] 播放状态 {"state":"play","reason":null,"visible":true,"coveredBy":null}
+11:33:39.723 [信息] [desktop] 桌面窗口 {"mode":"wallpaper","forward":"native","fallback":null}
+11:33:39.735 [信息] [app] 看门狗 {"pid":22076}
+11:33:39.737 [错误] [ocr] 识别服务没有启动 {"reason":"启动失败：找不到 <测试目录>\\base\\gsd-desktop-test\\resources\\ocr\\gsd-ocr.exe（没装 Python，或者要用环境变量 GSD_PYTHON 指定路径）"}
+11:34:42.224 [信息] [todo] 重排了 {"reason":"task_add","blocks":1,"unplaced":0,"risks":0,"suggestions":0}
+11:34:42.233 [信息] [todo] 新建了任务 {"id":1,"kind":"flexible"}
+11:35:58.941 [信息] [app] 退出
+11:35:59.352 [信息] [app] 启动 {"version":"0.1.0","electron":"45.5.0","platform":"win32 x64","packaged":true,"smoke":false}
+11:35:59.356 [信息] [db] 数据库就绪 {"path":"<测试目录>\\profile\\gongshengdao.db","from":10,"to":10,"applied":[]}
+11:35:59.371 [信息] [todo] 重排了 {"reason":"startup","blocks":1,"unplaced":0,"risks":0,"suggestions":0}
+11:35:59.452 [信息] [desktop] 视频资源目录 {"found":true}
+11:35:59.540 [信息] [desktop] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","ms":21}
+11:35:59.543 [信息] [desktop] 播放状态 {"state":"play","reason":null,"visible":true,"coveredBy":null}
+11:35:59.544 [信息] [desktop] 桌面窗口 {"mode":"wallpaper","forward":"native","fallback":null}
+11:35:59.558 [信息] [app] 看门狗 {"pid":4660}
+11:35:59.560 [错误] [ocr] 识别服务没有启动 {"reason":"启动失败：找不到 <测试目录>\\base\\gsd-desktop-test\\resources\\ocr\\gsd-ocr.exe（没装 Python，或者要用环境变量 GSD_PYTHON 指定路径）"}
+11:36:13.396 [信息] [todo] 重排了 {"reason":"check","blocks":1,"unplaced":0,"risks":0,"suggestions":0}
+11:36:13.400 [信息] [todo] 勾了一段 {"block":1,"task":1}
+11:36:13.401 [信息] [event] 事件 {"type":"task_done"}
+11:36:42.055 [信息] [todo] 重排了 {"reason":"finish","blocks":1,"unplaced":0,"risks":0,"suggestions":0}
+11:36:42.056 [信息] [todo] 任务写完了 {"task":1,"early":false}
+11:39:19.650 [信息] [desktop] 播放状态 {"state":"pause","reason":"covered","visible":false,"coveredBy":"Chrome_WidgetWin_1"}
+11:39:30.763 [信息] [desktop] 播放状态 {"state":"play","reason":null,"visible":true,"coveredBy":null}
+11:39:31.774 [信息] [desktop] 播放状态 {"state":"pause","reason":"covered","visible":false,"coveredBy":"Chrome_WidgetWin_1"}
+11:39:42.871 [信息] [desktop] 播放状态 {"state":"play","reason":null,"visible":true,"coveredBy":null}
+11:43:15.580 [信息] [todo] 重排了 {"reason":"task_add","blocks":2,"unplaced":0,"risks":0,"suggestions":0}
+11:43:15.613 [信息] [todo] 新建了任务 {"id":2,"kind":"flexible"}
+11:43:59.494 [信息] [memory] 整理了一次记忆 {"ok":true,"messages":"<略>","chunks":0,"candidates":0,"inserted":0,"merged":0,"withFollow":0,"embedded":false}
+11:44:44.007 [信息] [app] 启动 {"version":"0.1.0","electron":"45.5.0","platform":"win32 x64","packaged":true,"smoke":false}
+11:44:44.023 [信息] [db] 数据库就绪 {"path":"<测试目录>\\profile\\gongshengdao.db","from":10,"to":10,"applied":[]}
+11:44:44.039 [信息] [todo] 重排了 {"reason":"startup","blocks":2,"unplaced":0,"risks":0,"suggestions":0}
+11:44:44.128 [信息] [desktop] 视频资源目录 {"found":true}
+11:44:44.264 [错误] [ocr] 识别服务没有启动 {"reason":"启动失败：找不到 <测试目录>\\base\\gsd-desktop-test\\resources\\ocr\\gsd-ocr.exe（没装 Python，或者要用环境变量 GSD_PYTHON 指定路径）"}
+11:44:44.386 [信息] [desktop] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":true,"variant":"layered","problems":"","ms":201}
+11:44:44.389 [信息] [desktop] 播放状态 {"state":"play","reason":null,"visible":true,"coveredBy":null}
+11:44:44.390 [信息] [desktop] 桌面窗口 {"mode":"wallpaper","forward":"native","fallback":null}
+11:44:44.391 [警告] [app] 上次没有正常退出，看门狗重新启动了应用 {"relaunches":1}
+11:44:44.404 [信息] [app] 看门狗 {"pid":20800}

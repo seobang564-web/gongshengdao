@@ -188,7 +188,14 @@ function boot() {
 
   // 今日待办（5 号分支）：启动时重排一次（只动当前时刻之后）；之后每分钟看一眼，跨天再重排——
   // 只有每日必做的时候排程只排到今天，不重排第二天就没有它的阶段。全在本机，不联网（SPEC-0-4）
-  const todo = new TodoService({ db, emit: (e) => bus.emit(e), log: mainLog })
+  // 聊天流也用来告诉所有窗口「数据改了，重读」（changed）
+  const broadcastChat = (e: ChatStreamEvent) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed()) win.webContents.send(CHAT_STREAM_CHANNEL, e)
+    }
+  }
+  // 每次重排写库后通知所有窗口重读待办：主窗口里改了，桌面窗口（没有焦点）马上跟着变
+  const todo = new TodoService({ db, emit: (e) => bus.emit(e), log: mainLog, onChange: () => broadcastChat({ kind: 'changed', scopes: ['todo'] }) })
   try {
     todo.replan('startup')
   } catch (e) {
@@ -279,11 +286,6 @@ function boot() {
     fetch: net.fetch.bind(net) as unknown as typeof fetch,
     log: llmLog,
   })
-  const broadcastChat = (e: ChatStreamEvent) => {
-    for (const win of BrowserWindow.getAllWindows()) {
-      if (!win.isDestroyed()) win.webContents.send(CHAT_STREAM_CHANNEL, e)
-    }
-  }
   // 课表 AI 核验：填了通义千问密钥才接上（ImportService 自己再查用户同意没有）
   const vlm = makeVlm(llm)
   const refreshVlm = () => importer.setVlm(llm.hasKey('qwen') ? vlm : null)
@@ -367,7 +369,7 @@ function boot() {
     probeView: () => desktop?.probeView() ?? null,
     probeAnswer: (id: string, a: Parameters<DesktopService['probeAnswer']>[1]) => desktop?.probeAnswer(id, a),
   }
-  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, chat, models, memory, memcheck, devUrl: DEV_URL, desktop: SMOKE ? null : desktopIpc })
+  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, chat, models, memory, memcheck, devUrl: DEV_URL, desktop: desktopIpc })
   if (!PROBE) mainWindow = createMainWindow()
 
   // 桌面窗口（12 号）：岛屿画面 + 今日待办卡贴在桌面上，托盘；验证工具模式下固定贴桌面、不建托盘
@@ -382,6 +384,7 @@ function boot() {
       quit: () => app.quit(),
       forceMode: PROBE ? (native ?? 'window') : undefined,
       tray: !PROBE,
+      probe: PROBE,
     })
     desktop.onArrive(() => proactive?.arrive())
     const ds = desktop
@@ -400,6 +403,7 @@ function boot() {
   if (!SMOKE) tick('startup')
 
   if (SMOKE) {
+    const smokeDb = db
     void runSmoke({
       win: mainWindow!,
       db,
@@ -413,6 +417,19 @@ function boot() {
       chat,
       memory,
       proactive,
+      // 12 号：smoke 里以普通窗口模式起一个桌面窗口，测完关掉
+      desktop: {
+        start: async () => {
+          const ds = new DesktopService({ db: smokeDb, log: mainLog, preload: PRELOAD, prepare: prepareWindow, openMain, quit: () => app.quit(), forceMode: 'window', tray: false })
+          desktop = ds
+          await ds.start()
+          return { window: ds.host?.window ?? null, push: (e) => ds.send(e) }
+        },
+        stop: () => {
+          desktop?.stop()
+          desktop = null
+        },
+      },
       llmOverride,
       refreshVlm,
       logDir,

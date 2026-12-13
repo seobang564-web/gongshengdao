@@ -10,7 +10,7 @@
  * 只转发移动和左键。桌面被挡住时整个停掉（monitor 调 setEnabled(false)）。
  */
 import { screen, type BrowserWindow } from 'electron'
-import { contains, isDesktopClass, macOnDesktop, PointerTracker, screenToPage, type MacWindow, type PointerOut, type PointerSample } from '@shared/desktop'
+import { contains, isDesktopClass, macOnDesktop, pageScale, PointerTracker, screenToPage, type MacWindow, type PointerOut, type PointerSample } from '@shared/desktop'
 import { DESKTOP_CHANNEL } from '@shared/ipc'
 import type { Logger } from '../log/logger'
 import type { DesktopHost } from './host'
@@ -97,11 +97,13 @@ export class Forwarder {
     const w32 = this.o.w32
     if (w32) {
       const self = this.o.host.hwnd()
-      const rect = w32.windowRect(self)
+      // 页面画在客户区里（窗口还带着边框时比窗口小一圈），缩放用显示器的（嵌进去后窗口 DPI 不准）——12-13 Windows 125% 实测
+      const area = w32.clientRect(self)
       const p = w32.cursor()
-      if (!contains(rect, p)) return { page: null, onDesktop: false }
+      if (!contains(area, p)) return { page: null, onDesktop: false }
       const hit = w32.hitTest(p)
-      return { page: round(screenToPage(p, rect, w32.dpi(self) / 96)), onDesktop: isDesktopClass(hit.cls) }
+      const scale = pageScale(this.o.host.display().scaleFactor, w32.dpi(self))
+      return { page: round(screenToPage(p, area, scale)), onDesktop: isDesktopClass(hit.cls) }
     }
     const p = screen.getCursorScreenPoint()
     const b = win.getBounds()

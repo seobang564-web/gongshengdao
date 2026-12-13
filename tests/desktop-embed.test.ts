@@ -66,6 +66,8 @@ function fakeDesktop(kind: 'classic-unspawned' | 'raised' | 'raised-unspawned') 
       return 1
     },
     clientOrigin: (h) => ({ x: find(h)!.node.rect.x, y: find(h)!.node.rect.y }),
+    windowRect: (h) => ({ ...find(h)!.node.rect }),
+    clientRect: (h) => ({ ...find(h)!.node.rect }),
     place: (h, r, after) => {
       calls.push(`place:${after.toString(16)}`)
       const f = find(h)!

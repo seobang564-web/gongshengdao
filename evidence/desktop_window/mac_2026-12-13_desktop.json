@@ -1,0 +1,172 @@
+{
+ "what": "Mac 贴桌面模式实测（GSD_DESKTOP=mac-desktop，临时数据，接电源）：用 Windows 渲染的岛屿成品视频播放，用户亲手在桌面待办卡上悬停、勾选、答「写完了」",
+ "machine": "MacBook（Apple 芯片，macOS 14），内屏 2056×1329 CSS px，DPR 2",
+ "playback": [
+  {
+   "bar": "桌面层 · 播放 · 背景 19 fps · 人物 18 fps · 丢帧 9 · 鼠标 native",
+   "videos": [
+    {
+     "file": "bg_noon.mp4",
+     "readyState": 4,
+     "paused": false,
+     "t": 3.5,
+     "w": 2560,
+     "h": 1440,
+     "dropped": 8,
+     "total": 88
+    },
+    {
+     "file": "A1_idle_noon.webm",
+     "readyState": 4,
+     "paused": false,
+     "t": 3.63,
+     "w": 724,
+     "h": 324,
+     "dropped": 1,
+     "total": 91
+    }
+   ]
+  },
+  {
+   "bar": "桌面层 · 播放 · 背景 22 fps · 人物 21 fps · 丢帧 9 · 鼠标 native",
+   "videos": [
+    {
+     "file": "bg_noon.mp4",
+     "readyState": 4,
+     "paused": false,
+     "t": 5.5,
+     "w": 2560,
+     "h": 1440,
+     "dropped": 8,
+     "total": 136
+    },
+    {
+     "file": "A1_idle_noon.webm",
+     "readyState": 4,
+     "paused": false,
+     "t": 5.64,
+     "w": 724,
+     "h": 324,
+     "dropped": 1,
+     "total": 139
+    }
+   ]
+  },
+  {
+   "bar": "桌面层 · 播放 · 背景 22 fps · 人物 22 fps · 丢帧 9 · 鼠标 native",
+   "videos": [
+    {
+     "file": "bg_noon.mp4",
+     "readyState": 4,
+     "paused": false,
+     "t": 7.51,
+     "w": 2560,
+     "h": 1440,
+     "dropped": 8,
+     "total": 184
+    },
+    {
+     "file": "A1_idle_noon.webm",
+     "readyState": 4,
+     "paused": false,
+     "t": 7.64,
+     "w": 724,
+     "h": 324,
+     "dropped": 1,
+     "total": 188
+    }
+   ]
+  },
+  {
+   "bar": "桌面层 · 播放 · 背景 22 fps · 人物 18 fps · 丢帧 9 · 鼠标 native",
+   "videos": [
+    {
+     "file": "bg_noon.mp4",
+     "readyState": 4,
+     "paused": false,
+     "t": 1.49,
+     "w": 2560,
+     "h": 1440,
+     "dropped": 8,
+     "total": 232
+    },
+    {
+     "file": "A1_idle_noon.webm",
+     "readyState": 4,
+     "paused": false,
+     "t": 1.63,
+     "w": 724,
+     "h": 324,
+     "dropped": 1,
+     "total": 235
+    }
+   ]
+  },
+  {
+   "bar": "桌面层 · 播放 · 背景 21 fps · 人物 19 fps · 丢帧 9 · 鼠标 native",
+   "videos": [
+    {
+     "file": "bg_noon.mp4",
+     "readyState": 4,
+     "paused": false,
+     "t": 3.49,
+     "w": 2560,
+     "h": 1440,
+     "dropped": 8,
+     "total": 280
+    },
+    {
+     "file": "A1_idle_noon.webm",
+     "readyState": 4,
+     "paused": false,
+     "t": 3.64,
+     "w": 724,
+     "h": 324,
+     "dropped": 1,
+     "total": 283
+    }
+   ]
+  },
+  {
+   "bar": "桌面层 · 播放 · 背景 19 fps · 人物 22 fps · 丢帧 9 · 鼠标 native",
+   "videos": [
+    {
+     "file": "bg_noon.mp4",
+     "readyState": 4,
+     "paused": false,
+     "t": 5.5,
+     "w": 2560,
+     "h": 1440,
+     "dropped": 8,
+     "total": 328
+    },
+    {
+     "file": "A1_idle_noon.webm",
+     "readyState": 4,
+     "paused": false,
+     "t": 5.64,
+     "w": 724,
+     "h": 324,
+     "dropped": 1,
+     "total": 332
+    }
+   ]
+  }
+ ],
+ "interaction": {
+  "cardHover": true,
+  "rowHover": true,
+  "checked": true,
+  "finishDialogShown": true,
+  "finishedPerLog": true,
+  "log": [
+   "12:37:40 勾了一段 {block:1, task:1} → task_done",
+   "12:37:51 任务写完了 {task:1}"
+  ],
+  "note": "测试脚本没认出「写完了」以后的任务状态（脚本的问题），以应用日志为准"
+ },
+ "notes": [
+  "电池供电时按设计是静态画面 0 fps（同日先试过一次）",
+  "视频解码 24 fps（totalVideoFrames 每 2 秒 +48），丢帧只在开头 8–9 帧、之后不涨；页面自己的帧率计数显示 17–22"
+ ]
+}

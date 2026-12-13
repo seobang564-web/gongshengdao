@@ -18,6 +18,8 @@ export interface TodoEnv {
   /** 重排确认（6 号分支），和 todo 用同一个假时钟 */
   reschedule: RescheduleService
   events: AppEvent[]
+  /** TodoService.onChange 收到的 reason（重排写库后通知窗口重读） */
+  changes: string[]
   /** 假时钟（给别的服务用，比如 7 号的提醒） */
   clock: () => Date
   /** 把时钟拨到某天某时（'HH:MM'） */
@@ -43,13 +45,15 @@ export function todoEnv(opts: { timetable?: boolean } = {}): TodoEnv {
   })
   const events: AppEvent[] = []
   bus.onAny((e) => events.push(e))
-  const todo = new TodoService({ db, emit: (e) => bus.emit(e), clock: () => current })
+  const changes: string[] = []
+  const todo = new TodoService({ db, emit: (e) => bus.emit(e), clock: () => current, onChange: (r) => changes.push(r) })
   const reschedule = new RescheduleService({ db, todo, clock: () => current })
   return {
     db,
     todo,
     reschedule,
     events,
+    changes,
     clock: () => current,
     at(date, clock) {
       current = new Date(`${date}T${clock}:00`)

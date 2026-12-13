@@ -1,0 +1,245 @@
+{
+ "what": "12-13 更新包 3 复测（修复后）：每一步的页面几何、页面收到的点击坐标、外层窗口与页面子窗口的范围",
+ "steps": {
+  "100-back-click": {
+   "dpr": 1,
+   "width": 1920,
+   "height": 1080,
+   "screenX": 0,
+   "screenY": 0,
+   "row": "13:55–14:10DPI-Back",
+   "checked": true,
+   "box": {
+    "x": 1555,
+    "y": 188.890625,
+    "w": 28,
+    "h": 28
+   },
+   "finish": {
+    "x": 1095,
+    "y": 573.6875,
+    "w": 82,
+    "h": 39
+   },
+   "clicks": [
+    {
+     "clientX": 1569,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "svg",
+     "type": null,
+     "row": "13:55–14:10DPI-Back"
+    },
+    {
+     "clientX": 1569,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "svg",
+     "type": null,
+     "row": "13:55–14:10DPI-Back"
+    },
+    {
+     "clientX": 1569,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "svg",
+     "type": null,
+     "row": "13:55–14:10DPI-Back"
+    },
+    {
+     "clientX": 1569,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "INPUT",
+     "type": "checkbox",
+     "row": "13:55–14:10DPI-Back"
+    },
+    {
+     "clientX": 1569,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "INPUT",
+     "type": "checkbox",
+     "row": "13:55–14:10DPI-Back"
+    },
+    {
+     "clientX": 1569,
+     "clientY": 203,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "INPUT",
+     "type": "checkbox",
+     "row": "13:55–14:10DPI-Back"
+    }
+   ]
+  },
+  "100-back-geometry": {
+   "dpr": 1,
+   "width": 1920,
+   "height": 1080,
+   "screenX": 0,
+   "screenY": 0,
+   "row": "13:55–14:10DPI-Back",
+   "checked": false,
+   "box": {
+    "x": 1555,
+    "y": 188.890625,
+    "w": 28,
+    "h": 28
+   },
+   "finish": null,
+   "clicks": []
+  },
+  "100-back-native-bounds": [
+   "Chrome_WidgetWin_1 0,0,1920,1080",
+   "Chrome_RenderWidgetHostHWND 0,0,1920,1080"
+  ],
+  "100-before-geometry": {
+   "dpr": 1,
+   "width": 1920,
+   "height": 1080,
+   "screenX": 0,
+   "screenY": 0,
+   "row": "11:00–11:15DPI-Edge",
+   "checked": false,
+   "box": {
+    "x": 1555,
+    "y": 80.390625,
+    "w": 28,
+    "h": 28
+   },
+   "finish": null,
+   "clicks": []
+  },
+  "100-before-native-bounds": [
+   "Chrome_WidgetWin_1 0,0,1920,1080",
+   "Chrome_RenderWidgetHostHWND 0,0,1920,1080"
+  ],
+  "100-right-edge-click": {
+   "dpr": 1,
+   "width": 1920,
+   "height": 1080,
+   "screenX": 0,
+   "screenY": 0,
+   "row": "11:00–11:15DPI-Edge",
+   "checked": true,
+   "box": {
+    "x": 1555,
+    "y": 80.390625,
+    "w": 28,
+    "h": 28
+   },
+   "finish": {
+    "x": 1095,
+    "y": 573.6875,
+    "w": 82,
+    "h": 39
+   },
+   "clicks": [
+    {
+     "clientX": 1579,
+     "clientY": 94,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "SPAN",
+     "type": null,
+     "row": "11:00–11:15DPI-Edge"
+    },
+    {
+     "clientX": 1579,
+     "clientY": 94,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "INPUT",
+     "type": "checkbox",
+     "row": "11:00–11:15DPI-Edge"
+    }
+   ]
+  },
+  "125-center-click": {
+   "dpr": 1.25,
+   "width": 1536,
+   "height": 864,
+   "screenX": 0,
+   "screenY": 0,
+   "row": "13:40–13:55DPI-Center",
+   "checked": true,
+   "box": {
+    "x": 1170.800048828125,
+    "y": 134.60000610351562,
+    "w": 28,
+    "h": 28
+   },
+   "finish": {
+    "x": 903.6000366210938,
+    "y": 465.70001220703125,
+    "w": 81.5999984741211,
+    "h": 39
+   },
+   "clicks": [
+    {
+     "clientX": 1185,
+     "clientY": 149,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "path",
+     "type": null,
+     "row": "13:40–13:55DPI-Center"
+    },
+    {
+     "clientX": 1185,
+     "clientY": 149,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "path",
+     "type": null,
+     "row": "13:40–13:55DPI-Center"
+    },
+    {
+     "clientX": 1185,
+     "clientY": 149,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "INPUT",
+     "type": "checkbox",
+     "row": "13:40–13:55DPI-Center"
+    },
+    {
+     "clientX": 1185,
+     "clientY": 149,
+     "screenX": 0,
+     "screenY": 0,
+     "tag": "INPUT",
+     "type": "checkbox",
+     "row": "13:40–13:55DPI-Center"
+    }
+   ]
+  },
+  "125-geometry": {
+   "dpr": 1.25,
+   "width": 1536,
+   "height": 864,
+   "screenX": 0,
+   "screenY": 0,
+   "row": "13:40–13:55DPI-Center",
+   "checked": false,
+   "box": {
+    "x": 1170.800048828125,
+    "y": 134.60000610351562,
+    "w": 28,
+    "h": 28
+   },
+   "finish": null,
+   "clicks": []
+  },
+  "125-native-bounds": [
+   "Chrome_WidgetWin_1 0,0,1920,1080",
+   "Chrome_RenderWidgetHostHWND 0,0,1920,1080"
+  ]
+ }
+}

@@ -171,6 +171,9 @@ export class DesktopHost {
         ...common,
         ...d.bounds,
         frame: false,
+        // 不要缩放边框：默认的 thickFrame 会让 Chromium 在嵌进去以后仍留左右下各 7 px 的边，
+        // 画面两边露出原壁纸、鼠标坐标也跟着偏（12-13 Windows 实测）
+        thickFrame: false,
         skipTaskbar: true,
         focusable: false,
         resizable: false,
@@ -245,6 +248,7 @@ export class DesktopHost {
       spawned: report.spawned,
       variant: report.variant,
       problems: report.problems.join(','),
+      inset: report.inset ? `${report.inset.left},${report.inset.top},${report.inset.right},${report.inset.bottom}` : null,
       ms: report.ms,
     })
     this.emit({ kind: 'embedded', report })

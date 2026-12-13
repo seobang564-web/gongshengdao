@@ -17,6 +17,8 @@ import {
   playState,
   PointerTracker,
   resolveMode,
+  clientInset,
+  pageScale,
   screenToPage,
   toParentClient,
   verifyEmbed,
@@ -165,6 +167,37 @@ describe('坐标', () => {
 
   it('屏幕物理像素 → 页面 CSS px（150% 缩放）', () => {
     expect(screenToPage({ x: 1500, y: 300 }, { x: 0, y: 0, width: 3840, height: 2160 }, 1.5)).toEqual({ x: 1000, y: 200 })
+  })
+
+  // 12-13 Windows 11 实测（1920×1080）：窗口 0–1920，页面（客户区）7–1913；勾选框 28×28
+  const inside = (p: { x: number; y: number }, box: Rect) => p.x >= box.x && p.x <= box.x + box.width && p.y >= box.y && p.y <= box.y + box.height
+  it('100%：按客户区换算，点在勾选框右缘里面也算点中（按整个窗口换算会偏 7 px，点不中）', () => {
+    const box = { x: 1541, y: 188.9, width: 28, height: 28 }
+    const client = { x: 7, y: 0, width: 1906, height: 1073 }
+    const edge = { x: 1571, y: 203 }
+    expect(inside(screenToPage(edge, client, pageScale(1, 96)), box)).toBe(true)
+    expect(inside(screenToPage(edge, { x: 0, y: 0, width: 1920, height: 1080 }, 1), box)).toBe(false)
+  })
+
+  it('125%：嵌进去以后窗口 DPI 报 96，要用显示器缩放 1.25 换算才点得中', () => {
+    const box = { x: 1158.8, y: 188.6, width: 28, height: 28 }
+    // 125% 时客户区左边没量，按 7 px 边框 × 1.25 ≈ 9 估（反推点击结果是 8–9）
+    const client = { x: 9, y: 0, width: 1905, height: 1072 }
+    const center = { x: 1474, y: 253 }
+    expect(pageScale(1.25, 96)).toBe(1.25)
+    expect(inside(screenToPage(center, client, pageScale(1.25, 96)), box)).toBe(true)
+    // 原来的算法：整个窗口 + 窗口 DPI（96）→ 落在 (1474, 253)，离勾选框 300 px
+    expect(inside(screenToPage(center, { x: 0, y: 0, width: 1920, height: 1080 }, 96 / 96), box)).toBe(false)
+  })
+
+  it('拿不到显示器缩放时退回窗口 DPI', () => {
+    expect(pageScale(undefined, 144)).toBe(1.5)
+    expect(pageScale(0, 0)).toBe(1)
+  })
+
+  it('客户区比窗口小多少：实测的 7 px 边框', () => {
+    expect(clientInset({ x: 0, y: 0, width: 1920, height: 1080 }, { x: 7, y: 0, width: 1906, height: 1073 })).toEqual({ left: 7, top: 0, right: 7, bottom: 7 })
+    expect(clientInset({ x: 0, y: 0, width: 1920, height: 1080 }, { x: 0, y: 0, width: 1920, height: 1080 })).toEqual({ left: 0, top: 0, right: 0, bottom: 0 })
   })
 
   it('cover 裁切：16:10 屏幕上 16:9 视频左右被裁', () => {
