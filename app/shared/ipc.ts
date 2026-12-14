@@ -6,6 +6,7 @@
 import type { MemcheckReport, PersonaView } from './memory'
 import type { DesktopEvent, DesktopLayout, DesktopStats, PlayState, ProbeAnswer, ProbeView } from './desktop'
 import type { Appearance } from './appearance'
+import type { HomeMedia, MediaDirStatus, PlayerCommand, PlayerDebugAction, PlayerStatus, SceneId, StartedReport } from './player'
 import type { AppEvent } from './events'
 import type {
   Course,
@@ -206,6 +207,24 @@ export interface IpcInvokeMap {
   'probe:get': { args: []; result: ProbeView | null }
   /** 验证面板上的按钮：做完了 / 看到了 / 没看到 / 跳过 */
   'probe:answer': { args: [stepId: string, answer: ProbeAnswer]; result: void }
+  /** 桌面播放器（13 号）：桌面页打开 / 重建时要现在该播什么（按顺序执行这几条命令） */
+  'player:hello': { args: []; result: PlayerCommand[] }
+  /** 桌面页开始播某一段（状态机按它推进） */
+  'player:started': { args: [report: StartedReport]; result: void }
+  /** 调试面板：状态 */
+  'player:status': { args: []; result: PlayerStatus }
+  /** 调试面板的按钮（假事件不写库、不走事件总线） */
+  'player:debug': { args: [action: PlayerDebugAction]; result: void }
+  /** 导出播放记录（片段名、帧数、毫秒）到桌面，返回文件路径 */
+  'player:export': { args: []; result: string | null }
+  /** 首页的岛屿：当前时段的背景 + 待机；没有视频是 null */
+  'player:home': { args: []; result: HomeMedia | null }
+  /** 设置 → 桌面视频：三个场景的目录和检查结果 */
+  'media:status': { args: []; result: MediaDirStatus[] }
+  /** 选一个场景的目录（弹系统的选文件夹框）；取消了照旧返回状态 */
+  'media:choose': { args: [scene: SceneId]; result: MediaDirStatus[] }
+  /** 这个场景回到默认位置 */
+  'media:reset': { args: [scene: SceneId]; result: MediaDirStatus[] }
 }
 
 export type IpcChannel = keyof IpcInvokeMap
@@ -273,6 +292,15 @@ export const IPC_CHANNELS = [
   'desktop:openMain',
   'probe:get',
   'probe:answer',
+  'player:hello',
+  'player:started',
+  'player:status',
+  'player:debug',
+  'player:export',
+  'player:home',
+  'media:status',
+  'media:choose',
+  'media:reset',
 ] as const satisfies readonly IpcChannel[]
 
 /** preload 暴露给页面的接口（window.gsd） */

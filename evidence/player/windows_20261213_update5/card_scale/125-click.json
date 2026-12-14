@@ -1,0 +1,64 @@
+{
+  "dpr": 1.25,
+  "width": 1536,
+  "height": 864,
+  "screenX": 0,
+  "screenY": 0,
+  "row": "20:45–21:00DPI-Center",
+  "checked": true,
+  "box": {
+    "x": 1170.800048828125,
+    "y": 134.60000610351562,
+    "w": 28,
+    "h": 28
+  },
+  "finish": {
+    "x": 903.6000366210938,
+    "y": 465.70001220703125,
+    "w": 81.5999984741211,
+    "h": 39
+  },
+  "data": "今天的安排\n3 段 · 已完成 2 段\n20:30–20:45\nDPI-Edge\n20:45–21:00\nDPI-Center\n21:00–21:15\nDPI-Back\n\n「DPI-Center」预计的时间用完了，整个写完了吗？\n回答\n\n壁纸层 · 播放 · 背景 24 fps · 人物 23 fps · 丢帧 6 · 鼠标 native\n「DPI-Center」整个写完了吗？\n\n计划的几段都勾掉了。预计耗时只是估计，没写完就说一声还要多久，我重新排进后面的空档。\n\n先不回答\n还有剩余\n写完了",
+  "clicks": [
+    {
+      "clientX": 1185,
+      "clientY": 149,
+      "screenX": 0,
+      "screenY": 0,
+      "tag": "path",
+      "type": null,
+      "row": "20:45–21:00DPI-Center"
+    },
+    {
+      "clientX": 1185,
+      "clientY": 149,
+      "screenX": 0,
+      "screenY": 0,
+      "tag": "path",
+      "type": null,
+      "row": "20:45–21:00DPI-Center"
+    },
+    {
+      "clientX": 1185,
+      "clientY": 149,
+      "screenX": 0,
+      "screenY": 0,
+      "tag": "INPUT",
+      "type": "checkbox",
+      "row": "20:45–21:00DPI-Center"
+    },
+    {
+      "clientX": 1185,
+      "clientY": 149,
+      "screenX": 0,
+      "screenY": 0,
+      "tag": "INPUT",
+      "type": "checkbox",
+      "row": "20:45–21:00DPI-Center"
+    }
+  ],
+  "physicalClick": [
+    1481,
+    186
+  ]
+}

@@ -21,6 +21,7 @@ import { PERSONAS, PERSONA_IDS } from '@shared/chat'
 import type { MemcheckReport, PersonaView } from '@shared/memory'
 import { IMAGE_TYPES, type ImportService } from './timetable-import'
 import type { DesktopLayout, DesktopStats, PlayState, ProbeAnswer, ProbeView } from '@shared/desktop'
+import { SCENES, type HomeMedia, type MediaDirStatus, type PlayerCommand, type PlayerDebugAction, type PlayerStatus, type SceneId, type StartedReport } from '@shared/player'
 
 /** 桌面窗口（12 号）给 IPC 的几个口子 */
 export interface DesktopIpc {
@@ -29,6 +30,19 @@ export interface DesktopIpc {
   openMain(path: string): void
   probeView(): ProbeView | null
   probeAnswer(stepId: string, answer: ProbeAnswer): void
+}
+
+/** 桌面播放器与视频目录（13 号）给 IPC 的口子 */
+export interface PlayerIpc {
+  hello(): PlayerCommand[]
+  started(r: StartedReport): void
+  status(): PlayerStatus
+  debug(a: PlayerDebugAction): void
+  exportReport(): string | null
+  home(): HomeMedia | null
+  mediaStatus(): MediaDirStatus[]
+  chooseDir(scene: SceneId): Promise<MediaDirStatus[]>
+  resetDir(scene: SceneId): MediaDirStatus[]
 }
 
 export interface IpcContext {
@@ -51,6 +65,8 @@ export interface IpcContext {
   devUrl: string | undefined
   /** 桌面窗口（12 号）；启动验证模式下没有 */
   desktop: DesktopIpc | null
+  /** 播放器与视频目录（13 号） */
+  player: PlayerIpc
 }
 
 const MAX_KEY_LENGTH = 100
@@ -263,6 +279,26 @@ export function registerIpc(ctx: IpcContext): void {
   })
   handle('probe:get', () => ctx.desktop?.probeView() ?? null)
   handle('probe:answer', (stepId, answer) => ctx.desktop?.probeAnswer(stepId, answer))
+  // 桌面播放器（13 号）
+  const scene = (v: unknown): SceneId => {
+    if (!(SCENES as readonly unknown[]).includes(v)) throw new Error('没有这个场景')
+    return v as SceneId
+  }
+  handle('player:hello', () => ctx.player.hello())
+  handle('player:started', (r) => {
+    if (!r || typeof r !== 'object' || typeof r.seq !== 'number') throw new Error('参数不对')
+    ctx.player.started(r)
+  })
+  handle('player:status', () => ctx.player.status())
+  handle('player:debug', (a) => {
+    if (!a || typeof a !== 'object' || typeof a.kind !== 'string') throw new Error('参数不对')
+    ctx.player.debug(a)
+  })
+  handle('player:export', () => ctx.player.exportReport())
+  handle('player:home', () => ctx.player.home())
+  handle('media:status', () => ctx.player.mediaStatus())
+  handle('media:choose', (s) => ctx.player.chooseDir(scene(s)))
+  handle('media:reset', (s) => ctx.player.resetDir(scene(s)))
   handle('memory:memcheck', () => {
     if (!ctx.memcheck) throw new Error('记忆测试只在开发版里能用')
     return ctx.memcheck()

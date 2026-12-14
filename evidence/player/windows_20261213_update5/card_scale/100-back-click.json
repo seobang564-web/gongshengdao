@@ -1,0 +1,82 @@
+{
+  "dpr": 1,
+  "width": 1920,
+  "height": 1080,
+  "screenX": 0,
+  "screenY": 0,
+  "row": "21:00–21:15DPI-Back",
+  "checked": true,
+  "box": {
+    "x": 1555,
+    "y": 188.890625,
+    "w": 28,
+    "h": 28
+  },
+  "finish": {
+    "x": 1095,
+    "y": 573.6875,
+    "w": 82,
+    "h": 39
+  },
+  "data": "今天的安排\n3 段全部完成\n20:30–20:45\nDPI-Edge\n20:45–21:00\nDPI-Center\n21:00–21:15\nDPI-Back\n\n「DPI-Back」预计的时间用完了，整个写完了吗？\n回答\n\n壁纸层 · 播放 · 背景 24 fps · 人物 24 fps · 丢帧 6 · 鼠标 native\n「DPI-Back」整个写完了吗？\n\n计划的几段都勾掉了。预计耗时只是估计，没写完就说一声还要多久，我重新排进后面的空档。\n\n先不回答\n还有剩余\n写完了",
+  "clicks": [
+    {
+      "clientX": 1569,
+      "clientY": 203,
+      "screenX": 0,
+      "screenY": 0,
+      "tag": "svg",
+      "type": null,
+      "row": "21:00–21:15DPI-Back"
+    },
+    {
+      "clientX": 1569,
+      "clientY": 203,
+      "screenX": 0,
+      "screenY": 0,
+      "tag": "svg",
+      "type": null,
+      "row": "21:00–21:15DPI-Back"
+    },
+    {
+      "clientX": 1569,
+      "clientY": 203,
+      "screenX": 0,
+      "screenY": 0,
+      "tag": "svg",
+      "type": null,
+      "row": "21:00–21:15DPI-Back"
+    },
+    {
+      "clientX": 1569,
+      "clientY": 203,
+      "screenX": 0,
+      "screenY": 0,
+      "tag": "INPUT",
+      "type": "checkbox",
+      "row": "21:00–21:15DPI-Back"
+    },
+    {
+      "clientX": 1569,
+      "clientY": 203,
+      "screenX": 0,
+      "screenY": 0,
+      "tag": "INPUT",
+      "type": "checkbox",
+      "row": "21:00–21:15DPI-Back"
+    },
+    {
+      "clientX": 1569,
+      "clientY": 203,
+      "screenX": 0,
+      "screenY": 0,
+      "tag": "INPUT",
+      "type": "checkbox",
+      "row": "21:00–21:15DPI-Back"
+    }
+  ],
+  "physicalClick": [
+    1569,
+    203
+  ]
+}

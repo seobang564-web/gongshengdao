@@ -9,6 +9,7 @@
 import type { Rect } from './geometry'
 import type { PlayState } from './pause'
 import type { PointerOut } from './pointer'
+import type { PlayerCommand, PlayerProgress } from '../player/protocol'
 
 export * from './geometry'
 export * from './tree'
@@ -61,23 +62,6 @@ export function resolveMode(o: { platform: string; packaged: boolean; env?: stri
   return 'window'
 }
 
-/** 一段叠在背景上的透明人物层（坐标是 2560×1440 画面里的） */
-export interface DesktopOverlay {
-  src: string
-  x: number
-  y: number
-  w: number
-  h: number
-}
-
-/** 桌面页要播的东西：背景视频 + 人物层；没有视频时页面显示静帧 */
-export interface DesktopMedia {
-  bg: string
-  width: number
-  height: number
-  overlays: DesktopOverlay[]
-}
-
 /** 页面怎么布局：卡片离窗口四边多远（避开任务栏）、要不要显示调试叠层、鼠标怎么进来 */
 export interface DesktopLayout {
   mode: DesktopMode
@@ -85,7 +69,8 @@ export interface DesktopLayout {
   debug: boolean
   /** native：sendInputEvent（页面跟普通窗口一样）；synthetic：主进程推坐标，页面自己合成事件 */
   forward: 'native' | 'synthetic' | 'none'
-  media: DesktopMedia | null
+  /** 有没有能播的视频（13 号的播放器按 player:hello 播；没有就显示静帧） */
+  hasMedia: boolean
   /** 实机验证模式：右上角放测试卡片（按钮 + 勾选框 + 计数），不放待办卡 */
   probe: boolean
 }
@@ -96,8 +81,10 @@ export type DesktopEvent =
   | { kind: 'state'; play: PlayState; visible: boolean }
   | { kind: 'pointer'; event: PointerOut }
   | { kind: 'probe'; view: ProbeView }
+  /** 13 号播放器：下一段、重新开始、倍速 */
+  | { kind: 'player'; cmd: PlayerCommand }
 
-const KINDS = new Set(['layout', 'state', 'pointer', 'probe'])
+const KINDS = new Set(['layout', 'state', 'pointer', 'probe', 'player'])
 export function isDesktopEvent(v: unknown): v is DesktopEvent {
   return !!v && typeof v === 'object' && KINDS.has((v as { kind?: unknown }).kind as string)
 }
@@ -114,6 +101,8 @@ export interface DesktopStats {
   raf: number
   /** 页面收到的鼠标事件累计数：悬停、点击（来源分开数，验证转发方式用） */
   pointer: { hover: number; click: number; syntheticClick: number }
+  /** 13 号播放器：各层播到哪（窗口重建后按它接着播）、背景每圈的帧数 */
+  player?: PlayerProgress
 }
 
 // —— 实机验证工具（ADR-008 的清单） ——

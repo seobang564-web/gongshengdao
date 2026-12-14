@@ -1,14 +1,10 @@
 /**
- * 嵌入流程（app/main/desktop/embed.ts）和视频资源（media.ts）：用一个假的 Win32 模拟两种桌面布局，
+ * 嵌入流程（app/main/desktop/embed.ts）：用一个假的 Win32 模拟两种桌面布局，
  * 看发不发 0x052C、挂到哪个父窗口、z 序插在哪、摆的位置对不对。真 Win32 只能在 Windows 上由验证工具测。
  */
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { WS_CHILD, WS_EX_LAYERED, WS_EX_NOREDIRECTIONBITMAP, type Rect, type ShellTree, type WinNode } from '@shared/desktop'
 import { checkEmbed, embedWallpaper } from '../app/main/desktop/embed'
-import { islandMedia, mediaUrl, serveMediaFile, timeOfDay } from '../app/main/desktop/media'
 import type { Win32 } from '../app/main/desktop/win32'
 import { RELAUNCH_ENV, relaunchEnv, relaunchHistory, shouldRelaunch } from '../app/main/desktop/relaunch'
 
@@ -135,41 +131,6 @@ describe('嵌入流程', () => {
     const progman = d.find(0x50)!.node
     progman.children = [d.find(SELF)!.node, ...progman.children!.filter((c) => c.hwnd !== SELF)]
     expect(checkEmbed(d.w32, SELF, r.layout)).toEqual(['above_icons'])
-  })
-})
-
-describe('视频资源', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gsd-media-'))
-  writeFileSync(join(dir, 'bg_noon.mp4'), Buffer.alloc(1000, 1))
-  writeFileSync(join(dir, 'A1_idle_noon.webm'), Buffer.alloc(10))
-  writeFileSync(
-    join(dir, 'clips_noon.json'),
-    JSON.stringify({ time: 'noon', background: 'bg_noon.mp4', resolution: [2560, 1440], clips: [{ name: 'A1_idle', file: 'A1_idle_noon.webm', loop: true, x: 919, y: 647, w: 724, h: 324 }] }),
-  )
-  mkdirSync(join(dir, 'sub'))
-
-  it('时段：早 6–11、午 11–18、夜其余', () => {
-    expect([5, 6, 10, 11, 17, 18, 23].map(timeOfDay)).toEqual(['night', 'morning', 'morning', 'noon', 'noon', 'night', 'night'])
-  })
-
-  it('读清单：背景 + A1 待机层；这个时段没有就用别的时段；没有目录是 null', () => {
-    const m = islandMedia(dir, 8)
-    expect(m).toEqual({ bg: mediaUrl('bg_noon.mp4'), width: 2560, height: 1440, overlays: [{ src: mediaUrl('A1_idle_noon.webm'), x: 919, y: 647, w: 724, h: 324 }] })
-    expect(islandMedia(null, 8)).toBeNull()
-  })
-
-  it('协议：只给目录里的文件、支持 Range', async () => {
-    const full = serveMediaFile(dir, mediaUrl('bg_noon.mp4'), null)
-    expect(full.status).toBe(200)
-    expect(full.headers.get('content-length')).toBe('1000')
-    const part = serveMediaFile(dir, mediaUrl('bg_noon.mp4'), 'bytes=100-199')
-    expect(part.status).toBe(206)
-    expect(part.headers.get('content-range')).toBe('bytes 100-199/1000')
-    expect((await part.arrayBuffer()).byteLength).toBe(100)
-    expect(serveMediaFile(dir, 'gsd-media://media/..%2Fetc%2Fpasswd', null).status).toBe(403)
-    expect(serveMediaFile(dir, 'gsd-media://media/sub%2Fx', null).status).toBe(403)
-    expect(serveMediaFile(dir, mediaUrl('nope.mp4'), null).status).toBe(404)
-    expect(serveMediaFile(dir, mediaUrl('bg_noon.mp4'), 'bytes=5000-').status).toBe(416)
   })
 })
 

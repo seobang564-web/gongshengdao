@@ -2,87 +2,83 @@
 /**
  * 桌面页（12 号分支，ADR-008）：贴在桌面上的那个窗口的内容。没有左边栏和聊天，也没有键盘。
  *
- *   画面     背景视频 + 透明人物层，按 cover 铺满、居中裁切；没有视频时是夜景静帧。完整的播放器、状态机是 13 号
+ *   画面     13 号的分层播放器（player/ClipPlayer.ts）：背景 + 人物层（教室两层），按 cover 铺满、居中裁切；
+ *            状态机在主进程，这里照主进程推的 reset / next 播，每换一段报 player:started。没有视频时是夜景静帧
  *   卡片     右上角的今日待办卡（复用 TodoCard），锚在工作区（避开任务栏 / 菜单栏），不跟视频一起裁
- *   播放状态 主进程判断（被挡住、全屏、锁屏 → 暂停；电池 → 静态），这里只照做
+ *   播放状态 主进程判断（被挡住、全屏、锁屏 → 暂停；电池 → 静态），这里只照做：都是停在当前帧
  *   鼠标     主进程转发：native 时和普通窗口一样；synthetic 时主进程推坐标，desktop-input.ts 合成事件
- *   帧率计数 每秒报一次背景 / 人物层实际呈现的帧数、丢帧、rAF 次数、收到的鼠标事件（SPEC-DS-10、验证工具）
+ *   帧率计数 每秒报一次背景 / 人物层实际呈现的帧数、丢帧、rAF 次数、收到的鼠标事件和播放进度（SPEC-DS-3/10、窗口重建后接着播）
  * 验证模式下右上角换成测试卡片（按钮、勾选框、计数）。
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import islandNight from '../assets/island_night.jpg'
-import { coverFit, PAUSE_REASON_TEXT, type DesktopLayout, type DesktopStats, type PlayState } from '@shared/desktop'
+import { PAUSE_REASON_TEXT, type DesktopLayout, type DesktopStats, type PlayState } from '@shared/desktop'
+import type { PlayerCommand } from '@shared/player'
 import TodoCard from '../components/TodoCard.vue'
 import FinishDialog from '../components/FinishDialog.vue'
 import RescheduleCard from '../components/RescheduleCard.vue'
 import { ensureTodo, finishPrompt, reloadTodo } from '../todo'
 import { pending } from '../reschedule'
 import { startSyntheticPointer } from '../desktop-input'
+import { ClipPlayer } from '../player/ClipPlayer'
 
 const layout = ref<DesktopLayout | null>(null)
 const play = ref<PlayState>({ state: 'play', reason: null })
-const bg = ref<HTMLVideoElement | null>(null)
-const overlayEls = ref<HTMLVideoElement[]>([])
-const size = reactive({ width: window.innerWidth, height: window.innerHeight })
+const stageEl = ref<HTMLDivElement | null>(null)
+/** 主进程说没有视频（或还没说）：显示静帧 */
+const noVideo = ref(true)
+let player: ClipPlayer | null = null
 
-const media = computed(() => layout.value?.media ?? null)
-/** 视频放不放：有视频、不是电池静态 */
-const showVideo = computed(() => !!media.value && play.value.state !== 'static')
-const fit = computed(() => coverFit(size, media.value ? { width: media.value.width, height: media.value.height } : { width: 2560, height: 1440 }))
-const overlayStyle = (o: { x: number; y: number; w: number; h: number }) => {
-  const f = fit.value
-  return { left: `${f.x + o.x * f.scale}px`, top: `${f.y + o.y * f.scale}px`, width: `${o.w * f.scale}px`, height: `${o.h * f.scale}px` }
-}
 const cardStyle = computed(() => {
   const i = layout.value?.insets ?? { top: 0, right: 0 }
   return { top: `${i.top + 24}px`, right: `${i.right + 24}px`, maxHeight: `calc(100% - ${i.top + 48}px)` }
 })
 
-function videos(): HTMLVideoElement[] {
-  return [bg.value, ...overlayEls.value].filter((v): v is HTMLVideoElement => !!v)
+function ensurePlayer(): ClipPlayer | null {
+  if (player || !stageEl.value) return player
+  player = new ClipPlayer(stageEl.value, { report: (r) => void window.gsd.invoke('player:started', JSON.parse(JSON.stringify(r))).catch(() => {}) })
+  player.setPlaying(play.value.state === 'play')
+  ;(window as unknown as { __gsdPlayer?: ClipPlayer }).__gsdPlayer = player
+  return player
 }
-function applyPlay() {
-  for (const v of videos()) {
-    if (play.value.state === 'play') void v.play().catch(() => {})
-    else v.pause()
+function onPlayer(cmd: PlayerCommand) {
+  if (cmd.kind === 'none') {
+    noVideo.value = true
+    player?.setPlaying(false)
+    return
   }
+  const p = ensurePlayer()
+  if (cmd.kind === 'reset') {
+    noVideo.value = false
+    p?.setPlaying(play.value.state === 'play')
+  }
+  p?.apply(cmd)
 }
-watch([play, showVideo], applyPlay, { flush: 'post' })
+watch(play, (p) => player?.setPlaying(p.state === 'play' && !noVideo.value))
 
 // —— 帧率计数 ——
 const fps = reactive<DesktopStats>({ bgFps: 0, overlayFps: null, dropped: 0, raf: 0, pointer: { hover: 0, click: 0, syntheticClick: 0 } })
-const frameCount = { bg: 0, overlay: 0, raf: 0 }
-const watched = new WeakSet<HTMLVideoElement>()
-function countFrames(v: HTMLVideoElement, key: 'bg' | 'overlay') {
-  if (watched.has(v)) return
-  watched.add(v)
-  const onFrame = () => {
-    frameCount[key]++
-    v.requestVideoFrameCallback(onFrame)
-  }
-  v.requestVideoFrameCallback(onFrame)
-}
-watch(
-  [bg, overlayEls],
-  () => {
-    if (bg.value) countFrames(bg.value, 'bg')
-    for (const o of overlayEls.value) countFrames(o, 'overlay')
-    applyPlay()
-  },
-  { flush: 'post', deep: true },
-)
+const frameCount = { raf: 0 }
 // 页面还在不在渲染：每秒只请求一次 rAF，回来了记 1（不能一直跑 rAF 循环——那会让 120 Hz 屏幕每秒合成 120 帧）
 let rafId = 0
 let statsTimer: number | undefined
 function report() {
   cancelAnimationFrame(rafId)
   rafId = requestAnimationFrame(() => frameCount.raf++)
-  fps.bgFps = frameCount.bg
-  fps.overlayFps = overlayEls.value.length ? frameCount.overlay : null
   fps.raf = frameCount.raf
-  fps.dropped = videos().reduce((n, v) => n + (v.getVideoPlaybackQuality?.().droppedVideoFrames ?? 0), 0)
-  frameCount.bg = frameCount.overlay = frameCount.raf = 0
-  void window.gsd.invoke('desktop:stats', JSON.parse(JSON.stringify(fps)) as DesktopStats).catch(() => {})
+  frameCount.raf = 0
+  const stats: DesktopStats = JSON.parse(JSON.stringify(fps))
+  if (player && !noVideo.value) {
+    const p = player.progress()
+    fps.bgFps = stats.bgFps = p.bgFps
+    fps.overlayFps = stats.overlayFps = p.overlayFps
+    fps.dropped = stats.dropped = p.dropped
+    stats.player = p.progress
+  } else {
+    fps.bgFps = stats.bgFps = 0
+    fps.overlayFps = stats.overlayFps = null
+  }
+  void window.gsd.invoke('desktop:stats', stats).catch(() => {})
 }
 
 // 收到的鼠标事件：真实的（sendInputEvent 送进来的 isTrusted = true）和页面合成的分开数，验证工具看哪种方式生效
@@ -106,10 +102,7 @@ let offDesktop: (() => void) | undefined
 let offEvent: (() => void) | undefined
 let offChat: (() => void) | undefined
 let stopSynthetic: (() => void) | undefined
-const onResize = () => {
-  size.width = window.innerWidth
-  size.height = window.innerHeight
-}
+const onResize = () => player?.resize(window.innerWidth, window.innerHeight)
 onMounted(async () => {
   document.documentElement.classList.add('desktop-root')
   window.addEventListener('resize', onResize)
@@ -118,6 +111,7 @@ onMounted(async () => {
   offDesktop = window.gsd.onDesktop((e) => {
     if (e.kind === 'layout') layout.value = e.layout
     else if (e.kind === 'state') play.value = e.play
+    else if (e.kind === 'player') onPlayer(e.cmd)
   })
   stopSynthetic = startSyntheticPointer()
   // 别的窗口改了待办（聊天工具、主窗口）：重读
@@ -133,6 +127,12 @@ onMounted(async () => {
   } catch {
     // 主进程还没准备好：等它推 layout
   }
+  try {
+    // 窗口刚建好或被重建：冷启动，或者按主进程记的进度接着播
+    for (const cmd of await window.gsd.invoke('player:hello')) onPlayer(cmd)
+  } catch {
+    // 没有播放器：静帧
+  }
   await ensureTodo()
 })
 onBeforeUnmount(() => {
@@ -145,6 +145,8 @@ onBeforeUnmount(() => {
   stopSynthetic?.()
   cancelAnimationFrame(rafId)
   window.clearInterval(statsTimer)
+  player?.destroy()
+  player = null
 })
 
 const modeText = computed(() => ({ wallpaper: '壁纸层', 'mac-desktop': '桌面层', window: '普通窗口' })[layout.value?.mode ?? 'window'])
@@ -153,22 +155,8 @@ const stateText = computed(() => (play.value.state === 'play' ? '播放' : `${pl
 
 <template>
   <div class="stage" data-smoke="desktop">
-    <template v-if="showVideo && media">
-      <video ref="bg" class="bg" :src="media.bg" :style="{ left: `${fit.x}px`, top: `${fit.y}px`, width: `${fit.width}px`, height: `${fit.height}px` }" muted loop playsinline autoplay></video>
-      <video
-        v-for="(o, i) in media.overlays"
-        :key="o.src"
-        :ref="(el) => el && (overlayEls[i] = el as HTMLVideoElement)"
-        class="overlay"
-        :src="o.src"
-        :style="overlayStyle(o)"
-        muted
-        loop
-        playsinline
-        autoplay
-      ></video>
-    </template>
-    <img v-else class="still" :src="islandNight" alt="" />
+    <div ref="stageEl" class="layers" :class="{ hidden: noVideo }"></div>
+    <img v-if="noVideo" class="still" :src="islandNight" alt="" />
 
     <div class="cards" :style="cardStyle" @mouseenter="reloadTodo">
       <section v-if="layout?.probe" class="card probe" data-hover-probe>
@@ -199,8 +187,19 @@ const stateText = computed(() => (play.value.state === 'play' ? '播放' : `${pl
   background: #1d2a24;
   user-select: none;
 }
-.bg,
-.overlay {
+.layers {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  /* 播放器给视频设了 z-index（背景 1、人物 11…），不隔离的话会盖住后面的待办卡和帧率
+     （Windows 复测 12-13 发现：卡片看不见、但点得到） */
+  isolation: isolate;
+  pointer-events: none;
+}
+.layers.hidden {
+  visibility: hidden;
+}
+.layers :deep(video) {
   position: absolute;
   object-fit: fill;
   pointer-events: none;
@@ -215,6 +214,7 @@ const stateText = computed(() => (play.value.state === 'play' ? '播放' : `${pl
 }
 .cards {
   position: absolute;
+  z-index: 1;
   width: 360px;
   overflow: auto;
   display: grid;
@@ -251,6 +251,7 @@ const stateText = computed(() => (play.value.state === 'play' ? '播放' : `${pl
 }
 .debug {
   position: absolute;
+  z-index: 1;
   left: 12px;
   bottom: calc(v-bind('`${layout?.insets.bottom ?? 0}px`') + 12px);
   padding: 4px 10px;

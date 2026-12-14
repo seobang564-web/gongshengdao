@@ -352,7 +352,7 @@ export class DesktopProbe {
 
   private videoStep(): Step {
     return this.step('video', 3, '视频：背景 + 透明人物层', '', async (s) => {
-      if (!this.o.desktop.layout().media) {
+      if (!this.o.desktop.layout().hasMedia) {
         s.detail = '没有视频文件，跳过'
         return null
       }

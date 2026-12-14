@@ -1,7 +1,19 @@
 <script setup lang="ts">
 /** 设置：上面一排分页的标签，下面是选中的那一页。分页的表在 ../pages.ts。 */
+import { computed, onMounted, ref } from 'vue'
 import LeafSprig from '../components/LeafSprig.vue'
 import { SETTINGS_PAGES } from '../pages'
+
+/** 调试用的分页（桌面播放器）只在开发版 / GSD_DESKTOP_DEBUG=1 时露出来 */
+const debug = ref(false)
+const pages = computed(() => SETTINGS_PAGES.filter((p) => !p.debugOnly || debug.value))
+onMounted(async () => {
+  try {
+    debug.value = (await window.gsd.invoke('player:status')).debug
+  } catch {
+    debug.value = false
+  }
+})
 </script>
 
 <template>
@@ -17,7 +29,7 @@ import { SETTINGS_PAGES } from '../pages'
     </header>
 
     <nav class="tabs" aria-label="设置分页">
-      <RouterLink v-for="page in SETTINGS_PAGES" :key="page.path" :to="`/settings/${page.path}`">
+      <RouterLink v-for="page in pages" :key="page.path" :to="`/settings/${page.path}`">
         {{ page.title }}
       </RouterLink>
     </nav>

@@ -1,0 +1,51 @@
+RUN  v5.1.2 <仓库>
+
+ ✓ tests/player-logic.test.ts > 清单 > 三个时段的岛屿清单：片段数、位置、单机位
+ ✓ tests/player-logic.test.ts > 清单 > 教室两层、木屋机位与 fade_mode
+ ✓ tests/player-logic.test.ts > 清单 > 引用的文件和 Mac 上的成品目录对得上（数量）
+ ✓ tests/player-logic.test.ts > 清单 > 坏清单：报问题，不抛错
+ ✓ tests/player-logic.test.ts > 片段图找路 > 站 ↔ 篝火坐、花箱
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 冷启动：白天站着待机，夜里直接坐在篝火旁，都由播放器淡入
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 提醒 → 挥手，播完回原来的循环
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 完成 → 欢呼
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 晚上空闲 → 走到篝火坐下，一直坐着
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 坐在篝火时完成一项：起身走回 stand 欢呼，再回去坐（用户 12-13 定）
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 坐着不动的策略：坐着时的提醒不播
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 截止风险（夜里坐着）→ 起身小跑回屋；空一圈后在 stand 淡入，再回篝火
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 截止风险（夜里站着）→ 先走到篝火再跑
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 截止风险（白天，没有小跑）→ 挥手
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 截止风险优先于先来的提醒
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 在花箱时来了完成：浇花不做了，走回 stand 欢呼
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 浇花一趟：走过去、浇、走回
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 连着完成几项只欢呼一次；等了 90 秒的事件丢掉
+ ✓ tests/player-logic.test.ts > 换时段（SPEC-DS-2 的时机） > 站着待机时：A1 圈边界交叉淡化，两路都从第 1 帧开始
+ ✓ tests/player-logic.test.ts > 换时段（SPEC-DS-2 的时机） > 坐着（午 → 夜）：C3_fire_loop 圈边界交叉淡化
+ ✓ tests/player-logic.test.ts > 换时段（SPEC-DS-2 的时机） > 坐着（夜 → 早，早上没有篝火）：先起身走回，再在 A1 换
+ ✓ tests/player-logic.test.ts > 换时段（SPEC-DS-2 的时机） > 在花箱（早 → 午）：先走回 stand 再换
+ ✓ tests/player-logic.test.ts > 换时段（SPEC-DS-2 的时机） > 事件优先于换时段
+ ✓ tests/player-logic.test.ts > 换时段（SPEC-DS-2 的时机） > 时段边界：早 = 开始安排到 11:00，午 11–17，夜其余
+ ✓ tests/player-logic.test.ts > 空闲动作 > 早上每 3–5 圈 A1 插一个，同一个不连着；中午喂鸟和去篝火坐
+ ✓ tests/player-logic.test.ts > 长跑（1 万步，随机事件、随机换时段） > 不变量全过
+ ✓ tests/player-logic.test.ts > 教室 > 进教室：两层都从第 1 帧、背景重新开始、播放器淡入；伊蕾娜和背景同相位
+ ✓ tests/player-logic.test.ts > 教室 > 老师：T1 播 2–3 圈插一次 T2，播完回 T1
+ ✓ tests/player-logic.test.ts > 木屋 > 一晚：进门、坐下、学习（完成任务插 B6、换机位）、睡觉、起床、出门
+ ✓ tests/player-logic.test.ts > 木屋 > 不在学习时完成任务不排 B6；从睡觉进场由播放器淡入、和背景同相位
+ ✓ tests/player-logic.test.ts > Segment 与帧的换算 > Decision → Segment：文件、位置、交叉淡化的旧版本、木屋 D2 的播放器淡入淡出
+ ✓ tests/player-logic.test.ts > Segment 与帧的换算 > 帧号、seek、淡入淡出、交叉淡化、重建后估帧
+ ✓ tests/player-service.test.ts > 视频资源库 > 目录的优先级：设置 > GSD_MEDIA_DIR 子目录 > 默认
+ ✓ tests/player-service.test.ts > 视频资源库 > 三个场景都读到；缺人物层文件的片段去掉，缺背景的清单不用
+ ✓ tests/player-service.test.ts > 视频资源库 > 设置里选的目录没有清单：报出来
+ ✓ tests/player-service.test.ts > 视频资源库 > 协议：按场景找目录、只给目录里的文件、支持 Range
+ ✓ tests/player-service.test.ts > PlayerService > 冷启动：早上 9 点 → A1 早上版、淡入、背景重新开始；页面报 started 后推下一段
+ ✓ tests/player-service.test.ts > PlayerService > 晚上 20 点冷启动：直接坐在篝火旁
+ ✓ tests/player-service.test.ts > PlayerService > 事件来了：马上重新推下一段（afterSeq 还是当前这段）；同样的决定不重复推
+ ✓ tests/player-service.test.ts > PlayerService > 页面报的 seq 不认识 / 比当前旧：不动
+ ✓ tests/player-service.test.ts > PlayerService > 窗口重建：按最近一次进度 + 过去的时间接着播；这段已经播完就从下一段开始
+ ✓ tests/player-service.test.ts > PlayerService > 换时段：调试面板强制中午 → 下一段 A1 中午版，和早上版交叉淡化
+ ✓ tests/player-service.test.ts > PlayerService > 系统时间走到 11 点：tick 发现时段变了，重新推
+ ✓ tests/player-service.test.ts > PlayerService > 调试切场景：教室两层一起开始，带 12 帧淡化；木屋学习时完成 → B6
+ ✓ tests/player-service.test.ts > PlayerService > 首页：当前时段的背景 + A1
+ ✓ tests/player-service.test.ts > 自动验收的性能汇总 > 只算验收开始以后、在播放的那些秒
+
+ Test Files  2 passed (2)
+      Tests  46 passed (46)

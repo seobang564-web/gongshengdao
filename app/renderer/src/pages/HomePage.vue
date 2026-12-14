@@ -4,7 +4,8 @@
  *
  * 现在接上的：日期（跨天自动变）、岛屿画面全屏、两个按钮的跳转、今日安排里的课（课表，2 号分支）
  * 和今天排好的任务阶段（排程，4、5 号分支；勾选在「今日待办」里）。
- * 岛屿画面现在是一张夜景静帧；20 号分支（播放器）做完后换成按时段播放的视频。
+ * 岛屿画面（13 号分支）：当前时段的背景 + 站着待机的伊蕾娜（player:home），简单循环播放，不跑状态机
+ * （完整的在桌面上）；主窗口藏起来、最小化时暂停。没有视频时是夜景静帧。
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import islandNight from '../assets/island_night.jpg'
@@ -12,6 +13,7 @@ import AppIcon from '../components/AppIcon.vue'
 import LeafSprig from '../components/LeafSprig.vue'
 import ReminderBar from '../components/ReminderBar.vue'
 import { minClock } from '@shared/schedule'
+import type { HomeMedia, IslandTime } from '@shared/player'
 import { timetableVersion, today as todayStr } from '../timetable'
 import { ensureTodo, reloadTodo, todayView } from '../todo'
 
@@ -80,6 +82,52 @@ function onFullscreenChange() {
 }
 onMounted(() => document.addEventListener('fullscreenchange', onFullscreenChange))
 onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscreenChange))
+
+// —— 岛屿画面 ——
+const home = ref<HomeMedia | null>(null)
+const HOME_TIME: Record<IslandTime, string> = { morning: '清晨', noon: '午后', night: '夜景' }
+const bgVideo = ref<HTMLVideoElement | null>(null)
+const charVideo = ref<HTMLVideoElement | null>(null)
+const pct = (v: number, of: number) => `${(v / of) * 100}%`
+const overlayStyle = computed(() => {
+  const h = home.value
+  if (!h?.overlay) return {}
+  const o = h.overlay
+  return { left: pct(o.x, h.width), top: pct(o.y, h.height), width: pct(o.w, h.width), height: pct(o.h, h.height) }
+})
+async function loadHome() {
+  try {
+    const h = await window.gsd.invoke('player:home')
+    if (h?.bg !== home.value?.bg || h?.overlay?.src !== home.value?.overlay?.src) home.value = h
+  } catch {
+    home.value = null
+  }
+}
+/** 两个视频一起从头开始，保持同相位（都是 192 帧） */
+function syncStart() {
+  const vs = [bgVideo.value, charVideo.value].filter((v): v is HTMLVideoElement => !!v)
+  if (vs.some((v) => v.readyState < 3)) return
+  for (const v of vs) v.currentTime = 0
+  applyVisible()
+}
+function applyVisible() {
+  for (const v of [bgVideo.value, charVideo.value]) {
+    if (!v) continue
+    if (document.visibilityState === 'visible') void v.play().catch(() => {})
+    else v.pause()
+  }
+}
+let homeTimer: number | undefined
+onMounted(() => {
+  void loadHome()
+  // 时段变了（11 点、17 点）换视频；视频目录改了也跟着变
+  homeTimer = window.setInterval(() => void loadHome(), 60_000)
+  document.addEventListener('visibilitychange', applyVisible)
+})
+onBeforeUnmount(() => {
+  window.clearInterval(homeTimer)
+  document.removeEventListener('visibilitychange', applyVisible)
+})
 </script>
 
 <template>
@@ -96,8 +144,12 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
     </header>
 
     <figure ref="scene" class="scene">
-      <img :src="islandNight" alt="岛屿夜景：亮着灯的木屋、石板小路、篝火和拱桥" />
-      <figcaption><AppIcon name="image" />岛屿夜景</figcaption>
+      <div v-if="home" :key="home.bg" class="frame" role="img" :aria-label="`岛屿${HOME_TIME[home.time]}：木屋、石板小路、篝火和拱桥`">
+        <video ref="bgVideo" :src="home.bg" muted loop playsinline preload="auto" @canplaythrough="syncStart"></video>
+        <video v-if="home.overlay" ref="charVideo" class="char" :src="home.overlay.src" :style="overlayStyle" muted loop playsinline preload="auto" @canplaythrough="syncStart"></video>
+      </div>
+      <img v-else :src="islandNight" alt="岛屿夜景：亮着灯的木屋、石板小路、篝火和拱桥" />
+      <figcaption><AppIcon name="image" />岛屿{{ home ? HOME_TIME[home.time] : '夜景' }}</figcaption>
       <button type="button" :aria-label="isFullscreen ? '退出全屏' : '全屏看岛屿'" @click="toggleFullscreen">
         <AppIcon :name="isFullscreen ? 'shrink' : 'expand'" />
       </button>
@@ -140,6 +192,29 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
   background: #0d1320;
   margin-bottom: 21px;
   animation: rise 0.5s var(--ease-out) both;
+}
+/* 16:9 的画面按宽铺满、上下居中裁掉一点（和桌面上的 cover 一样） */
+.scene .frame {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  translate: 0 -50%;
+  transition: transform 1.2s var(--ease-out);
+}
+.frame video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.frame video.char {
+  inset: auto;
+}
+.scene:hover .frame {
+  transform: scale(1.025);
 }
 .scene img {
   display: block;

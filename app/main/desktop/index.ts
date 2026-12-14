@@ -5,12 +5,11 @@
  * 模式（@shared/desktop 的 resolveMode）：环境变量 GSD_DESKTOP=wallpaper|mac-desktop|window 优先，其次托盘里存的设置，
  * 默认打包版贴桌面、开发版普通窗口。其他环境变量：
  *   GSD_FORWARD=native|synthetic   鼠标送进页面的方式（默认 native = sendInputEvent）
- *   GSD_MEDIA_DIR                  视频资源目录（见 media.ts）
+ *   GSD_MEDIA_DIR                  视频资源目录（见 ../player/media.ts）
  *   GSD_DESKTOP_DEBUG=1            托盘里显示调试菜单（模拟电池、显示帧率、导出性能记录）；开发版总是显示
  */
 import { app, globalShortcut, powerMonitor, protocol, shell, type BrowserWindow } from 'electron'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 import {
   DEFAULT_DESKTOP_CONFIG,
@@ -34,7 +33,8 @@ import type { Logger } from '../log/logger'
 import { Forwarder, type ForwardMode } from './forwarder'
 import { DesktopHost } from './host'
 import { loadMacCg, type MacCg } from './mac'
-import { findMediaDir, islandMedia, MEDIA_SCHEME, mediaDirCandidates, serveMediaFile } from './media'
+import { MEDIA_SCHEME, type MediaLibrary } from '../player/media'
+import type { PlayerService } from '../player/service'
 import { DesktopMonitor } from './monitor'
 import { AppTray } from './tray'
 import { koffiError } from './koffi'
@@ -51,6 +51,11 @@ export function prepareDesktopSwitches(): void {
   if (process.platform === 'win32') app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
 }
 
+/** app ready 以后调一次：gsd-media://<场景>/<文件> 交给视频资源库（主窗口首页、桌面页都用） */
+export function handleMediaProtocol(library: MediaLibrary): void {
+  protocol.handle(MEDIA_SCHEME, (req) => library.serve(req.url, req.headers.get('range')))
+}
+
 export interface DesktopServiceOptions {
   db: Db
   log: Logger
@@ -65,6 +70,12 @@ export interface DesktopServiceOptions {
   tray?: boolean
   /** 验证工具模式：桌面页显示测试卡片，不显示待办卡 */
   probe?: boolean
+  /** 视频资源（13 号） */
+  library: MediaLibrary
+  /** 播放器（13 号）：桌面页的进度、播放 / 暂停状态交给它 */
+  player?: PlayerService | null
+  /** 不管电池供电（播放器自动验收） */
+  ignoreBattery?: boolean
 }
 
 export class DesktopService {
@@ -75,7 +86,6 @@ export class DesktopService {
   forwarder: Forwarder | null = null
   monitor: DesktopMonitor | null = null
   private tray: AppTray | null = null
-  private mediaDir: string | null = null
   private showStats = false
   private arriveListeners: (() => void)[] = []
   private visible = false
@@ -94,9 +104,6 @@ export class DesktopService {
 
   async start(): Promise<void> {
     this.config = normalizeDesktopConfig(getSetting(this.o.db, DESKTOP_CONFIG_KEY))
-    this.mediaDir = findMediaDir(mediaDirCandidates(process.platform, homedir(), process.env.GSD_MEDIA_DIR))
-    protocol.handle(MEDIA_SCHEME, (req) => serveMediaFile(this.mediaDir, req.url, req.headers.get('range')))
-    this.o.log.info('desktop', '视频资源目录', { found: !!this.mediaDir })
     if (this.o.tray !== false) {
       this.tray = new AppTray({
         open: (p) => this.o.openMain(p),
@@ -127,9 +134,9 @@ export class DesktopService {
     return this.o.forceMode ?? resolveMode({ platform: process.platform, packaged: app.isPackaged, env: process.env.GSD_DESKTOP, config: this.config })
   }
 
-  /** 验证工具用：资源目录在不在 */
+  /** 验证工具用：岛屿视频在不在 */
   get hasMediaDir(): boolean {
-    return !!this.mediaDir
+    return this.o.library.has('island')
   }
 
   private async startHost() {
@@ -174,6 +181,7 @@ export class DesktopService {
       log: this.o.log,
       getUserPaused: () => this.config.paused,
       getFakeBattery: () => this.config.fakeBattery,
+      ignoreBattery: this.o.ignoreBattery,
       onChange: (play, visible) => this.onPlay(play, visible),
     })
     await host.start()
@@ -245,6 +253,7 @@ export class DesktopService {
   private onPlay(play: PlayState, visible: boolean) {
     // 桌面被挡住时鼠标转发整个停掉
     this.forwarder?.setEnabled(visible && this.mode !== 'window')
+    this.o.player?.setPlaying(play.state === 'play')
     this.send({ kind: 'state', play, visible })
     const arrived = visible && !this.visible
     this.visible = visible
@@ -269,7 +278,7 @@ export class DesktopService {
       insets: host ? host.insets() : { top: 0, right: 0, bottom: 0, left: 0 },
       debug: this.showStats,
       forward: this.mode === 'window' ? 'none' : this.forwardMode,
-      media: islandMedia(this.mediaDir, new Date().getHours()),
+      hasMedia: this.o.library.has('island'),
       probe: !!this.o.probe,
     }
   }
@@ -292,6 +301,7 @@ export class DesktopService {
 
   stats(s: DesktopStats): void {
     this.monitor?.recordStats(s)
+    if (s.player) this.o.player?.progress(s.player)
     this.lastStats = s
   }
   lastStats: DesktopStats | null = null

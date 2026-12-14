@@ -1,0 +1,27 @@
+{
+ "note": "1 万步随机事件 / 随机换时段，逐步检查：下一段从上一段终点开始、只用当前时段清单里的片段、只在循环片段上交叉淡化换时段",
+ "steps": 10000,
+ "seed": 2026,
+ "errors": 0,
+ "timeSwitches": 194,
+ "eventsServed": 809,
+ "eventsExpired": 0,
+ "clips": {
+  "A1_idle": 4218,
+  "A3_stretch": 153,
+  "B2_wave": 460,
+  "C1a_yawn": 158,
+  "W_stand_planter": 172,
+  "C1b_water": 157,
+  "W_planter_stand": 172,
+  "B3_cheer": 276,
+  "W_stand_fire": 404,
+  "C3_fire_in": 356,
+  "C3_fire_loop": 2501,
+  "C3_fire_out": 356,
+  "W_fire_stand": 331,
+  "C2b_feed": 140,
+  "B4_rush": 73,
+  "(空场)": 73
+ }
+}

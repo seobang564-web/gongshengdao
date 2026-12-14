@@ -37,11 +37,8 @@ RUN  v5.1.2 <仓库>
  ✓ tests/desktop-embed.test.ts > 嵌入流程 > 24H2 资源管理器刚重启、还没有 WorkerW：先发 0x052C，再插在 DefView 下面
  ✓ tests/desktop-embed.test.ts > 嵌入流程 > 经典系统还没有壁纸层：发一次 0x052C，挂到 DefView 后面那个 WorkerW，不改 z 序
  ✓ tests/desktop-embed.test.ts > 嵌入流程 > 被 Explorer 挤到图标上面：自检查出来
- ✓ tests/desktop-embed.test.ts > 视频资源 > 时段：早 6–11、午 11–18、夜其余
- ✓ tests/desktop-embed.test.ts > 视频资源 > 读清单：背景 + A1 待机层；这个时段没有就用别的时段；没有目录是 null
- ✓ tests/desktop-embed.test.ts > 视频资源 > 协议：只给目录里的文件、支持 Range
  ✓ tests/desktop-embed.test.ts > 看门狗 > 10 分钟里最多重启 3 次，更早的不算
  ✓ tests/desktop-embed.test.ts > 看门狗 > 重启的环境：去掉 ELECTRON_RUN_AS_NODE，记上这次；读回来坏的丢掉
 
  Test Files  2 passed (2)
-      Tests  42 passed (42)
+      Tests  39 passed (39)

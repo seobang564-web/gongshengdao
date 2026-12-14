@@ -45,6 +45,8 @@ export interface MonitorOptions {
   log: Logger
   getUserPaused: () => boolean
   getFakeBattery: () => boolean
+  /** 不管电池（播放器自动验收时：测的是播放，不是省电规则） */
+  ignoreBattery?: boolean
   onChange: (play: PlayState, visible: boolean) => void
 }
 
@@ -104,7 +106,7 @@ export class DesktopMonitor {
       userPaused: this.o.getUserPaused(),
       locked: this.locked,
       suspended: this.suspended,
-      onBattery: this.o.getFakeBattery() || powerMonitor.isOnBatteryPower(),
+      onBattery: this.o.getFakeBattery() || (!this.o.ignoreBattery && powerMonitor.isOnBatteryPower()),
       covered: !!covering,
       fullscreenApp: this.fullscreenApp(),
     }

@@ -1,7 +1,7 @@
 # 共生岛 · 功能开发说明
 
 > 给做**功能开发**（课表、排程、聊天、桌面播放器）的对话看。美术（建模、动画、渲染）另有交接文档 `docs/04_Harness/交接文档_claude.md`，两边讲的不一样时，**功能开发以本文为准**。
-> 更新：2026-12-09（12 号分支 `feat/desktop-window`：桌面层窗口、鼠标转发、暂停与省电、托盘、看门狗）。
+> 更新：2026-12-13（13 号分支 `feat/player`：视频播放器、三个场景的状态机、资源目录、调试面板与自动验收）。
 
 ## 1. 先读什么
 | 要做的事 | 读 |
@@ -38,6 +38,8 @@ npm run evidence:chat        # 聊天测试 + SPEC-0-3 抓包、SPEC-AI-5 切换
 npm run evidence:chat-tools  # 工具调用测试 + SPEC-SC-5 / AI-2 话术结果、话术集组成写进 evidence/chat_tools/（本机假接口）
 npm run evidence:memory     # 记忆 / 主动消息 / 人设测试 + SPEC-AI-3、向量阈值标定写进 evidence/memory/（本机假接口；标定要 .venv 和向量模型）
 npm run evidence:desktop    # 桌面层测试（布局判断、真机窗口树、假 Win32 嵌入、暂停、鼠标转发、看门狗）写进 evidence/desktop_window/
+npm run evidence:player     # 播放器测试（清单、状态机 SPEC-DS-9 场景、1 万步长跑、主进程服务、资源库）写进 evidence/player/；
+                            # 加 -- --real 再用本机真视频按原速跑一遍自动验收（约 7 分钟，开一个普通窗口，别挡住它）
 node scripts/pack-win.mjs   # 在 Mac 上打 Windows x64 免安装测试包 dist/gsd-desktop-test-win-x64.zip（下载 Electron win32 zip，约 160 MB）；
                             # 加 --asar 只重打 app.asar，另出 dist/gsd-desktop-update.zip（约 1 MB，解压到旧包上覆盖）
 .venv/bin/python services/ocr/tools/fetch_embed_model.py  # 下载 bge-small-zh-v1.5（ONNX fp32，约 95 MB）到主目录 .models/，对 sha256（要联网，先问用户）
@@ -47,7 +49,7 @@ node scripts/reminder-demo.mjs  # 手动演示：临时数据启动应用，马�
 - Node 24；Python 3.9 以上。识别服务的骨架只用标准库；**课表识别要仓库主目录的 `.venv`**（`python3 -m venv .venv && .venv/bin/pip install -r services/ocr/requirements.txt`，约 300 MB，worktree 共用主目录这一份）。没装时服务照样起来，只有导入报「缺依赖」，`npm test` 里真识别的那组测试跳过。
 - **记忆的向量模型**（11 号）：bge-small-zh-v1.5 放仓库主目录 `.models/bge-small-zh-v1.5/`（worktree 共用，不进 Git，用上面的 `fetch_embed_model.py` 下载），在识别服务里用 `.venv` 现有的 onnxruntime 跑，没加依赖。没有模型时记忆照样整理，合并 / 检索退回字的二元组，`npm test` 里真模型的两项跳过；`GSD_EMBED_MODEL` 可以指定别的目录。
 - 环境变量：`GSD_PYTHON` 指定 Python 解释器（不设就按 `app/main/ocr-python.ts`：本目录 `.venv` → worktree 主目录 `.venv` → 系统 python3）；`GSD_IMPORT_DATASET` 指定真实课表测试集（默认 `~/Desktop/共生岛/课表测试集`）；`GSD_USER_DATA` 指定数据目录（数据库和日志），调试时用它避开正式数据。
-- 桌面窗口（12 号）：`GSD_DESKTOP=wallpaper|mac-desktop|window` 强制模式（开发默认普通窗口，打包版默认贴桌面）；`GSD_FORWARD=synthetic` 换鼠标转发方式；`GSD_MEDIA_DIR` 视频目录（默认 Windows `D:\gsd_island\output\video`、Mac `~/Desktop/共生岛/视频/island`，没有就用静帧）；`GSD_DESKTOP_DEBUG=1` 托盘里显示调试菜单；`GSD_WATCHDOG=0|1` 关掉看门狗 / 非壁纸模式也开；`GSD_PROBE=1` 或 `--desktop-probe` 打开实机验证工具（`--probe-only=explorer,scale` 只做几步）。
+- 桌面窗口（12 号）：`GSD_DESKTOP=wallpaper|mac-desktop|window` 强制模式（开发默认普通窗口，打包版默认贴桌面）；`GSD_FORWARD=synthetic` 换鼠标转发方式；`GSD_MEDIA_DIR` 视频目录（13 号起按场景找：设置 → 资源目录 > `GSD_MEDIA_DIR/<island|classroom|cabin>`（岛屿也可以就是它本身）> 默认 Windows `D:\gsd_island|gsd_classroom_v2|gsd_cabin\output\video`、Mac `~/Desktop/共生岛/视频/<场景>`，岛屿没有就用静帧）；`GSD_PLAYER_ACCEPTANCE=<目录>` 或 `--player-acceptance` 只开桌面窗口跑一遍播放器自动验收后退出；`GSD_DESKTOP_DEBUG=1` 托盘里显示调试菜单；`GSD_WATCHDOG=0|1` 关掉看门狗 / 非壁纸模式也开；`GSD_PROBE=1` 或 `--desktop-probe` 打开实机验证工具（`--probe-only=explorer,scale` 只做几步）。
 - 模型密钥不在任何环境变量和文件里：用户自己在 设置 → 模型密钥 填（`npm run dev`）。真实调用只有那一页的「测试连接」「首字耗时测试」和真聊天；`npm test` / smoke 都用本机假接口 `app/main/llm/fake-server.ts`。
 
 ## 4. 目录
@@ -215,12 +217,25 @@ blender/         美术流水线（功能开发不动）
 - 三种模式（`@shared/desktop` 的 `resolveMode`）：`wallpaper`（Windows，嵌进壁纸层）、`mac-desktop`（`type: 'desktop'`）、`window`（普通窗口，开发默认、兜底）。打包版默认贴桌面，托盘可切；设置在 settings `desktop.config`（`mode`、`paused`、`fakeBattery`）。只铺主显示器，视频按 cover 裁切，卡片锚在工作区右上角。
 - **Win32 只在 `app/main/desktop/win32.ts`**（koffi，`koffi.ts` 按需加载；加载失败自动用普通窗口，应用照常能用）。判断全是纯函数：`detectLayout`（看窗口树，不看版本号）、`verifyEmbed`、`embedStyles`。新版布局（24H2）**要求 `Progman` 里有 `WorkerW` 子窗口**，没有就发一次 `0x052C`（资源管理器刚重启时就是这样，12-09 实测）。改嵌入逻辑后跑 `tests/fixtures/desktop/*.tree.json`（真机窗口树）。
 - **资源管理器重启会把主进程带崩**（Chromium 内部 `0xc000041d`，应用拦不住）：贴在壁纸层时有看门狗（`relaunch.ts` / `watchdog.ts`，另一个 `ELECTRON_RUN_AS_NODE` 进程），非正常退出 3 秒后按原参数重启，10 分钟最多 3 次。所以**别的服务都要能从库里的状态冷启动恢复**（提醒不补发、主动消息排队丢了就丢了），不要依赖进程一直活着。正常退出要走 `app.quit()`（会给看门狗发 `bye`）；`app.exit()` 会被当成崩溃。
-- 桌面页 `#/desktop`（`pages/DesktopPage.vue`，`meta.bare`）：没有键盘焦点，**要打字的界面都放主窗口**；它也拿不到焦点事件，所以数据改了要主进程主动通知（`TodoService` 的 `onChange` 每次重排写库后推 `changed: ['todo']`；别的数据要在桌面上显示时照这个做）；右上角是 `TodoCard`，「添加」打开主窗口。页面只上报帧率等数字（`desktop:stats`），播放 / 暂停由主进程推（`DESKTOP_CHANNEL` 的 `state`）。视频走 `gsd-media://media/<文件名>`（只给视频目录里的文件，支持 Range）。13 号播放器在这一页里换掉 `<video>` 那部分。
+- 桌面页 `#/desktop`（`pages/DesktopPage.vue`，`meta.bare`）：没有键盘焦点，**要打字的界面都放主窗口**；它也拿不到焦点事件，所以数据改了要主进程主动通知（`TodoService` 的 `onChange` 每次重排写库后推 `changed: ['todo']`；别的数据要在桌面上显示时照这个做）；右上角是 `TodoCard`，「添加」打开主窗口。页面只上报帧率等数字（`desktop:stats`），播放 / 暂停由主进程推（`DESKTOP_CHANNEL` 的 `state`）。视频走 `gsd-media://<场景>/<文件名>`（13 号改的：只给那个场景目录里的文件，支持 Range）。画面是 13 号的播放器（见下一节）。
 - 鼠标：坐标按窗口的**客户区**、用 Electron 报的**显示器缩放**换算（`screenToPage` + `pageScale`）——嵌进 Explorer 后 `GetDpiForWindow` 一直报 96，带边框时客户区比窗口小一圈（12-13 实测）；桌面窗口要 `thickFrame: false`。主进程 30 Hz 看光标正下方是不是桌面（Windows `WindowFromPoint` 类名，Mac CGWindowList），是才转发；左键 Windows 用 Raw Input 旁听。默认 `sendInputEvent`（实机生效），`GSD_FORWARD=synthetic` 换成页面合成事件（`desktop-input.ts`，悬停用 `.gsd-hover` 类，样式里和 `:hover` 一起写）。只转发移动和左键。
 - 暂停与省电（`monitor.ts`，每秒）：优先级 睡眠 > 锁屏 > 用户暂停 > 被挡住（≥ 95% 工作区）> 全屏程序 > 电池（静态画面）。Chromium 自己的遮挡判断关掉了（`CalculateNativeWinOcclusion`、`backgroundThrottling: false`）。托盘「导出性能记录」出每秒时间线和当时的窗口树（SPEC-DS-10 的证据）。
 - 托盘：打开共生岛 / 今日待办 / 设置、贴在桌面上、暂停动画、调试（模拟电池、显示帧率、导出性能记录）、退出；`Ctrl+Alt+G` 打开主窗口。有托盘时关掉主窗口不退出。
 - Windows 上测：`node scripts/pack-win.mjs` 打免安装包（用户用微信传过去），`1-desktop-probe.bat` 跑 ADR-008 清单的验证工具（结果在 Windows 桌面「共生岛桌面验证」），`2-start-app.bat` 正常启动。验证工具的截图会拍到用户桌面上的文件名，**不放进公开仓库**，证据只放 `probe.json` 这类数据（路径换成占位符）。
 - 日志只记模式、布局、问题代号、帧率和状态，不记窗口标题；窗口树只有类名、句柄、位置、样式。
+
+### 播放器（13 号分支定的）
+- 素材规格见 `docs/04_Harness/播放器接入说明.md`、`木屋室内接入说明.md`。三个场景的清单统一由 `@shared/player` 的 `parseManifest` 读成 `SceneManifest`：每个片段都有 `views`（岛屿、教室补成单机位 `main`），`fadeMode` 区分 `baked`（淡入淡出已做进视频）/ `player`（播放器做，现在只有木屋 D2）。缺文件的片段 / 机位去掉，缺背景的清单整份不用（`app/main/player/media.ts` 的 `MediaLibrary`，状态在 设置 → 资源目录）。**视频不进 Git、不进安装包**。
+- **状态机在主进程、纯函数**：`@shared/player` 的 `island.ts` / `classroom.ts` / `cabin.ts`，输入状态 + 清单 + 现在 + 随机数（都由调用方给），输出 `Decision`（下一段播什么、淡入淡出、交叉淡化、背景换不换、`phaseLock`）。`PlayerService`（`app/main/player/service.ts`）把 Decision 编号成 `Segment` 推给桌面页（`DESKTOP_CHANNEL` 的 `{ kind: 'player', cmd }`：`reset` / `next{afterSeq}` / `rate` / `none`）。**状态机只按页面实际开始播的那段推进**：页面每开始一段报 `player:started`（带上一段呈现了几帧、等了多久、衔接间隔），没报就不往下走；`next` 只在 `afterSeq` 还是页面正在播的那段时有效，事件来了主进程直接重推一个新的 `next` 顶掉。
+- 岛屿规则（SPEC-DS-9）：优先级 事件 > 空闲插入 > 时段；只在片段播完 / 循环边界换。reminder → B2 挥手、task_done → B3 欢呼、deadline_risk → B4 小跑回屋（之后空一圈背景，在 stand 淡入 A1）；同种事件只留一条、风险优先、90 秒过期。在花箱、篝火时来事件走回 stand 再做（坐着的完成 / 提醒做完再回去坐下，用户 12-13 定的默认）。时段：早 = 作息「几点开始安排」到 11:00，午 11:00–17:00，夜 17:00 到第二天开始安排（`islandTimeAt`）；换时段只在 A1 / C3 循环边界交叉淡化 24 帧。空闲时在 stand 每 3–5 圈插一个动作（同一个不连着）；夜里默认去篝火坐。
+- 教室：伊蕾娜 B5 循环，老师 T1 每 2–3 圈插一次 T2。木屋按 `flow` 走，B1 学习时 task_done → B6（最多 5 次），机位只在 B1 圈边界换，D2 睡觉由播放器淡入 / 淡出、和 `bg_cabin_late` 同相位。场景之间怎么串（什么时候去教室、木屋）是 14 号的事：现在只有调试面板能切。
+- 页面播放器 `app/renderer/src/player/ClipPlayer.ts`：每条轨道（背景、伊蕾娜、老师）三个 `<video>` 轮换，**不用 `loop` 属性**，按 `requestVideoFrameCallback` 的帧号判断播到最后一帧再换到预载好的那个；没准备好就停在最后一帧等（记 `stallMs`）。人物层按 12 号的 `coverFit` 贴到清单的 x / y / w / h。淡入淡出、交叉淡化都按帧号算。暂停 / 电池静态都是停在当前帧。
+- **窗口随时可能被重建**：页面每秒随 `desktop:stats.player` 报进度，新窗口 `player:hello` 时主进程按「最后一次进度 + 过去的时间」估帧接着播（离结尾不到 12 帧就从下一段开始）。主进程重启（看门狗）就是冷启动。
+- 首页（`HomePage.vue`）只是简化版：`player:home` 给当前时段的背景 + A1 两个循环视频，主窗口藏起来时暂停，不跑状态机。
+- 自动验收也能不开主窗口跑：`npm run evidence:player -- --real`（Mac）、测试包的 `4-player-acceptance.bat`（Windows）；这时**不管电池**（笔记本拔了电源会变静态，测不了播放），被挡住照样暂停；`GSD_PLAYER_ACCEPTANCE_RATE=2` 倍速跑只用来查问题。smoke 的桌面窗口也不管电池。
+- 调试：设置 →「桌面播放器」（只在开发版或 `GSD_DESKTOP_DEBUG=1` 时出现）可以触发事件、强制时段、切场景、播任意片段、倍速，「自动验收」按 SPEC-DS-9 / DS-2 / DS-3 走一遍写 JSON（`app/main/player/acceptance.ts`）；「导出播放记录」写最近的片段历史和背景每圈统计。
+- 页面里视频的 z-index 只在播放器的容器（`.layers`，`isolation: isolate`）里比；桌面上要盖在视频上面的东西（待办卡、帧率、以后的气泡）放容器外面。smoke 的 player 一项会查卡片是不是在视频上面。
+- 日志只记场景、片段名、种类、等待超过 200 ms 的情况，不记任务名和提醒的话。
 
 ### 识别服务
 - 协议是标准输入输出上的 JSON Lines，见 `services/ocr/rpc.py` 开头。加方法：在 Python 里 `@method("名字")`，主进程用 `ocr.request('名字', 参数)`。
@@ -237,7 +252,7 @@ blender/         美术流水线（功能开发不动）
 - 颜色只用 `app/renderer/src/styles.css` 里的变量（`light-dark(浅, 深)`），组件里不直接写颜色值。
 - 现成的样式：`.page` / `.page-head` / `.page-title`（小枝 + 标题 + 副标题）、`.section-head`、`.card`、`.btn`（描边）和 `.btn.leaf`（草绿底）、`.rise`（进场上浮）。图标用 `<AppIcon name="…">`，加图标在 `components/AppIcon.vue` 的表里加一项。
 - 大栏目都已经有自己的页了（今日待办 `pages/TodoPage.vue`，`/todo` 和 `/todo/tasks` 两个标签）；设置里的分页做到时改 `src/pages.ts` 里对应那一项的 `component`。
-- 首页今日安排里的课和任务都是真的（2、5 号分支）；右边聊天是真的（9 号，`components/ChatPanel.vue` + `src/chat.ts`；11 号在顶上加了伊蕾娜 / Alice 老师的切换）；岛屿画面现在是一张夜景静帧，13 号分支换成视频。
+- 首页今日安排里的课和任务都是真的（2、5 号分支）；右边聊天是真的（9 号，`components/ChatPanel.vue` + `src/chat.ts`；11 号在顶上加了伊蕾娜 / Alice 老师的切换）；岛屿画面是当前时段的视频（13 号，没有视频时是夜景静帧）。
 - 今日课程卡是 `components/TodayCourses.vue`（14 号分支的桌面卡片可以直接用）。
 - 头像图片放 `app/renderer/public/local/avatar.png`（不进仓库，人物形象有版权）；没有这个文件时显示魔女帽剪影。**新开 worktree 时它不会跟过来**（不进 Git），要从仓库主目录的同一位置拷一份，否则聊天头像变成帽子。Alice 老师的头像是同一个文件夹的 `teacher.png`。
 - 动画都要在系统开了「减弱动态效果」时停掉（`styles.css` 末尾统一处理了，新加的动画用 `animation` / `transition` 写就会被覆盖到）。
@@ -257,4 +272,5 @@ blender/         美术流水线（功能开发不动）
 | 10 `feat/chat-tools` | Mac 上完成：6 个工具（查询直接执行、新增出结果卡片可撤销、改动出待确认卡片走 6 号流程）、耗时 / 截止的主进程硬检查、「嘴上答应」检测后重新生成、迁移 009（chat_card）、聊天里改了数据页面跟着刷新、工具规则；本机假接口 SPEC-SC-5 10/10 追问 0 条写库、SPEC-AI-2 5/5 纠正，`npm run evidence:chat-tools` 95 个测试通过，`npm test` 全过，`npm run smoke` 14 项全过；12-02 真模型（deepseek-flash）话术集 45 句全过：AI-1 30/30、闲聊误触发 0，SC-5 10/10，AI-2 5/5（`evidence/chat_tools/`）。**Windows 上还没跑过** |
 | 11 `feat/memory` | Mac 上完成：迁移 010（memory、chat_message 加 proactive / ref_id）；停 10 分钟整理记忆（抽取、本地合并去重）、bge-small-zh 在识别服务里本地向量化（没有就退回二元组、好了补算）、0.6 / 0.25 / 0.15 检索前 5 进上下文、删除全部记忆（连聊天记录，课表任务保留）；主动消息：问进度 / 截止风险由人物在聊天里说并回写提醒条、记忆到期跟进只问一次、每天第一次问候（先用主窗口获得焦点代替回到桌面）、关心类每小时最多一条、断网模板；Alice 老师人设与切换、设置 → 人物；SPEC-AI-3 本机假接口 + 真 bge：3 件计划按时各跟进 1 次、删除后 0 次跟进 / 0 次提及（对照组不删时 20 次命中），阈值标定同一件事 11/12 合并、不同的事 0/18 误并、检索前 5 命中 12/12；`npm run evidence:memory` 38 个测试通过，`npm test` 全过，`npm run smoke` 15 项全过；12-02 真模型（deepseek-flash + 真 bge）记忆测试 SPEC-AI-3 全过（`evidence/memory/`）。**Windows 上还没跑过（15 号 PyInstaller 要带 bge 模型到 resources/models）** |
 | 12 `feat/desktop-window` | 完成（**Windows 11 24H2 build 26100.9711 实机**，12-04、12-09 两轮，ADR-008 已接受）：嵌进壁纸层（24H2 分层子窗口，图标在画面上面）、Win+D / 虚拟桌面 / 锁屏后都在、资源管理器重启时进程被带崩 → 看门狗约 9–11 秒拉起并补发 `0x052C` 重新嵌入、koffi 在 asar 里可用；视频约 24 fps、被挡住暂停、模拟电池静态；`sendInputEvent` 在壁纸窗口里悬停 / 点击生效、挡住时 0 漏转发；托盘、Ctrl+Alt+G、普通窗口兜底；Mac 用 `type: 'desktop'`（本机能显示）；11 号的「回到桌面」换成真的；`npm test` 全过，`npm run smoke` 16 项全过（`evidence/desktop_window/`）。12-09 最终验收：真实鼠标在桌面待办卡上勾掉一项、全屏 / 最大化暂停、性能计数器采样（SPEC-DS-10 ✅）；验收发现主窗口新建的任务桌面卡要等 30–60 秒，已改成 `TodoService.onChange` 通知所有窗口重读（12-13 复测 101–140 ms 出现）。12-13 补测显示缩放：发现画面左右各露 7 px 壁纸、125% 时鼠标坐标没换算，已修（`thickFrame: false`、按客户区 + 显示器缩放换算），同日复测通过。12-13 Mac 贴桌面模式实测：成品视频播放循环正常（解码 24 fps）、电池时静态，亲手在桌面待办卡上悬停、勾选、答「写完了」都生效。**缺测：Win10 / 23H2 经典布局（没有机器）** |
-| 13–15 | 未开始（2026-12-02 把原来的 8–15 号合并成 8 个分支，见 `功能分支.md`；代码注释里的旧编号按该文第 7 节换算） |
+| 13 `feat/player` | 完成（Mac + **Windows 11 24H2 实机**，12-13）：三个场景的清单读取与视频目录设置（设置 → 资源目录）、页面分层播放器（每条轨道三个 `<video>`、按帧换段、cover 贴人物层、教室两层、木屋机位、播放器淡入淡出、窗口重建接着播）、岛屿 / 教室 / 木屋三个纯函数状态机、首页按时段播视频、调试面板与自动验收；状态机 1 万步长跑 0 错误；Mac 真视频原速自动验收 15/15（背景中位 24 fps、292 秒丢 12 帧、60 次换段 0 次等待）；`npm test` 全过，`npm run smoke` 17 项全过（`evidence/player/`）。12-13 **Windows 11 24H2 壁纸层原速复测**：自动验收 15/15、60 次换段 0 次等待、背景 / 人物中位 24 fps、CPU 中位 3.8%、用上了 GPU 视频解码（`evidence/player/windows_20261213/`）；同轮发现**桌面待办卡被视频盖住**（看不见但点得到），已修（视频层 `isolation: isolate`，smoke 加检查），更新包 5 复查通过（三档缩放都看得见、能勾选，换时段不闪，`windows_20261213_update5/`）；125% 时桌面图标会挡住「整个写完了吗」确认框的一部分（壁纸层在图标下面，14 号做卡片时处理） |
+| 14–15 | 未开始（2026-12-02 把原来的 8–15 号合并成 8 个分支，见 `功能分支.md`；代码注释里的旧编号按该文第 7 节换算） |
