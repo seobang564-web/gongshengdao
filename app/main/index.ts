@@ -7,6 +7,8 @@
  *   GSD_SMOKE=1     启动验证模式：自动检查一遍后退出，见 smoke.ts
  *   GSD_PROBE=1 或命令行 --desktop-probe   桌面层实机验证工具（ADR-008 清单），见 desktop/probe.ts
  *   GSD_DESKTOP、GSD_FORWARD、GSD_MEDIA_DIR、GSD_DESKTOP_DEBUG   桌面窗口，见 desktop/index.ts
+ *   GSD_PLAYER_ACCEPTANCE=<目录>   播放器自动验收（13 号）：只开桌面窗口，等第一段播起来后按原速跑一遍 acceptance.ts，结果写到这个目录后退出
+ *                   （npm run evidence:player -- --real）
  *   GSD_WATCHDOG=0|1   关掉 / 在非壁纸模式下也打开看门狗（desktop/relaunch.ts）；GSD_RELAUNCH_HISTORY 是看门狗自己传的
  *
  * 两类窗口：主窗口（我的岛屿、今日待办、课程表、设置，右边带聊天面板），和桌面窗口（12 号：岛屿画面 + 今日待办卡，
@@ -14,12 +16,13 @@
  */
 import { app, BrowserWindow, dialog, nativeTheme, net, Notification, powerMonitor, safeStorage, shell } from 'electron'
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { APPEARANCE_KEY, normalizeAppearance } from '@shared/appearance'
 import { CHAT_STREAM_CHANNEL, EVENT_CHANNEL, NAVIGATE_CHANNEL } from '@shared/ipc'
 import type { ChatStreamEvent } from '@shared/chat'
 import { openAndMigrate, type Db } from './db'
-import { getSetting } from './db/settings'
+import { getSetting, setSetting } from './db/settings'
 import { EventBus } from './events'
 import { registerIpc } from './ipc'
 import { createLogger, type Logger } from './log/logger'
@@ -41,13 +44,24 @@ import { KeyStore } from './llm/keys'
 import { ModelService, readModelConfig } from './llm/models'
 import { makeVlm } from './llm/vlm'
 import type { LlmOverride } from './smoke'
-import { DesktopService, prepareDesktopSwitches } from './desktop'
+import { DesktopService, handleMediaProtocol, prepareDesktopSwitches } from './desktop'
+import { MediaLibrary, mediaUrl } from './player/media'
+import { PlayerService } from './player/service'
+import { PlayerAcceptance } from './player/acceptance'
+import { MEDIA_CONFIG_KEY, normalizeMediaConfig, SCENE_TEXT, type SceneId } from '@shared/player'
+import { clockMin } from '@shared/schedule/free'
+import { getScheduleConfig } from './db/schedule'
 import { DesktopProbe } from './desktop/probe'
 import { relaunchHistory, startWatchdog, type WatchdogHandle } from './desktop/relaunch'
 import { desktopModeFor } from '@shared/desktop'
 
 const SMOKE = process.env.GSD_SMOKE === '1'
 const PROBE = !SMOKE && (process.env.GSD_PROBE === '1' || process.argv.includes('--desktop-probe'))
+/** 播放器自动验收：环境变量给目录，或命令行 --player-acceptance（Windows 测试包的 4-player-acceptance.bat，结果写到桌面「共生岛播放器验证」） */
+const ACCEPTANCE_DIR =
+  SMOKE || PROBE
+    ? null
+    : (process.env.GSD_PLAYER_ACCEPTANCE ?? (process.argv.includes('--player-acceptance') ? join(app.getPath('desktop'), '共生岛播放器验证') : null))
 const DEV_URL = process.env.ELECTRON_RENDERER_URL
 const PRELOAD = join(__dirname, '../preload/index.js')
 
@@ -359,6 +373,98 @@ function boot() {
     log: mainLog,
   })
 
+  // 桌面播放器（13 号）：视频资源库 + 状态机。事件总线上的提醒 / 完成 / 截止风险交给它；桌面页没开时它什么都不推
+  const library = new MediaLibrary({
+    platform: process.platform,
+    home: homedir(),
+    env: process.env.GSD_MEDIA_DIR,
+    config: () => normalizeMediaConfig(getSetting(db!, MEDIA_CONFIG_KEY)),
+  })
+  handleMediaProtocol(library)
+  mainLog.info('player', '视频目录', Object.fromEntries(library.statusList().map((x) => [x.scene, { ok: x.ok, source: x.source, variants: x.variants, missing: x.missing.length }])))
+  const playerDebug = !app.isPackaged || process.env.GSD_DESKTOP_DEBUG === '1'
+  const player = new PlayerService({
+    log: mainLog,
+    library,
+    urlOf: mediaUrl,
+    send: (cmd) => desktop?.send({ kind: 'player', cmd }),
+    dayStartMin: () => {
+      try {
+        return clockMin(getScheduleConfig(db!).dayStart)
+      } catch {
+        return 7 * 60
+      }
+    },
+    debug: playerDebug,
+  })
+  bus.onAny((e) => player.onEvent(e))
+  const playerTimer = setInterval(() => player.tick(), 5000)
+  app.on('before-quit', () => clearInterval(playerTimer))
+  const acceptance = new PlayerAcceptance({
+    player,
+    log: mainLog,
+    outDir: () => ACCEPTANCE_DIR ?? (app.isPackaged ? join(app.getPath('desktop'), '共生岛播放器验证') : join(app.getAppPath(), 'evidence', 'player')),
+    fileName: ACCEPTANCE_DIR ? `acceptance_${process.platform}.json` : undefined,
+    perf: () => ({ mode: desktop?.mode ?? null, timeline: desktop?.monitor?.timeline ?? [] }),
+    pageState: async () => desktop?.host?.window?.webContents.executeJavaScript('window.__gsdPlayer?.debugState() ?? null', true) ?? null,
+    rate: Number(process.env.GSD_PLAYER_ACCEPTANCE_RATE) || undefined,
+  })
+  /** GSD_PLAYER_ACCEPTANCE：等第一段播起来（最多 30 秒）→ 跑一遍 → 退出 */
+  const runAcceptanceAndQuit = async () => {
+    await new Promise<void>((resolve) => {
+      const t = setTimeout(resolve, 30_000)
+      const off = player.onStarted(() => {
+        off()
+        clearTimeout(t)
+        resolve()
+      })
+    })
+    const file = await acceptance.run()
+    console.log(`PLAYER_ACCEPTANCE ${file ?? '没写成'}`)
+    if (app.isPackaged && file) {
+      // Windows 测试包：顺带导出性能记录（帧率、CPU 时间线和窗口树），打开结果文件夹
+      desktop?.exportTimeline(ACCEPTANCE_DIR!)
+      await shell.openPath(ACCEPTANCE_DIR!)
+    }
+    app.quit()
+  }
+  const mediaChanged = () => {
+    library.reload()
+    player.reloadMedia()
+    desktop?.pushLayout()
+    return library.statusList()
+  }
+  const playerIpc = {
+    hello: () => player.hello(),
+    started: (r: Parameters<PlayerService['started']>[0]) => player.started(r),
+    status: () => player.status(),
+    debug: (a: Parameters<PlayerService['debug']>[0]) => {
+      if (!playerDebug && a.kind !== 'rate') throw new Error('调试面板没有打开（GSD_DESKTOP_DEBUG=1）')
+      player.debug(a)
+    },
+    exportReport: () => {
+      const dir = app.isPackaged ? join(app.getPath('desktop'), '共生岛播放器验证') : join(app.getAppPath(), 'evidence', 'player')
+      mkdirSync(dir, { recursive: true })
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
+      const file = join(dir, `playback_${process.platform}_${stamp}.json`)
+      writeFileSync(file, JSON.stringify({ platform: `${process.platform} ${process.arch}`, mode: desktop?.mode ?? null, ...player.report() }, null, 1) + '\n')
+      mainLog.info('player', '导出播放记录', { file })
+      return file
+    },
+    home: () => player.home(),
+    mediaStatus: () => library.statusList(),
+    chooseDir: async (scene: SceneId) => {
+      const r = await dialog.showOpenDialog({ title: `选择「${SCENE_TEXT[scene]}」的视频目录`, properties: ['openDirectory'] })
+      if (r.canceled || !r.filePaths[0]) return library.statusList()
+      setSetting(db!, MEDIA_CONFIG_KEY, { ...normalizeMediaConfig(getSetting(db!, MEDIA_CONFIG_KEY)), [scene]: r.filePaths[0] })
+      return mediaChanged()
+    },
+    resetDir: (scene: SceneId) => {
+      setSetting(db!, MEDIA_CONFIG_KEY, { ...normalizeMediaConfig(getSetting(db!, MEDIA_CONFIG_KEY)), [scene]: null })
+      return mediaChanged()
+    },
+  }
+
   const desktopIpc = {
     hello: () => {
       if (!desktop) throw new Error('桌面窗口没有启动')
@@ -369,8 +475,9 @@ function boot() {
     probeView: () => desktop?.probeView() ?? null,
     probeAnswer: (id: string, a: Parameters<DesktopService['probeAnswer']>[1]) => desktop?.probeAnswer(id, a),
   }
-  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, chat, models, memory, memcheck, devUrl: DEV_URL, desktop: desktopIpc })
-  if (!PROBE) mainWindow = createMainWindow()
+  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, chat, models, memory, memcheck, devUrl: DEV_URL, desktop: desktopIpc, player: playerIpc })
+  // 自动验收时不开主窗口：别挡住桌面窗口（被挡住会暂停）
+  if (!PROBE && !ACCEPTANCE_DIR) mainWindow = createMainWindow()
 
   // 桌面窗口（12 号）：岛屿画面 + 今日待办卡贴在桌面上，托盘；验证工具模式下固定贴桌面、不建托盘
   if (!SMOKE) {
@@ -385,6 +492,9 @@ function boot() {
       forceMode: PROBE ? (native ?? 'window') : undefined,
       tray: !PROBE,
       probe: PROBE,
+      library,
+      player,
+      ignoreBattery: !!ACCEPTANCE_DIR,
     })
     desktop.onArrive(() => proactive?.arrive())
     const ds = desktop
@@ -392,6 +502,7 @@ function boot() {
       .start()
       .then(() => {
         startWatchdogIfNeeded(ds.mode, mainLog)
+        if (ACCEPTANCE_DIR) void runAcceptanceAndQuit()
         if (!PROBE) return
         const probe = new DesktopProbe({ desktop: ds, log: mainLog, logDir, preload: PRELOAD, prepare: prepareWindow })
         ds.probe = probe
@@ -420,7 +531,7 @@ function boot() {
       // 12 号：smoke 里以普通窗口模式起一个桌面窗口，测完关掉
       desktop: {
         start: async () => {
-          const ds = new DesktopService({ db: smokeDb, log: mainLog, preload: PRELOAD, prepare: prepareWindow, openMain, quit: () => app.quit(), forceMode: 'window', tray: false })
+          const ds = new DesktopService({ db: smokeDb, log: mainLog, preload: PRELOAD, prepare: prepareWindow, openMain, quit: () => app.quit(), forceMode: 'window', tray: false, library, player, ignoreBattery: true })
           desktop = ds
           await ds.start()
           return { window: ds.host?.window ?? null, push: (e) => ds.send(e) }
@@ -430,6 +541,8 @@ function boot() {
           desktop = null
         },
       },
+      player,
+      library,
       llmOverride,
       refreshVlm,
       logDir,

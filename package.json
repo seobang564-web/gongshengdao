@@ -21,7 +21,8 @@
     "evidence:chat": "node scripts/chat-evidence.mjs",
     "evidence:chat-tools": "node scripts/chat-tools-evidence.mjs",
     "evidence:memory": "node scripts/memory-evidence.mjs",
-    "evidence:desktop": "node scripts/desktop-evidence.mjs"
+    "evidence:desktop": "node scripts/desktop-evidence.mjs",
+    "evidence:player": "node scripts/player-evidence.mjs"
   },
   "devDependencies": {
     "@electron/asar": "4.3.4",

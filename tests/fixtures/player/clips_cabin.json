@@ -1,0 +1,550 @@
+{
+  "version": "cabin_clips_v1",
+  "fps": 24,
+  "resolution": [
+    2560,
+    1440
+  ],
+  "loop_frames": 192,
+  "cameras": {
+    "main": "CAM_main",
+    "A_right34": "CAM_desk_A_right34",
+    "B_left34": "CAM_desk_B_left34",
+    "C_front": "CAM_desk_C_front",
+    "D_high_desk": "CAM_desk_D_high_desk",
+    "E_monitor": "CAM_desk_E_monitor"
+  },
+  "backgrounds": {
+    "night": {
+      "time": "night",
+      "curtain_l2": "closed",
+      "hat": "stand",
+      "chair": "under_desk"
+    },
+    "late": {
+      "time": "late",
+      "curtain_l2": "closed",
+      "hat": "stand",
+      "chair": "under_desk"
+    },
+    "dawn_closed": {
+      "time": "dawn",
+      "curtain_l2": "closed",
+      "hat": "stand",
+      "chair": "under_desk",
+      "note": "G6 之前：东窗窗帘合着"
+    },
+    "dawn_open": {
+      "time": "dawn",
+      "curtain_l2": "open",
+      "hat": "stand",
+      "chair": "under_desk",
+      "note": "G6 之后、G5 之前：东窗拉开，帽子还在衣帽架上"
+    },
+    "dawn_open_nohat": {
+      "time": "dawn",
+      "curtain_l2": "open",
+      "hat": "head",
+      "chair": "under_desk",
+      "note": "G5 之后：衣帽架空着"
+    }
+  },
+  "flow": [
+    "W_door_desk",
+    "A4_sit",
+    "B1_study",
+    "(B6_smile 任务完成时)",
+    "A4_up",
+    "W_desk_bed",
+    "(淡出转场)",
+    "D2_sleep",
+    "(淡出转场)",
+    "W_bed_window",
+    "G6_curtain",
+    "W_window_hat",
+    "G5_hat",
+    "W_hat_door",
+    "(淡出回岛)"
+  ],
+  "clips": [
+    {
+      "name": "W_door_desk",
+      "kind": "walk",
+      "time": "night",
+      "cams": [
+        "main"
+      ],
+      "bg": "night",
+      "props": [
+        "chair"
+      ],
+      "fade_in": 12,
+      "note": "从岛上进门（转场淡入）走到书桌前；椅子自己滑到书桌东北边",
+      "frames": 42,
+      "loop": false,
+      "fade_out": 0,
+      "files": {
+        "main": "W_door_desk.webm"
+      },
+      "fade_mode": "baked",
+      "file": "W_door_desk.webm",
+      "background": "bg_cabin_night_nochair.mp4",
+      "x": 294,
+      "y": 140,
+      "w": 1170,
+      "h": 964,
+      "views": {
+        "main": {
+          "file": "W_door_desk.webm",
+          "background": "bg_cabin_night_nochair.mp4",
+          "x": 294,
+          "y": 140,
+          "w": 1170,
+          "h": 964
+        }
+      }
+    },
+    {
+      "name": "A4_sit",
+      "kind": "a4",
+      "time": "night",
+      "cams": [
+        "main"
+      ],
+      "bg": "night",
+      "props": [
+        "chair"
+      ],
+      "note": "坐下，椅子滑到她身后",
+      "frames": 85,
+      "loop": false,
+      "fade_in": 0,
+      "fade_out": 0,
+      "files": {
+        "main": "A4_sit.webm"
+      },
+      "file": "A4_sit.webm",
+      "background": "bg_cabin_night_nochair.mp4",
+      "x": 386,
+      "y": 46,
+      "w": 1104,
+      "h": 1188,
+      "views": {
+        "main": {
+          "file": "A4_sit.webm",
+          "background": "bg_cabin_night_nochair.mp4",
+          "x": 386,
+          "y": 46,
+          "w": 1104,
+          "h": 1188
+        }
+      }
+    },
+    {
+      "name": "B1_study",
+      "kind": "b1",
+      "time": "night",
+      "cams": [
+        "E_monitor",
+        "A_right34"
+      ],
+      "bg": "night",
+      "loop": true,
+      "note": "打字学习循环（192 帧）；书桌两个机位都要",
+      "frames": 192,
+      "fade_in": 0,
+      "fade_out": 0,
+      "props": [],
+      "files": {
+        "E_monitor": "B1_study_E_monitor.webm",
+        "A_right34": "B1_study_A_right34.webm"
+      },
+      "file": "B1_study_E_monitor.webm",
+      "background": "bg_cabin_night_E_monitor.mp4",
+      "x": 0,
+      "y": 0,
+      "w": 2560,
+      "h": 1440,
+      "views": {
+        "E_monitor": {
+          "file": "B1_study_E_monitor.webm",
+          "background": "bg_cabin_night_E_monitor.mp4",
+          "x": 0,
+          "y": 0,
+          "w": 2560,
+          "h": 1440
+        },
+        "A_right34": {
+          "file": "B1_study_A_right34.webm",
+          "background": "bg_cabin_night_A_right34.mp4",
+          "x": 0,
+          "y": 0,
+          "w": 2560,
+          "h": 1440
+        }
+      }
+    },
+    {
+      "name": "B6_smile",
+      "kind": "b6",
+      "time": "night",
+      "cams": [
+        "E_monitor",
+        "A_right34"
+      ],
+      "bg": "night",
+      "trigger": "task_done",
+      "next": "B1_study",
+      "props": [
+        "fx"
+      ],
+      "note": "用户完成任务时播放；首尾 = B1 第 1 帧；星光 / 眼里星星 / 红晕在 FX_B6_<机位> 集合里，遮罩必须算进人物层",
+      "frames": 120,
+      "loop": false,
+      "fade_in": 0,
+      "fade_out": 0,
+      "files": {
+        "E_monitor": "B6_smile_E_monitor.webm",
+        "A_right34": "B6_smile_A_right34.webm"
+      },
+      "file": "B6_smile_E_monitor.webm",
+      "background": "bg_cabin_night_E_monitor.mp4",
+      "x": 0,
+      "y": 0,
+      "w": 2560,
+      "h": 1440,
+      "views": {
+        "E_monitor": {
+          "file": "B6_smile_E_monitor.webm",
+          "background": "bg_cabin_night_E_monitor.mp4",
+          "x": 0,
+          "y": 0,
+          "w": 2560,
+          "h": 1440
+        },
+        "A_right34": {
+          "file": "B6_smile_A_right34.webm",
+          "background": "bg_cabin_night_A_right34.mp4",
+          "x": 0,
+          "y": 0,
+          "w": 2560,
+          "h": 1440
+        }
+      }
+    },
+    {
+      "name": "A4_up",
+      "kind": "a4",
+      "time": "night",
+      "cams": [
+        "main"
+      ],
+      "bg": "night",
+      "props": [
+        "chair"
+      ],
+      "note": "起身",
+      "frames": 85,
+      "loop": false,
+      "fade_in": 0,
+      "fade_out": 0,
+      "files": {
+        "main": "A4_up.webm"
+      },
+      "file": "A4_up.webm",
+      "background": "bg_cabin_night_nochair.mp4",
+      "x": 386,
+      "y": 46,
+      "w": 1104,
+      "h": 1188,
+      "views": {
+        "main": {
+          "file": "A4_up.webm",
+          "background": "bg_cabin_night_nochair.mp4",
+          "x": 386,
+          "y": 46,
+          "w": 1104,
+          "h": 1188
+        }
+      }
+    },
+    {
+      "name": "W_desk_bed",
+      "kind": "walk",
+      "time": "night",
+      "cams": [
+        "main"
+      ],
+      "bg": "night",
+      "props": [
+        "chair"
+      ],
+      "fade_out": 12,
+      "note": "走到床边，最后淡出转场（上床不做动画）",
+      "frames": 115,
+      "loop": false,
+      "fade_in": 0,
+      "files": {
+        "main": "W_desk_bed.webm"
+      },
+      "fade_mode": "baked",
+      "file": "W_desk_bed.webm",
+      "background": "bg_cabin_night_nochair.mp4",
+      "x": 298,
+      "y": 92,
+      "w": 1820,
+      "h": 1348,
+      "views": {
+        "main": {
+          "file": "W_desk_bed.webm",
+          "background": "bg_cabin_night_nochair.mp4",
+          "x": 298,
+          "y": 92,
+          "w": 1820,
+          "h": 1348
+        }
+      }
+    },
+    {
+      "name": "D2_sleep",
+      "kind": "d2",
+      "time": "late",
+      "cams": [
+        "main"
+      ],
+      "bg": "late",
+      "loop": true,
+      "fade_in": 12,
+      "fade_out": 12,
+      "note": "深夜睡觉循环（192 帧）：被子呼吸、屏幕光微闪都在背景里，也是 192 帧整周期",
+      "frames": 192,
+      "props": [],
+      "files": {
+        "main": "D2_sleep.webm"
+      },
+      "fade_mode": "player",
+      "file": "D2_sleep.webm",
+      "background": "bg_cabin_late.mp4",
+      "x": 988,
+      "y": 298,
+      "w": 514,
+      "h": 604,
+      "views": {
+        "main": {
+          "file": "D2_sleep.webm",
+          "background": "bg_cabin_late.mp4",
+          "x": 988,
+          "y": 298,
+          "w": 514,
+          "h": 604
+        }
+      }
+    },
+    {
+      "name": "W_bed_window",
+      "kind": "morning",
+      "time": "dawn",
+      "cams": [
+        "main"
+      ],
+      "bg": "dawn_closed",
+      "fade_in": 12,
+      "curtain": "closed",
+      "hat": "stand",
+      "note": "起床转场后在床边站着淡入，走到东窗",
+      "frames": 43,
+      "loop": false,
+      "fade_out": 0,
+      "props": [],
+      "files": {
+        "main": "W_bed_window.webm"
+      },
+      "fade_mode": "baked",
+      "file": "W_bed_window.webm",
+      "background": "bg_cabin_dawn_closed.mp4",
+      "x": 584,
+      "y": 36,
+      "w": 1392,
+      "h": 1208,
+      "views": {
+        "main": {
+          "file": "W_bed_window.webm",
+          "background": "bg_cabin_dawn_closed.mp4",
+          "x": 584,
+          "y": 36,
+          "w": 1392,
+          "h": 1208
+        }
+      }
+    },
+    {
+      "name": "G6_curtain",
+      "kind": "morning",
+      "time": "dawn",
+      "cams": [
+        "main"
+      ],
+      "bg": "dawn_closed",
+      "props": [
+        "curtain_l2"
+      ],
+      "curtain": "play",
+      "hat": "stand",
+      "note": "拉开东窗窗帘（形状键）：这段东窗窗帘归人物层",
+      "frames": 76,
+      "loop": false,
+      "fade_in": 0,
+      "fade_out": 0,
+      "files": {
+        "main": "G6_curtain.webm"
+      },
+      "file": "G6_curtain.webm",
+      "background": "bg_cabin_dawn_closed_nocurtain_l2.mp4",
+      "x": 658,
+      "y": 38,
+      "w": 1258,
+      "h": 992,
+      "views": {
+        "main": {
+          "file": "G6_curtain.webm",
+          "background": "bg_cabin_dawn_closed_nocurtain_l2.mp4",
+          "x": 658,
+          "y": 38,
+          "w": 1258,
+          "h": 992
+        }
+      }
+    },
+    {
+      "name": "W_window_hat",
+      "kind": "morning",
+      "time": "dawn",
+      "cams": [
+        "main"
+      ],
+      "bg": "dawn_open",
+      "curtain": "open",
+      "hat": "stand",
+      "note": "走到衣帽架",
+      "frames": 113,
+      "loop": false,
+      "fade_in": 0,
+      "fade_out": 0,
+      "props": [],
+      "files": {
+        "main": "W_window_hat.webm"
+      },
+      "file": "W_window_hat.webm",
+      "background": "bg_cabin_dawn_open.mp4",
+      "x": 290,
+      "y": 36,
+      "w": 1722,
+      "h": 1404,
+      "views": {
+        "main": {
+          "file": "W_window_hat.webm",
+          "background": "bg_cabin_dawn_open.mp4",
+          "x": 290,
+          "y": 36,
+          "w": 1722,
+          "h": 1404
+        }
+      }
+    },
+    {
+      "name": "G5_hat",
+      "kind": "morning",
+      "time": "dawn",
+      "cams": [
+        "main"
+      ],
+      "bg": "dawn_open_nohat",
+      "props": [
+        "hat"
+      ],
+      "curtain": "open",
+      "hat": "g5",
+      "note": "魔法戴帽：帽子从衣帽架飘到头上（这段帽子归人物层，背景用衣帽架空着的版本）",
+      "frames": 76,
+      "loop": false,
+      "fade_in": 0,
+      "fade_out": 0,
+      "files": {
+        "main": "G5_hat.webm"
+      },
+      "file": "G5_hat.webm",
+      "background": "bg_cabin_dawn_open_nohat.mp4",
+      "x": 354,
+      "y": 300,
+      "w": 598,
+      "h": 592,
+      "views": {
+        "main": {
+          "file": "G5_hat.webm",
+          "background": "bg_cabin_dawn_open_nohat.mp4",
+          "x": 354,
+          "y": 300,
+          "w": 598,
+          "h": 592
+        }
+      }
+    },
+    {
+      "name": "W_hat_door",
+      "kind": "morning",
+      "time": "dawn",
+      "cams": [
+        "main"
+      ],
+      "bg": "dawn_open_nohat",
+      "curtain": "open",
+      "hat": "head",
+      "fade_out": 12,
+      "note": "戴着帽子走到门口，淡出回岛上",
+      "frames": 32,
+      "loop": false,
+      "fade_in": 0,
+      "props": [],
+      "files": {
+        "main": "W_hat_door.webm"
+      },
+      "fade_mode": "baked",
+      "file": "W_hat_door.webm",
+      "background": "bg_cabin_dawn_open_nohat.mp4",
+      "x": 280,
+      "y": 320,
+      "w": 674,
+      "h": 638,
+      "views": {
+        "main": {
+          "file": "W_hat_door.webm",
+          "background": "bg_cabin_dawn_open_nohat.mp4",
+          "x": 280,
+          "y": 320,
+          "w": 674,
+          "h": 638
+        }
+      }
+    }
+  ],
+  "time": "cabin",
+  "background_files": {
+    "night": {
+      "main": "bg_cabin_night.mp4",
+      "E_monitor": "bg_cabin_night_E_monitor.mp4",
+      "A_right34": "bg_cabin_night_A_right34.mp4"
+    },
+    "late": {
+      "main": "bg_cabin_late.mp4"
+    },
+    "dawn_closed": {
+      "main": "bg_cabin_dawn_closed.mp4"
+    },
+    "dawn_open": {
+      "main": "bg_cabin_dawn_open.mp4"
+    },
+    "dawn_open_nohat": {
+      "main": "bg_cabin_dawn_open_nohat.mp4"
+    }
+  }
+}

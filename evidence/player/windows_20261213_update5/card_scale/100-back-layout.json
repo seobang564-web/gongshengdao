@@ -1,0 +1,18 @@
+{
+  "dpr": 1,
+  "width": 1920,
+  "height": 1080,
+  "screenX": 0,
+  "screenY": 0,
+  "row": "21:00–21:15DPI-Back",
+  "checked": false,
+  "box": {
+    "x": 1555,
+    "y": 188.890625,
+    "w": 28,
+    "h": 28
+  },
+  "finish": null,
+  "data": "今天的安排\n3 段 · 已完成 2 段\n20:30–20:45\nDPI-Edge\n20:45–21:00\nDPI-Center\n21:00–21:15\nDPI-Back\n壁纸层 · 播放 · 背景 24 fps · 人物 24 fps · 丢帧 6 · 鼠标 native",
+  "clicks": []
+}

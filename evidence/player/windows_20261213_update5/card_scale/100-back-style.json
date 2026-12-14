@@ -1,0 +1,66 @@
+{
+  ".layers": {
+    "zIndex": "0",
+    "isolation": "isolate",
+    "opacity": "1",
+    "visibility": "visible",
+    "bounds": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080,
+      "top": 0,
+      "right": 1920,
+      "bottom": 1080,
+      "left": 0
+    }
+  },
+  ".cards": {
+    "zIndex": "1",
+    "isolation": "auto",
+    "opacity": "1",
+    "visibility": "visible",
+    "bounds": {
+      "x": 1536,
+      "y": 24,
+      "width": 360,
+      "height": 222.390625,
+      "top": 24,
+      "right": 1896,
+      "bottom": 246.390625,
+      "left": 1536
+    }
+  },
+  ".todo-card": {
+    "zIndex": "auto",
+    "isolation": "auto",
+    "opacity": "1",
+    "visibility": "visible",
+    "bounds": {
+      "x": 1536,
+      "y": 24,
+      "width": 360,
+      "height": 222.390625,
+      "top": 24,
+      "right": 1896,
+      "bottom": 246.390625,
+      "left": 1536
+    }
+  },
+  ".debug": {
+    "zIndex": "1",
+    "isolation": "auto",
+    "opacity": "1",
+    "visibility": "visible",
+    "bounds": {
+      "x": 12,
+      "y": 992.8125,
+      "width": 351.9375,
+      "height": 27.1875,
+      "top": 992.8125,
+      "right": 363.9375,
+      "bottom": 1020,
+      "left": 12
+    }
+  }
+}

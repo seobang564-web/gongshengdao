@@ -1,0 +1,18 @@
+before {
+  isolation: 'auto',
+  rows: 3,
+  dpr: 1,
+  fps: '壁纸层 · 播放 · 背景 24 fps · 人物 25 fps · 丢帧 2 · 鼠标 native'
+}
+isolated {
+  isolation: 'isolate',
+  rows: 3,
+  dpr: 1,
+  fps: '壁纸层 · 播放 · 背景 24 fps · 人物 24 fps · 丢帧 2 · 鼠标 native'
+}
+reverted {
+  isolation: 'auto',
+  rows: 3,
+  dpr: 1,
+  fps: '壁纸层 · 播放 · 背景 24 fps · 人物 23 fps · 丢帧 2 · 鼠标 native'
+}

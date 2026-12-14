@@ -1,0 +1,41 @@
+20:12:24.769 [信息] [app] 启动 {"version":"0.1.0","electron":"45.5.0","platform":"win32 x64","packaged":true,"smoke":false}
+20:12:24.807 [信息] [db] 数据库就绪 {"path":"<临时测试包>\\play-profile\\gongshengdao.db","from":0,"to":10,"applied":["001_init","002_timetable","003_course_override","004_scheduler","005_block_ids","006_reschedule","007_reminders","008_chat","009_chat_card","010_memory"]}
+20:12:24.826 [信息] [todo] 重排了 {"reason":"startup","blocks":0,"unplaced":0,"risks":0,"suggestions":0}
+20:12:24.900 [信息] [player] 视频目录 {"island":{"ok":true,"source":"default","variants":["morning","noon","night"],"missing":0},"classroom":{"ok":true,"source":"default","variants":["classroom"],"missing":0},"cabin":{"ok":true,"source":"default","variants":["cabin"],"missing":0}}
+20:12:25.086 [信息] [proactive] 排队 {"kind":"greeting","refId":null,"queued":1}
+20:12:25.088 [信息] [desktop] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":42}
+20:12:25.095 [信息] [chat] 先开口 {"kind":"greeting","refId":null,"templated":true,"stopped":false,"switched":false,"chars":10}
+20:12:25.096 [信息] [desktop] 播放状态 {"state":"play","reason":null,"visible":true,"coveredBy":null}
+20:12:25.097 [信息] [desktop] 桌面窗口 {"mode":"wallpaper","forward":"native","fallback":null}
+20:12:25.112 [信息] [app] 看门狗 {"pid":4296}
+20:12:25.115 [错误] [ocr] 识别服务没有启动 {"reason":"启动失败：找不到 <临时测试包>\\base\\gsd-desktop-test\\resources\\ocr\\gsd-ocr.exe（没装 Python，或者要用环境变量 GSD_PYTHON 指定路径）"}
+20:12:25.291 [信息] [player] 开始播放 {"scene":"island","layers":["C3_fire_loop"]}
+20:12:25.655 [信息] [player] 自动验收开始
+20:12:25.656 [信息] [player] 调试：时段 {"time":"morning"}
+20:12:25.657 [信息] [player] 切场景 {"scene":"island","layers":["A1_idle"]}
+20:12:25.820 [信息] [player] 调试事件 {"kind":"reminder","scene":"island"}
+20:12:33.825 [信息] [player] 为事件播 {"clip":"B2_wave"}
+20:12:36.997 [信息] [player] 调试事件 {"kind":"task_done","scene":"island"}
+20:12:45.019 [信息] [player] 为事件播 {"clip":"B3_cheer"}
+20:12:56.298 [信息] [player] 调试事件 {"kind":"task_done","scene":"island"}
+20:13:02.220 [信息] [player] 为事件播 {"clip":"B3_cheer"}
+20:13:24.998 [信息] [player] 调试：时段 {"time":"noon"}
+20:13:33.003 [信息] [player] 换时段 {"from":"morning","to":"noon"}
+20:13:47.927 [信息] [player] 调试事件 {"kind":"reminder","scene":"island"}
+20:14:02.832 [信息] [player] 为事件播 {"clip":"B2_wave"}
+20:14:06.038 [信息] [player] 调试：时段 {"time":"night"}
+20:14:14.043 [信息] [player] 换时段 {"from":"noon","to":"night"}
+20:14:28.929 [信息] [player] 调试事件 {"kind":"task_done","scene":"island"}
+20:14:43.816 [信息] [player] 为事件播 {"clip":"B3_cheer"}
+20:14:54.028 [信息] [player] 调试事件 {"kind":"deadline_risk","scene":"island"}
+20:15:04.317 [信息] [player] 为事件播 {"clip":"B4_rush"}
+20:15:21.912 [信息] [player] 调试：时段 {"time":"morning"}
+20:15:29.673 [信息] [player] 换时段 {"from":"night","to":"morning"}
+20:15:29.675 [信息] [player] 切场景 {"scene":"classroom","layers":["B5_listen","T1_lecture"]}
+20:16:12.309 [信息] [player] 切场景 {"scene":"cabin","layers":["W_door_desk"]}
+20:16:17.803 [信息] [player] 调试事件 {"kind":"task_done","scene":"cabin"}
+20:17:19.136 [信息] [player] 调试：时段 {"time":"auto"}
+20:17:19.137 [信息] [player] 切场景 {"scene":"island","layers":["C3_fire_loop"]}
+20:17:19.254 [信息] [player] 调试：时段 {"time":"auto"}
+20:17:19.257 [信息] [player] 自动验收结束 {"passed":15,"failed":0}
+20:17:20.274 [信息] [app] 退出

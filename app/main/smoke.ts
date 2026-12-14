@@ -31,9 +31,12 @@
  *   memory        记忆与人物（11 号分支）：聊天面板切到 Alice 老师发一句（请求里是老师的人设卡、记录记在老师名下）→ 切回伊蕾娜、
  *                 记录各是各的；拨掉今天的问候记录 → 主动消息 tick → 人物先开口的问候气泡出现（睡觉时段跳过这一步）；
  *                 假模型整理出一条记忆 → 设置 → 人物显示「记得 1 件事」→ 点「删除全部记忆」→ 记忆和聊天记录清空、聊天面板只剩开场白
- *   desktop       桌面窗口（12 号分支）：以普通窗口模式真的开一个桌面窗口（#/desktop）→ 右上角今日待办卡列出临时录的一段 →
+ *   desktop       桌面窗口（12 号分支）：以普通窗口模式（不管电池）真的开一个桌面窗口（#/desktop）→ 右上角今日待办卡列出临时录的一段 →
  *                 主进程按卡片里勾选框的坐标推「合成鼠标」事件（移入、按下、抬起，和壁纸层鼠标转发兜底方式同一条路）→
  *                 页面合成点击勾上这一段 → 总线上收到 task_done → 关掉桌面窗口。真的嵌进壁纸层只能在 Windows 上由验证工具测
+ *   player        播放器（13 号分支）：有岛屿视频时，再开一个桌面窗口 → 页面报 started（冷启动的待机片段）→ 2 倍速、强制早上 →
+ *                 假 task_done → 依次播 B3_cheer、A1_idle → 窗口改成 1000×800（不是 16:9）→ 人物层矩形 = 清单里的 x / y / w / h
+ *                 按 cover 换算（误差 ≤ 1 px）→ 背景每秒有帧。没有视频时跳过
  *   event         主进程发的事件，页面收到了（走 preload 的 onEvent）
  *   log           日志文件写出来了
  *
@@ -69,7 +72,9 @@ import { isQuiet, nowOf } from '@shared/reminders'
 import { getScheduleConfig } from './db/schedule'
 import { FakeOpenAi } from './llm/fake-server'
 import { DEFAULT_MODEL_CONFIG, ELAINA, type ModelConfig, type ProviderId } from '@shared/chat'
-import type { DesktopEvent } from '@shared/desktop'
+import { coverFit, type DesktopEvent } from '@shared/desktop'
+import type { PlayerService } from './player/service'
+import type { MediaLibrary } from './player/media'
 
 const TOTAL_TIMEOUT_MS = 180_000
 
@@ -95,6 +100,9 @@ export interface SmokeContext {
   proactive: ProactiveService
   /** 12 号：以普通窗口模式起一个桌面窗口（DesktopService），返回它；stop 关掉 */
   desktop: { start: () => Promise<{ window: BrowserWindow | null; push: (e: DesktopEvent) => void }>; stop: () => void }
+  /** 13 号：播放器和视频资源库（smoke 用默认目录，Mac 上是 ~/Desktop/共生岛/视频） */
+  player: PlayerService
+  library: MediaLibrary
   llmOverride: LlmOverride
   refreshVlm: () => void
   logDir: string
@@ -1100,6 +1108,88 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
       ctx.desktop.stop()
       if (taskId !== null) todo.deleteTask(taskId)
       todo.setConfig(original)
+    }
+  })
+
+  await check('player', async () => {
+    const { player, library } = ctx
+    if (!library.has('island')) return { skipped: '这台电脑上没有岛屿视频（设置 → 资源目录），跳过' }
+    const seen: { clip: string | null; variant: string; gapMs: number | null }[] = []
+    const off = player.onStarted((e) => seen.push({ clip: e.d.clip, variant: e.d.variant, gapMs: e.report.prev?.gapMs ?? null }))
+    try {
+      const d = await ctx.desktop.start()
+      const w = d.window
+      if (!w) throw new Error('桌面窗口没有建出来')
+      const consoleLines: string[] = []
+      w.webContents.on('console-message', (e) => consoleLines.push(`${e.level} ${e.message.slice(0, 160)}`))
+      const waitSeen = async (pred: () => boolean, ms: number, what: string) => {
+        const end = Date.now() + ms
+        while (!pred()) {
+          if (Date.now() > end) {
+            const page = await w.webContents
+              .executeJavaScript(`JSON.stringify({ player: !!window.__gsdPlayer, videos: [...document.querySelectorAll('video')].map((v) => [v.src.split('/').pop(), v.readyState, v.error?.code ?? null, v.paused, v.style.opacity, v.style.zIndex, Math.round(v.currentTime * 24)]) })`, true)
+              .catch((x: unknown) => String(x))
+            throw new Error(`等了 ${ms / 1000} 秒没等到${what}；播过：${seen.map((x) => x.clip ?? '(空场)').join(' → ') || '没有'}；页面：${page}；控制台：${consoleLines.slice(-6).join(' | ')}；状态：${JSON.stringify({ ready: player.status().ready, reason: player.status().reason })}`)
+          }
+          await sleep(100)
+        }
+      }
+      // 前面 desktop 一项已经开过桌面窗口：这次是接着播（同一段，不算新开始），所以看主进程有没有在播的段
+      await waitSeen(() => seen.length > 0 || player.status().layers.some((l) => l.seq > 0), 15_000, '第一段开始')
+      const first = seen[0]?.clip ?? player.status().layers[0]?.clip ?? null
+      player.debug({ kind: 'rate', rate: 2 })
+      player.debug({ kind: 'time', time: 'morning' })
+      await waitSeen(() => seen.some((x) => x.clip === 'A1_idle' && x.variant === 'morning'), 40_000, '早上的待机')
+      const mark = seen.length
+      player.debug({ kind: 'event', event: 'task_done' })
+      await waitSeen(() => {
+        const s = seen.slice(mark).map((x) => x.clip)
+        const i = s.indexOf('B3_cheer')
+        return i >= 0 && s.slice(i + 1).includes('A1_idle')
+      }, 40_000, ' B3_cheer → A1_idle')
+      // 不是 16:9 的窗口：人物层按 cover 换算
+      w.setContentSize(1000, 800)
+      await sleep(600)
+      const js = <T>(code: string) => w.webContents.executeJavaScript(code, true) as Promise<T>
+      const got = await js<{ rects: Record<string, { left: number; top: number; width: number; height: number } | null>; vw: number; vh: number }>(
+        `({ rects: window.__gsdPlayer?.rects() ?? {}, vw: innerWidth, vh: innerHeight })`,
+      )
+      const clip = library.manifests.morning?.clips.A1_idle?.views.main
+      const r = got.rects.elaina
+      if (!clip || !r) throw new Error('人物层没有在播')
+      const f = coverFit({ width: got.vw, height: got.vh }, { width: 2560, height: 1440 })
+      const want = { left: f.x + clip.x * f.scale, top: f.y + clip.y * f.scale, width: clip.w * f.scale, height: clip.h * f.scale }
+      const err = Math.max(...(['left', 'top', 'width', 'height'] as const).map((k) => Math.abs(r[k] - want[k])))
+      if (err > 1) throw new Error(`人物层位置差了 ${err.toFixed(1)} px：${JSON.stringify(r)} ≠ ${JSON.stringify(want)}`)
+      // 待办卡要画在视频上面（Windows 12-13 复测：视频的 z-index 盖住了卡片，看不见但点得到）。
+      // 视频本来不接鼠标，临时让它们接，看卡片中心最上面的是谁
+      const onTop = await js<{ card: boolean; top: string }>(`(() => {
+        const card = document.querySelector('.cards > *')
+        if (!card) return { card: false, top: '没有卡片' }
+        const vs = [...document.querySelectorAll('video')]
+        vs.forEach((v) => (v.style.pointerEvents = 'auto'))
+        const b = card.getBoundingClientRect()
+        const el = document.elementFromPoint(b.left + b.width / 2, b.top + Math.min(b.height / 2, 40))
+        vs.forEach((v) => (v.style.pointerEvents = ''))
+        return { card: !!el && card.contains(el), top: el ? el.tagName + '.' + el.className : '无' }
+      })()`)
+      if (!onTop.card) throw new Error(`待办卡被盖住了，卡片位置最上面的是 ${onTop.top}`)
+      const st = player.status()
+      return {
+        first,
+        sequence: seen.slice(mark).map((x) => x.clip),
+        window: `${got.vw}×${got.vh}`,
+        rectErrPx: Math.round(err * 100) / 100,
+        cardOnTop: onTop.top,
+        gapsMs: seen.slice(mark).map((x) => x.gapMs),
+        stalls: st.stalls,
+        bgLoops: player.bgLoops.length,
+      }
+    } finally {
+      off()
+      player.debug({ kind: 'rate', rate: 1 })
+      player.debug({ kind: 'time', time: null })
+      ctx.desktop.stop()
     }
   })
 

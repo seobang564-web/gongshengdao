@@ -1,0 +1,33 @@
+DPI before change=96
+DPI after change=120
+Chrome_WidgetWin_1 0,0,1920,1080
+Chrome_RenderWidgetHostHWND 0,0,1920,1080
+Mouse 125 1481,186
+
+clientX clientY screenX screenY tag   type     row
+------- ------- ------- ------- ---   ----     ---
+   1185     149       0       0 path           20:35–20:50DPI-Center
+   1185     149       0       0 path           20:35–20:50DPI-Center
+   1185     149       0       0 INPUT checkbox 20:35–20:50DPI-Center
+   1185     149       0       0 INPUT checkbox 20:35–20:50DPI-Center
+
+Confirmed DPI-Center
+DPI before change=120
+DPI after change=96
+Chrome_WidgetWin_1 0,0,1920,1080
+Chrome_RenderWidgetHostHWND 0,0,1920,1080
+Mouse 100-back 1569,203
+
+clientX clientY screenX screenY tag   type     row
+------- ------- ------- ------- ---   ----     ---
+   1569     203       0       0 svg            20:50–21:05DPI-Back
+   1569     203       0       0 svg            20:50–21:05DPI-Back
+   1569     203       0       0 svg            20:50–21:05DPI-Back
+   1569     203       0       0 INPUT checkbox 20:50–21:05DPI-Back
+   1569     203       0       0 INPUT checkbox 20:50–21:05DPI-Back
+   1569     203       0       0 INPUT checkbox 20:50–21:05DPI-Back
+
+Confirmed DPI-Back
+('DPI-Edge', 'done', 0)
+('DPI-Center', 'done', 0)
+('DPI-Back', 'done', 0)

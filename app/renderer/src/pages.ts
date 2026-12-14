@@ -30,6 +30,8 @@ export interface SettingsPage {
   component?: () => Promise<Component>
   branch?: string
   todo?: string[]
+  /** 只在开发版 / GSD_DESKTOP_DEBUG=1 时显示（看 player:status 的 debug） */
+  debugOnly?: boolean
 }
 
 export const SETTINGS_PAGES: SettingsPage[] = [
@@ -85,8 +87,14 @@ export const SETTINGS_PAGES: SettingsPage[] = [
     path: 'assets',
     title: '资源目录',
     summary: '岛屿、教室、木屋三个场景的视频放在哪个文件夹（视频不随安装包分发）。',
-    branch: '13 号 feat/player',
-    todo: ['选择资源目录', '检查三份片段清单是否齐全'],
+    component: () => import('./settings/MediaPage.vue'),
+  },
+  {
+    path: 'player',
+    title: '桌面播放器',
+    summary: '调试：看状态机在播什么、手动触发事件、切时段和场景、自动验收。',
+    component: () => import('./settings/PlayerDebugPage.vue'),
+    debugOnly: true,
   },
   {
     path: 'diag',

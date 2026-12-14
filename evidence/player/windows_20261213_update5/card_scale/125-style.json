@@ -1,0 +1,66 @@
+{
+  ".layers": {
+    "zIndex": "0",
+    "isolation": "isolate",
+    "opacity": "1",
+    "visibility": "visible",
+    "bounds": {
+      "x": 0,
+      "y": 0,
+      "width": 1536,
+      "height": 864,
+      "top": 0,
+      "right": 1536,
+      "bottom": 864,
+      "left": 0
+    }
+  },
+  ".cards": {
+    "zIndex": "1",
+    "isolation": "auto",
+    "opacity": "1",
+    "visibility": "visible",
+    "bounds": {
+      "x": 1152,
+      "y": 24,
+      "width": 360,
+      "height": 222,
+      "top": 24,
+      "right": 1512,
+      "bottom": 246,
+      "left": 1152
+    }
+  },
+  ".todo-card": {
+    "zIndex": "auto",
+    "isolation": "auto",
+    "opacity": "1",
+    "visibility": "visible",
+    "bounds": {
+      "x": 1152,
+      "y": 24,
+      "width": 360,
+      "height": 222,
+      "top": 24,
+      "right": 1512,
+      "bottom": 246,
+      "left": 1152
+    }
+  },
+  ".debug": {
+    "zIndex": "1",
+    "isolation": "auto",
+    "opacity": "1",
+    "visibility": "visible",
+    "bounds": {
+      "x": 12,
+      "y": 776.7999877929688,
+      "width": 351.9375,
+      "height": 27.200000762939453,
+      "top": 776.7999877929688,
+      "right": 363.9375,
+      "bottom": 803.9999885559082,
+      "left": 12
+    }
+  }
+}
