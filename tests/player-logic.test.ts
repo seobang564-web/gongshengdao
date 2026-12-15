@@ -441,10 +441,11 @@ describe('木屋', () => {
       'A4_sit',
       'B1_study@E_monitor',
       'B6_smile@E_monitor',
-      'B6_smile@E_monitor',
+      // 连着完成的几项排队：一圈 B1 之后播一次 B6（14 号改的；机位在 B1 圈边界换）
+      'B1_study@E_monitor',
       'B6_smile@E_monitor',
       'B1_study@A_right34',
-      'B1_study@A_right34',
+      'B6_smile@A_right34',
       'B1_study@A_right34',
       'A4_up',
       'W_desk_bed',
@@ -484,12 +485,15 @@ describe('Segment 与帧的换算', () => {
     expect(seg).toMatchObject({ seq: 7, src: 'gsd-media://island/A1_idle_noon.webm', rect: { x: 919, y: 647, w: 724, h: 324 }, frames: 192 })
     expect(seg.cross).toEqual({ src: 'gsd-media://island/A1_idle_morning.webm', rect: { x: 582, y: 517, w: 1060, h: 630 }, frames: 24 })
     expect(seg.bg.src).toBe('gsd-media://island/bg_noon.mp4')
-    const d2 = toSegment(decideCabin({ ...initialCabin(), clip: 'D2_sleep', hidden: false }, ALL), ALL, 1, url)!
-    expect([d2.fadeIn, d2.fadeOut]).toEqual([12, 12])
+    // D2 睡着的每一圈不淡（14 号修）；进场、起床那一圈才由状态机给淡入 / 淡出
+    const d2 = toSegment(decideCabin({ ...initialCabin('sleep'), clip: 'D2_sleep', hidden: false }, ALL), ALL, 1, url)!
+    expect([d2.fadeIn, d2.fadeOut]).toEqual([0, 0])
+    const wake = toSegment(decideCabin({ ...initialCabin('wake'), clip: 'D2_sleep', hidden: false }, ALL), ALL, 1, url)!
+    expect([wake.fadeIn, wake.fadeOut]).toEqual([0, 12])
     // 窗口重建后从中间接着播：不再淡入
     const mid = toSegment(decideCabin({ ...initialCabin(), clip: 'D2_sleep', hidden: false }, ALL), ALL, 1, url, 50)!
     expect([mid.fadeIn, mid.startFrame]).toEqual([0, 50])
-    const blank = toSegment({ ...s[0]!.d, clip: null }, ISLAND, 2, url)!
+    const blank = toSegment({ ...s[0]!.d, clip: null, phaseLock: true }, ISLAND, 2, url)!
     expect(blank).toMatchObject({ src: null, frames: 192, phaseLock: true })
   })
   it('帧号、seek、淡入淡出、交叉淡化、重建后估帧', () => {

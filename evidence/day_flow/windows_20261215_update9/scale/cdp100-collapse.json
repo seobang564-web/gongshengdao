@@ -1,0 +1,44 @@
+{
+  "text": "今日 · 5 段没勾\n壁纸层 · 播放 · 背景 24 fps · 人物 24 fps · 丢帧 4 · 鼠标 native",
+  "dpr": 1,
+  "w": 1920,
+  "h": 1080,
+  "sx": 0,
+  "sy": 0,
+  "focus": true,
+  "active": "BODY",
+  "buttons": [
+    {
+      "text": "今日 · 5 段没勾",
+      "id": "cards-expand",
+      "b": {
+        "x": 1757.75,
+        "y": 24,
+        "w": 138.25,
+        "h": 42
+      }
+    }
+  ],
+  "fields": [],
+  "rows": [],
+  "cards": {
+    "x": 1757.75,
+    "y": 24,
+    "w": 138.25,
+    "h": 42
+  },
+  "cardcls": "cards at-tr collapsed",
+  "vids": [
+    "bg_night.mp4",
+    "C3_fire_loop_night.webm"
+  ],
+  "events": [
+    {
+      "x": 1867,
+      "y": 37,
+      "t": 1797334823513,
+      "tag": "BUTTON",
+      "type": "button"
+    }
+  ]
+}

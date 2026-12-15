@@ -97,6 +97,8 @@ class Slot {
     el.playsInline = true
     el.preload = 'auto'
     el.disableRemotePlayback = true
+    // 14 号：要读人物层的像素（点人物、找头顶），协议给了跨域头，这里按跨域取，画布才不会被「污染」
+    el.crossOrigin = 'anonymous'
     el.className = cls
     el.style.opacity = '0'
     parent.appendChild(el)
@@ -156,6 +158,11 @@ class Slot {
 
 interface Geo {
   rect(r: { x: number; y: number; w: number; h: number } | null): { left: number; top: number; width: number; height: number }
+}
+
+/** 系统开了「减弱动态效果」（styles.css 末尾把过渡、动画都清零） */
+function reducedMotion(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 // —— 背景 ——
@@ -778,6 +785,15 @@ class LayerTrack {
 
 const fileOf = (src: string | null) => (src ? decodeURIComponent(src.split('/').pop() ?? '') : '')
 
+/** 人物在页面上的位置：头顶中心 (x, top)、脚底 bottom；exact = 按像素算的（false = 按人物层的框估的） */
+export interface Figure {
+  x: number
+  top: number
+  bottom: number
+  scene: string
+  exact: boolean
+}
+
 export interface ClipPlayerOptions {
   report: (r: StartedReport) => void
   /** 画面原始尺寸（清单的 resolution） */
@@ -844,14 +860,17 @@ export class ClipPlayer {
     const bgFrame = first.bg.mode === 'restart' && cmd.reason !== 'resume' ? 0 : cmd.bgFrame
     const [bgSlot, ...loaded] = await Promise.all([this.bg.hardSet(first.bg.src, bgFrame), ...cmd.segments.map((s) => this.layers.get(s.layer)!.load(s))])
     if (token !== this.resetToken) return
-    if (bgSlot) this.bg.commitHard(bgSlot, bgFrame, cmd.fade)
+    // 换场景时背景、旧人物用 CSS 过渡淡入淡出。系统开了「减弱动态效果」时全局规则把过渡清零，新的一下子盖满，
+    // 旧的却还在下面播 0.5 秒、帧全算成丢帧（Windows 12-15 复测：每次换场景多 12 帧）：这时直接切，旧的马上停
+    const cssFade = reducedMotion() ? 0 : cmd.fade
+    if (bgSlot) this.bg.commitHard(bgSlot, bgFrame, cssFade)
     const used = new Set(cmd.segments.map((s) => s.layer))
-    for (const [id, l] of this.layers) if (!used.has(id)) l.clear(cmd.fade)
+    for (const [id, l] of this.layers) if (!used.has(id)) l.clear(cssFade)
     cmd.segments.forEach((seg, i) => {
       const l = this.layers.get(seg.layer)!
       const r = loaded[i]!
       // 换场景时旧人物用 CSS 淡出；新的一段按自己的 fadeIn（逐帧）
-      l.start({ ...seg, bg: { ...seg.bg, src: this.bg.src ?? seg.bg.src, mode: 'continue' } }, r.ok ? r.slot : null, null, cmd.fade)
+      l.start({ ...seg, bg: { ...seg.bg, src: this.bg.src ?? seg.bg.src, mode: 'continue' } }, r.ok ? r.slot : null, null, cssFade)
       if (!r.ok) r.slot?.hide()
     })
   }
@@ -911,6 +930,116 @@ export class ClipPlayer {
   /** 调试：每条轨道的状态（自动验收没过时附在结果里） */
   debugState() {
     return { playing: this.playing, rate: this.rate, bg: this.bg.debug(), layers: Object.fromEntries([...this.layers].map(([id, l]) => [id, l.debug()])) }
+  }
+
+  // —— 14 号：点人物、找头顶 ——
+
+  private pix: CanvasRenderingContext2D | null = null
+  /** 读像素被拒（视频没按跨域取到）：退回按人物层的框估 */
+  pixelsBlocked = false
+  private canvas(w: number, h: number): CanvasRenderingContext2D | null {
+    if (!this.pix) {
+      const c = document.createElement('canvas')
+      this.pix = c.getContext('2d', { willReadFrequently: true })
+    }
+    const ctx = this.pix
+    if (!ctx) return null
+    if (ctx.canvas.width !== w || ctx.canvas.height !== h) {
+      ctx.canvas.width = w
+      ctx.canvas.height = h
+    }
+    ctx.clearRect(0, 0, w, h)
+    return ctx
+  }
+
+  /** 某一层现在画在页面上的视频（不在画面里 / 淡没了是 null） */
+  private shown(layer: LayerId): { el: HTMLVideoElement; rect: DOMRect; scene: string } | null {
+    const l = this.layers.get(layer)
+    const slot = l?.cur?.slot
+    if (!l?.cur || !slot || slot.role !== 'current') return null
+    if (Number(slot.el.style.opacity || '1') < 0.3 || !slot.el.videoWidth) return null
+    return { el: slot.el, rect: slot.el.getBoundingClientRect(), scene: l.cur.seg.scene }
+  }
+
+  /** 页面上 (x, y) 点到了哪一层的人物（看那几个像素透不透明）；老师在上面先看 */
+  hitTest(x: number, y: number): LayerId | null {
+    for (const layer of ['teacher', 'elaina'] as LayerId[]) {
+      const s = this.shown(layer)
+      if (!s) continue
+      const { el, rect } = s
+      if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) continue
+      const u = (x - rect.left) / rect.width
+      const v = (y - rect.top) / rect.height
+      if (!this.pixelsBlocked) {
+        try {
+          // 点周围 7×7 个源像素：手指不用点得那么准
+          const ctx = this.canvas(7, 7)
+          if (ctx) {
+            ctx.drawImage(el, u * el.videoWidth - 3, v * el.videoHeight - 3, 7, 7, 0, 0, 7, 7)
+            const d = ctx.getImageData(0, 0, 7, 7).data
+            for (let i = 3; i < d.length; i += 4) if (d[i]! > 60) return layer
+            continue
+          }
+        } catch {
+          this.pixelsBlocked = true
+        }
+      }
+      // 读不了像素：人物层中间那块算
+      if (u > 0.3 && u < 0.7 && v > 0.1 && v < 0.9) return layer
+    }
+    return null
+  }
+
+  private figCache = new Map<LayerId, { at: number; fig: Figure | null }>()
+  /** 人物头顶在页面上的位置（气泡、「和她聊天」的提示用）；半秒算一次 */
+  figure(layer: LayerId): Figure | null {
+    const now = performance.now()
+    const c = this.figCache.get(layer)
+    if (c && now - c.at < 500) return c.fig
+    const fig = this.measure(layer)
+    this.figCache.set(layer, { at: now, fig })
+    return fig
+  }
+
+  private measure(layer: LayerId): Figure | null {
+    const s = this.shown(layer)
+    if (!s) return null
+    const { el, rect, scene } = s
+    const fallback = { x: rect.left + rect.width / 2, top: rect.top + rect.height * 0.08, bottom: rect.top + rect.height * 0.9, scene, exact: false }
+    if (this.pixelsBlocked) return fallback
+    try {
+      const W = 96
+      const H = Math.max(1, Math.round((W * el.videoHeight) / el.videoWidth))
+      const ctx = this.canvas(W, H)
+      if (!ctx) return fallback
+      ctx.drawImage(el, 0, 0, W, H)
+      const d = ctx.getImageData(0, 0, W, H).data
+      let top = -1
+      let bottom = -1
+      for (let y = 0; y < H; y++)
+        for (let x = 0; x < W; x++)
+          if (d[(y * W + x) * 4 + 3]! > 128) {
+            if (top < 0) top = y
+            bottom = y
+            break
+          }
+      if (top < 0) return null
+      // 头顶那一截（往下 12% 的人物高度）里不透明像素的平均横坐标 = 头的中心
+      const band = Math.max(1, Math.round((bottom - top) * 0.12))
+      let sx = 0
+      let n = 0
+      for (let y = top; y <= Math.min(H - 1, top + band); y++)
+        for (let x = 0; x < W; x++)
+          if (d[(y * W + x) * 4 + 3]! > 128) {
+            sx += x
+            n++
+          }
+      const cx = n ? sx / n : W / 2
+      return { x: rect.left + (cx / W) * rect.width, top: rect.top + (top / H) * rect.height, bottom: rect.top + ((bottom + 1) / H) * rect.height, scene, exact: true }
+    } catch {
+      this.pixelsBlocked = true
+      return fallback
+    }
   }
 
   /** 调试 / smoke：各层在页面上的位置 */

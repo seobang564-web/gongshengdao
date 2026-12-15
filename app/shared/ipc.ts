@@ -4,7 +4,8 @@
  * 新功能要加通道：在 IpcInvokeMap 里加一行，主进程 ipc.ts 里注册处理函数，类型会自动对上。
  */
 import type { MemcheckReport, PersonaView } from './memory'
-import type { DesktopEvent, DesktopLayout, DesktopStats, PlayState, ProbeAnswer, ProbeView } from './desktop'
+import type { CardCorner, DesktopEvent, DesktopLayout, DesktopStats, PlayState, PopupAnchor, PopupClosed, PopupRequest, ProbeAnswer, ProbeView } from './desktop'
+import type { DayFlowView } from './dayflow'
 import type { Appearance } from './appearance'
 import type { HomeMedia, MediaDirStatus, PlayerCommand, PlayerDebugAction, PlayerStatus, SceneId, StartedReport } from './player'
 import type { AppEvent } from './events'
@@ -203,6 +204,18 @@ export interface IpcInvokeMap {
   'desktop:stats': { args: [stats: DesktopStats]; result: void }
   /** 从桌面打开主窗口的某一页（桌面上没有键盘，录入都在主窗口） */
   'desktop:openMain': { args: [path: string]; result: void }
+  /** 14 号：桌面页弹浮层（「整个写完了吗」、重排确认卡、点人物的输入条），贴在桌面图标上面 */
+  'desktop:popup': { args: [req: PopupRequest, anchor: PopupAnchor]; result: void }
+  /** 14 号：卡片的角、收起 */
+  'desktop:cards': { args: [patch: { corner?: CardCorner; collapsed?: boolean }]; result: void }
+  /** 14 号：浮层页面要它的内容；没有是 null */
+  'popup:get': { args: []; result: PopupRequest | null }
+  /** 浮层页面按内容高度改窗口大小 */
+  'popup:resize': { args: [height: number]; result: void }
+  /** 浮层答完了（关掉；结果告诉桌面页） */
+  'popup:done': { args: [result: PopupClosed['result']]; result: void }
+  /** 14 号：现在的日程状态（起床 / 空闲 / 上课 / 学习 / 睡觉）；变了另有 schedule_state 事件 */
+  'dayflow:get': { args: []; result: DayFlowView }
   /** 实机验证工具（ADR-008 清单）：现在的进度；不在验证模式是 null */
   'probe:get': { args: []; result: ProbeView | null }
   /** 验证面板上的按钮：做完了 / 看到了 / 没看到 / 跳过 */
@@ -290,6 +303,12 @@ export const IPC_CHANNELS = [
   'desktop:hello',
   'desktop:stats',
   'desktop:openMain',
+  'desktop:popup',
+  'desktop:cards',
+  'popup:get',
+  'popup:resize',
+  'popup:done',
+  'dayflow:get',
   'probe:get',
   'probe:answer',
   'player:hello',

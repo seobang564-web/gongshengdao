@@ -1,0 +1,35 @@
+{
+  "text": "晚安模式\n收起\n晚安\n\n明天第一节 08:00 测试课 · A101\n\n今天还有 2 段没勾，明早起来再看。\n\n壁纸层 · 播放 · 背景 24 fps · 人物 24 fps · 丢帧 0 · 鼠标 native",
+  "dpr": 1,
+  "w": 1920,
+  "h": 1080,
+  "sx": 0,
+  "sy": 0,
+  "focus": false,
+  "active": "BODY",
+  "buttons": [
+    {
+      "text": "收起",
+      "id": "cards-collapse",
+      "b": {
+        "x": 1842,
+        "y": 24,
+        "w": 50,
+        "h": 25.1875
+      }
+    }
+  ],
+  "fields": [],
+  "rows": [],
+  "cards": {
+    "x": 1536,
+    "y": 24,
+    "w": 360,
+    "h": 169.171875
+  },
+  "cardcls": "cards at-tr",
+  "vids": [
+    "bg_cabin_late.mp4",
+    "D2_sleep.webm"
+  ]
+}

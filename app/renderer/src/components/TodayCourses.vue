@@ -102,6 +102,7 @@ const termStart = computed(() => (timetable.value?.week1Monday ? shortDate(timet
 <style scoped>
 .today {
   padding: 14px 18px;
+  container-type: inline-size;
 }
 header {
   display: flex;
@@ -196,5 +197,17 @@ li.gone .name {
 }
 .flag:empty {
   display: none;
+}
+/* 窄的时候（桌面卡片约 360 px）：教室、节次换到第二行，课名不被挤成一个字（Windows 12-15 复测） */
+@container (max-width: 420px) {
+  li {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 2px 10px;
+  }
+  .where {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    font-size: 12.5px;
+  }
 }
 </style>

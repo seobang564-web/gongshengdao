@@ -1,0 +1,13 @@
+{
+  "steps": 10000,
+  "stateChanges": 325,
+  "events": 288,
+  "sceneSwitches": 227,
+  "maxStepsToGoal": 0,
+  "byScene": {
+    "island": 3738,
+    "cabin": 4524,
+    "classroom": 1965
+  },
+  "errors": []
+}

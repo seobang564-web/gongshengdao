@@ -14,6 +14,7 @@ import {
   isDesktopClass,
   macOnDesktop,
   normalizeDesktopConfig,
+  popupBounds,
   playState,
   PointerTracker,
   resolveMode,
@@ -301,8 +302,12 @@ describe('鼠标转发', () => {
 describe('窗口模式', () => {
   const cfg = normalizeDesktopConfig(undefined)
   it('设置读不出来用默认', () => {
-    expect(cfg).toEqual({ mode: 'auto', paused: false, fakeBattery: false })
+    expect(cfg).toEqual({ mode: 'auto', paused: false, fakeBattery: false, corner: 'tr', collapsed: false })
     expect(normalizeDesktopConfig({ mode: 'x', paused: 1 })).toEqual(cfg)
+  })
+  it('14 号：卡片的角只认四个，收起只认 true', () => {
+    expect(normalizeDesktopConfig({ corner: 'bl', collapsed: true })).toMatchObject({ corner: 'bl', collapsed: true })
+    expect(normalizeDesktopConfig({ corner: 'middle', collapsed: 'yes' })).toMatchObject({ corner: 'tr', collapsed: false })
   })
   it('auto：打包版贴桌面，开发版普通窗口；环境变量优先，只认这个系统支持的', () => {
     expect(resolveMode({ platform: 'win32', packaged: true, config: cfg })).toBe('wallpaper')
@@ -341,4 +346,21 @@ describe.runIf(recorded.length > 0)('真机录下的窗口树', () => {
       }
     })
   }
+})
+
+describe('浮层位置（14 号）', () => {
+  const work = { x: 0, y: 25, width: 1440, height: 875 }
+  const origin = { x: 0, y: 0 }
+  it('卡片在右上：浮层放在卡片左边，顶对齐', () => {
+    const b = popupBounds({ x: 1056, y: 49, width: 360, height: 240, side: 'left' }, { width: 400, height: 260 }, origin, work)
+    expect(b).toEqual({ x: 1056 - 400 - 12, y: 49, width: 400, height: 260 })
+  })
+  it('人物头顶：居中放在上面；太靠边、太靠上就夹进工作区', () => {
+    expect(popupBounds({ x: 700, y: 400, width: 80, height: 8, side: 'above' }, { width: 460, height: 120 }, origin, work)).toEqual({ x: 510, y: 268, width: 460, height: 120 })
+    expect(popupBounds({ x: 10, y: 30, width: 80, height: 8, side: 'above' }, { width: 460, height: 120 }, origin, work)).toEqual({ x: 8, y: 33, width: 460, height: 120 })
+  })
+  it('主显示器不在原点：加上显示器左上角', () => {
+    const b = popupBounds({ x: 100, y: 100, width: 300, height: 200, side: 'right' }, { width: 400, height: 260 }, { x: -1920, y: 0 }, { x: -1920, y: 0, width: 1920, height: 1040 })
+    expect(b).toEqual({ x: -1920 + 100 + 300 + 12, y: 100, width: 400, height: 260 })
+  })
 })

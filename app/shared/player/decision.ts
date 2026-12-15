@@ -3,6 +3,7 @@
  * （文件地址、位置、帧数）推给桌面页。
  */
 import { FPS, LOOP_FRAMES, playerFades, viewOf, type IslandTime, type LayerId, type SceneId, type SceneManifest } from './manifest'
+import type { CabinEntry } from './cabin'
 
 /** 片段的淡入淡出、和上一段交叉淡化、换背景都按帧算（暂停时不走） */
 export const ENTER_FADE = 12
@@ -36,6 +37,14 @@ export interface Decision {
   serves: number | null
   /** 调试面板 / 日志看的一句话 */
   why: string
+  /** 14 号：这段空场开始时切到别的场景（人物已经不在画面里） */
+  exit?: ExitTarget | null
+}
+
+/** 换到哪个场景、从哪里进（木屋） */
+export interface ExitTarget {
+  scene: SceneId
+  entry: CabinEntry
 }
 
 export type Manifests = Partial<Record<string, SceneManifest>>
@@ -78,7 +87,8 @@ export interface Segment {
 export function toSegment(d: Decision, manifests: Manifests, seq: number, urlOf: UrlOf, startFrame = 0): Segment | null {
   const bg = { ...d.bg, src: urlOf(d.scene, d.bg.file) }
   if (d.clip === null)
-    return { seq, scene: d.scene, variant: d.variant, layer: d.layer, clip: null, cam: d.cam, src: null, rect: null, frames: LOOP_FRAMES, loop: false, fadeIn: 0, fadeOut: 0, phaseLock: true, bg, cross: null, startFrame: 0, why: d.why }
+    // 空场：phaseLock 的等背景转回第 1 帧才开始（「空一圈」）；14 号换场景用的空场马上开始（人物已经淡出了）
+    return { seq, scene: d.scene, variant: d.variant, layer: d.layer, clip: null, cam: d.cam, src: null, rect: null, frames: LOOP_FRAMES, loop: false, fadeIn: 0, fadeOut: 0, phaseLock: d.phaseLock, bg, cross: null, startFrame: 0, why: d.why }
   const m = manifests[d.variant]
   const c = m?.clips[d.clip]
   if (!m || !c) return null
@@ -91,7 +101,9 @@ export function toSegment(d: Decision, manifests: Manifests, seq: number, urlOf:
       cross = { src: urlOf(d.scene, ov.file), rect: { x: ov.x, y: ov.y, w: ov.w, h: ov.h }, frames: d.crossFrom.frames }
     }
   }
-  const fades = playerFades(c)
+  // 播放器做的淡入淡出（木屋 D2）：一次性片段按清单；循环片段只在进场 / 出场那一圈做，由状态机在 Decision 里给
+  // （13 号把清单的 12 帧套到了每一圈上，睡着时每 8 秒淡出淡入一次；14 号修）
+  const fades = c.loop ? { fadeIn: 0, fadeOut: 0 } : playerFades(c)
   return {
     seq,
     scene: d.scene,
@@ -128,7 +140,9 @@ export function sameDecision(a: Decision | null | undefined, b: Decision | null 
     (a.crossFrom?.variant ?? null) === (b.crossFrom?.variant ?? null) &&
     a.bg.file === b.bg.file &&
     a.bg.mode === b.bg.mode &&
-    a.bg.fade === b.bg.fade
+    a.bg.fade === b.bg.fade &&
+    (a.exit?.scene ?? null) === (b.exit?.scene ?? null) &&
+    (a.exit?.entry ?? null) === (b.exit?.entry ?? null)
   )
 }
 

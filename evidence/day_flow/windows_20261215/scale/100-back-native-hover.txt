@@ -1,0 +1,12 @@
+[
+  [ 'mousemove', 1185, 525, 'INPUT' ],
+  [ 'pointerdown', 1185, 525, 'path' ],
+  [ 'mousedown', 1185, 525, 'path' ],
+  [ 'pointerup', 1185, 525, 'path' ],
+  [ 'mouseup', 1185, 525, 'path' ],
+  [ 'click', 1185, 525, 'path' ],
+  [ 'click', 1185, 525, 'INPUT' ],
+  [ 'mousemove', 960, 540, 'DIV' ],
+  [ 'mousemove', 960, 540, 'DIV' ],
+  [ 'mousemove', 1569, 688, 'INPUT' ]
+]

@@ -5,6 +5,8 @@
  *   全部做完：汇总背景每一圈的帧数和回绕间隔（SPEC-DS-3）、每次换段的等待和间隔（画面连续），写 JSON
  * 开发版写进仓库 evidence/player/，打包版写到桌面「共生岛播放器验证」。只有片段名、帧数、毫秒，没有画面。
  * 全程按真实速度播，大约 6 分钟；桌面要露着（被挡住会暂停，等的时间会超时）。
+ * 14 号加了「一天」几步（DAY_STEPS）：强制日程状态走 早空闲 → 上课 → 下课 → 学习（B6 两次）→ 夜篝火 → 截止风险进屋 → 睡觉 → 起床回岛，
+ * 看场景之间「淡出 → 空场 → 淡入」，再加约 5 分钟。13 号那几步手动切场景，跑之前先关掉场景串联。
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -230,6 +232,105 @@ const STEPS: StepDef[] = [
   },
 ]
 
+/** 从 mark 起这一层按顺序出现过 want 里的每一项（中间可以夹别的：多转一圈循环、过渡） */
+function inOrder(xs: Seen[], want: ((s: Seen) => boolean)[]): number {
+  let k = 0
+  for (const x of xs) if (k < want.length && want[k]!(x)) k++
+  return k
+}
+const clip = (name: string | null, scene?: string) => (s: Seen) => s.d.clip === name && (!scene || s.d.scene === scene)
+const fadedOut = (s: Seen) => s.d.clip !== null && s.d.fadeOut > 0
+const fadedIn = (scene: string) => (s: Seen) => s.d.scene === scene && s.d.clip !== null && s.d.fadeIn > 0
+
+/** 14 号「一天」：强制日程状态，看人物淡出 → 空场 → 换场景淡入，以及到了新场景做什么 */
+const dayStep = (id: string, title: string, expect: string, setup: (h: Harness) => void, want: ((s: Seen) => boolean)[], timeoutS: number): StepDef => ({
+  id,
+  title,
+  expect,
+  run: async (h) => {
+    const mark = h.mark()
+    setup(h)
+    const ok = await h.until(() => inOrder(h.since(mark), want) === want.length, timeoutS * S)
+    const k = inOrder(h.since(mark), want)
+    return { ok, got: names(h.since(mark)), detail: ok ? undefined : `顺序对上 ${k}/${want.length}` }
+  },
+})
+
+const DAY_STEPS: StepDef[] = [
+  dayStep(
+    'day_idle_morning',
+    '一天 · 早上空闲（打开场景串联、强制早上）：在岛屿待机',
+    'A1_idle[morning]',
+    (h) => {
+      h.act({ kind: 'time', time: 'morning' })
+      h.act({ kind: 'state', state: 'idle' })
+    },
+    [(s) => s.d.scene === 'island' && s.d.clip === 'A1_idle' && s.d.variant === 'morning'],
+    30,
+  ),
+  dayStep('day_class', '一天 · 上课：岛上淡出 → 空场 → 魔法教室淡入，听课', '…（淡出）→ (空场) → B5_listen（淡入）', (h) => h.act({ kind: 'state', state: 'class' }), [fadedOut, clip(null), fadedIn('classroom')], 60),
+  dayStep('day_after_class', '一天 · 下课：教室淡出 → 空场 → 岛屿淡入待机', 'B5_listen（淡出）→ (空场) → A1_idle（淡入）', (h) => h.act({ kind: 'state', state: 'idle' }), [fadedOut, clip(null), fadedIn('island')], 60),
+  {
+    id: 'day_study',
+    title: '一天 · 学习：岛上淡出 → 木屋进门坐下学习；完成两项 → 两次 B6',
+    expect: '…（淡出）→ (空场) → W_door_desk → A4_sit → B1_study → B6_smile → B1_study → B6_smile',
+    run: async (h) => {
+      const mark = h.mark()
+      h.act({ kind: 'state', state: 'study' })
+      const st = await waitClip(h, mark, clip('B1_study', 'cabin'), 60)
+      if (!st.ok) return st
+      h.act({ kind: 'event', event: 'task_done' })
+      const one = await h.until(() => h.since(mark).filter(clip('B6_smile')).length >= 1, 40 * S)
+      if (!one) return { ok: false, got: names(h.since(mark)), detail: '第一次完成没有 B6' }
+      h.act({ kind: 'event', event: 'task_done' })
+      const two = await h.until(() => h.since(mark).filter(clip('B6_smile')).length >= 2, 40 * S)
+      const want = [fadedOut, clip(null), clip('W_door_desk'), clip('A4_sit'), clip('B1_study'), clip('B6_smile'), clip('B1_study'), clip('B6_smile')]
+      const k = inOrder(h.since(mark), want)
+      return { ok: two && k === want.length, got: names(h.since(mark)), detail: k === want.length ? undefined : `顺序对上 ${k}/${want.length}` }
+    },
+  },
+  dayStep(
+    'day_night_fire',
+    '一天 · 晚上空闲（强制夜）：起身出门 → 岛上淡入 → 去篝火坐',
+    'A4_up（淡出）→ (空场) → 岛屿淡入 → C3_fire_loop',
+    (h) => {
+      h.act({ kind: 'time', time: 'night' })
+      h.act({ kind: 'state', state: 'idle' })
+    },
+    [fadedOut, clip(null), fadedIn('island'), clip('C3_fire_loop', 'island')],
+    90,
+  ),
+  dayStep(
+    'day_risk',
+    '一天 · 截止风险（夜里坐着）：起身小跑回屋 → 木屋进门学习（不再空一圈回岛）',
+    'C3_fire_out → B4_rush → (空场) → W_door_desk → A4_sit → B1_study',
+    (h) => h.act({ kind: 'event', event: 'deadline_risk' }),
+    [clip('C3_fire_out'), clip('B4_rush'), clip(null), clip('W_door_desk', 'cabin'), clip('A4_sit'), clip('B1_study')],
+    90,
+  ),
+  dayStep(
+    'day_sleep',
+    '一天 · 睡觉：起身走到床边，D2 淡入（晚安模式）',
+    'A4_up → W_desk_bed → D2_sleep（淡入）',
+    (h) => h.act({ kind: 'state', state: 'sleep' }),
+    [clip('A4_up'), clip('W_desk_bed'), (s) => s.d.clip === 'D2_sleep' && s.d.fadeIn > 0],
+    60,
+  ),
+  dayStep(
+    'day_wake',
+    '一天 · 起床（强制早上）：D2 淡出 → 拉窗帘、戴帽、出门 → 岛上淡入',
+    'D2_sleep（淡出）→ W_bed_window → G6_curtain → W_window_hat → G5_hat → W_hat_door → (空场) → 岛屿淡入',
+    (h) => {
+      h.act({ kind: 'time', time: 'morning' })
+      h.act({ kind: 'state', state: 'wake' })
+    },
+    [(s) => s.d.clip === 'D2_sleep' && s.d.fadeOut > 0, clip('W_bed_window'), clip('G6_curtain'), clip('W_window_hat'), clip('G5_hat'), clip('W_hat_door'), clip(null), fadedIn('island')],
+    120,
+  ),
+]
+
+const ALL_STEPS: StepDef[] = [...STEPS, ...DAY_STEPS]
+
 /** 桌面窗口每秒的计数（desktop/monitor.ts 的时间线，只取用得着的几列） */
 export interface PerfPoint {
   t: number
@@ -261,7 +362,7 @@ export function perfSummary(points: PerfPoint[], since: number) {
 }
 
 export class PlayerAcceptance {
-  private steps: AcceptanceStep[] = STEPS.map((s) => ({ id: s.id, title: s.title, status: 'pending', expect: s.expect, got: '', detail: '' }))
+  private steps: AcceptanceStep[] = ALL_STEPS.map((s) => ({ id: s.id, title: s.title, status: 'pending', expect: s.expect, got: '', detail: '' }))
   private running = false
   private cancel = false
   private file: string | null = null
@@ -293,7 +394,7 @@ export class PlayerAcceptance {
     this.cancel = false
     this.file = null
     const startedAt = Date.now()
-    this.steps = STEPS.map((s) => ({ id: s.id, title: s.title, status: 'pending', expect: s.expect, got: '', detail: '' }))
+    this.steps = ALL_STEPS.map((s) => ({ id: s.id, title: s.title, status: 'pending', expect: s.expect, got: '', detail: '' }))
     const h = new Harness(this.o.player, () => this.cancel)
     const off = this.o.player.onStarted((e) => h.push({ layer: e.layer, d: e.d, prev: e.report.prev, at: Date.now() }))
     const loopsBefore = this.o.player.bgLoops.length
@@ -301,7 +402,9 @@ export class PlayerAcceptance {
     if (this.o.rate) this.o.player.debug({ kind: 'rate', rate: this.o.rate })
     this.o.log.info('player', '自动验收开始')
     try {
-      for (const [i, def] of STEPS.entries()) {
+      // 13 号的步骤手动切场景（场景串联关着），14 号的「一天」再打开
+      this.o.player.debug({ kind: 'flow', on: false })
+      for (const [i, def] of ALL_STEPS.entries()) {
         const st = this.steps[i]!
         if (this.cancel) {
           st.status = 'skip'
@@ -323,6 +426,10 @@ export class PlayerAcceptance {
     } finally {
       off()
       this.o.player.debug({ kind: 'time', time: null })
+      // 收尾：日程状态回到按真实时间算；场景串联关一下再开（清掉截止风险后的「学习 30 分钟」）
+      this.o.player.debug({ kind: 'state', state: null })
+      this.o.player.debug({ kind: 'flow', on: false })
+      this.o.player.debug({ kind: 'flow', on: true })
       if (this.o.rate) this.o.player.debug({ kind: 'rate', rate: 1 })
       this.running = false
     }
@@ -351,7 +458,7 @@ export class PlayerAcceptance {
         this.file,
         JSON.stringify(
           {
-            spec: 'SPEC-DS-9（岛屿部分）、SPEC-DS-2、SPEC-DS-3：调试面板「自动验收」',
+            spec: 'SPEC-DS-9（岛屿部分 + 14 号一天的场景串联）、SPEC-DS-2、SPEC-DS-3：调试面板「自动验收」',
             note: '只有片段名、帧数、毫秒；gapMs = 换段（背景转圈）那一下平均每帧的间隔（上一段最后一帧呈现 → 这一段头几帧，折成每帧；正常 ≈ 41.7 ms ÷ 倍速，60 Hz 屏幕上按 16.7 ms 一格取整）；presented 是这段实际呈现的帧数（等于 frames 就是一帧没掉）；stallMs = 到边界时下一段还没准备好、停在最后一帧等的时间',
             platform: `${process.platform} ${process.arch}`,
             mode: this.o.perf?.().mode ?? null,

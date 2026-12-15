@@ -3,6 +3,7 @@
  * Windows 在任务栏右下角，Mac 在菜单栏。图标是程序画的（小岛 + 一棵树），不用图片文件。
  */
 import { Menu, nativeImage, Tray, type MenuItemConstructorOptions, type NativeImage } from 'electron'
+import { CARD_CORNERS, CORNER_TEXT, type CardCorner } from '@shared/desktop'
 
 export interface TrayState {
   /** 贴在桌面上（false = 普通窗口） */
@@ -16,6 +17,8 @@ export interface TrayState {
   debug: boolean
   fakeBattery: boolean
   showStats: boolean
+  /** 14 号：卡片放在哪个角 */
+  corner: CardCorner
 }
 
 export interface TrayActions {
@@ -24,6 +27,7 @@ export interface TrayActions {
   setPaused(on: boolean): void
   setFakeBattery(on: boolean): void
   setShowStats(on: boolean): void
+  setCorner(c: CardCorner): void
   exportTimeline(): void
   quit(): void
 }
@@ -53,6 +57,10 @@ export class AppTray {
         click: (item) => a.setOnDesktop(item.checked),
       },
       { label: '暂停动画', type: 'checkbox', checked: s.paused, click: (item) => a.setPaused(item.checked) },
+      {
+        label: '卡片位置',
+        submenu: CARD_CORNERS.map((c) => ({ label: CORNER_TEXT[c], type: 'radio' as const, checked: s.corner === c, click: () => a.setCorner(c) })),
+      },
     ]
     if (s.fallbackReason) items.push({ label: `没能贴到桌面：${s.fallbackReason}`, enabled: false })
     if (s.debug) {

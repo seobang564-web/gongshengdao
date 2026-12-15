@@ -1,0 +1,81 @@
+{
+  "task": "完成数学作业",
+  "dpr": 1,
+  "x": 1569,
+  "y": 332,
+  "hover": {
+    "kind": "mousemove",
+    "x": 1569,
+    "y": 332,
+    "target": "INPUT",
+    "row": "19:55–20:10完成数学作业"
+  },
+  "matched": true,
+  "sent": true,
+  "opened": false,
+  "trace": [
+    {
+      "kind": "mousemove",
+      "x": 1549,
+      "y": 277,
+      "target": "SECTION",
+      "row": ""
+    },
+    {
+      "kind": "mousemove",
+      "x": 1579,
+      "y": 277,
+      "target": "INPUT",
+      "row": "19:40–19:55整理课堂笔记进行中"
+    },
+    {
+      "kind": "mousemove",
+      "x": 1579,
+      "y": 277,
+      "target": "SPAN",
+      "row": "19:40–19:55整理课堂笔记进行中"
+    },
+    {
+      "kind": "mousedown",
+      "x": 1579,
+      "y": 277,
+      "target": "SPAN",
+      "row": "19:40–19:55整理课堂笔记进行中"
+    },
+    {
+      "kind": "mouseup",
+      "x": 1579,
+      "y": 277,
+      "target": "SPAN",
+      "row": "19:40–19:55整理课堂笔记进行中"
+    },
+    {
+      "kind": "click",
+      "x": 1579,
+      "y": 277,
+      "target": "SPAN",
+      "row": "19:40–19:55整理课堂笔记进行中"
+    },
+    {
+      "kind": "click",
+      "x": 1579,
+      "y": 277,
+      "target": "INPUT",
+      "row": "19:40–19:55整理课堂笔记进行中"
+    },
+    {
+      "kind": "mousemove",
+      "x": 1539,
+      "y": 332,
+      "target": "SECTION",
+      "row": ""
+    },
+    {
+      "kind": "mousemove",
+      "x": 1569,
+      "y": 332,
+      "target": "INPUT",
+      "row": "19:55–20:10完成数学作业"
+    }
+  ]
+}

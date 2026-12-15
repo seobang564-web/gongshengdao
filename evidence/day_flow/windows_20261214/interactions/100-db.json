@@ -1,0 +1,72 @@
+{
+  "tasks": [
+    {
+      "id": 1,
+      "title": "DPI-Edge",
+      "estimate_min": 15,
+      "remaining_min": 21,
+      "status": "active"
+    },
+    {
+      "id": 2,
+      "title": "DPI-Center",
+      "estimate_min": 15,
+      "remaining_min": 15,
+      "status": "active"
+    },
+    {
+      "id": 3,
+      "title": "DPI-Back",
+      "estimate_min": 15,
+      "remaining_min": 15,
+      "status": "active"
+    }
+  ],
+  "blocks": [
+    {
+      "id": 1,
+      "task_id": 1,
+      "date": "2026-12-14",
+      "start_min": 1260,
+      "end_min": 1275,
+      "duration": 15,
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "task_id": 2,
+      "date": "2026-12-14",
+      "start_min": 1275,
+      "end_min": 1290,
+      "duration": 15,
+      "status": "planned"
+    },
+    {
+      "id": 4,
+      "task_id": 1,
+      "date": "2026-12-14",
+      "start_min": 1295,
+      "end_min": 1316,
+      "duration": 21,
+      "status": "planned"
+    },
+    {
+      "id": 5,
+      "task_id": 3,
+      "date": "2026-12-14",
+      "start_min": 1316,
+      "end_min": 1331,
+      "duration": 15,
+      "status": "planned"
+    }
+  ],
+  "chats": [
+    {
+      "id": 1,
+      "persona": "elaina",
+      "role": "assistant",
+      "status": "ok",
+      "chars": 10
+    }
+  ]
+}

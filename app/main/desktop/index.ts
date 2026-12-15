@@ -22,7 +22,11 @@ import {
   type DesktopLayout,
   type DesktopMode,
   type DesktopStats,
+  type CardCorner,
   type PlayState,
+  type PopupAnchor,
+  type PopupClosed,
+  type PopupRequest,
   type ProbeAnswer,
   type ProbeView,
 } from '@shared/desktop'
@@ -36,6 +40,7 @@ import { loadMacCg, type MacCg } from './mac'
 import { MEDIA_SCHEME, type MediaLibrary } from '../player/media'
 import type { PlayerService } from '../player/service'
 import { DesktopMonitor } from './monitor'
+import { DesktopPopup } from './popup'
 import { AppTray } from './tray'
 import { koffiError } from './koffi'
 import { loadWin32, type Win32 } from './win32'
@@ -47,7 +52,7 @@ const SHORTCUT = 'CommandOrControl+Alt+G'
 
 /** 要在 app ready 之前调：注册 gsd-media 协议，关掉 Chromium 在 Windows 上自己的遮挡判断（ADR-008 第 4 节） */
 export function prepareDesktopSwitches(): void {
-  protocol.registerSchemesAsPrivileged([{ scheme: MEDIA_SCHEME, privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } }])
+  protocol.registerSchemesAsPrivileged([{ scheme: MEDIA_SCHEME, privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true, corsEnabled: true } }])
   if (process.platform === 'win32') app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
 }
 
@@ -88,6 +93,8 @@ export class DesktopService {
   private tray: AppTray | null = null
   private showStats = false
   private arriveListeners: (() => void)[] = []
+  /** 14 号：桌面图标上面的浮层窗口（确认框、输入条） */
+  popup: DesktopPopup
   private visible = false
   readonly debug: boolean
   forwardMode: ForwardMode
@@ -96,6 +103,13 @@ export class DesktopService {
     this.debug = !app.isPackaged || process.env.GSD_DESKTOP_DEBUG === '1'
     this.showStats = this.debug
     this.forwardMode = process.env.GSD_FORWARD === 'synthetic' ? 'synthetic' : 'native'
+    this.popup = new DesktopPopup({
+      preload: o.preload,
+      prepare: o.prepare,
+      log: o.log,
+      onClosed: (c: PopupClosed) => this.send({ kind: 'popup', closed: c }),
+      onOpened: (r: PopupRequest) => this.send({ kind: 'popup-open', popup: r.kind, persona: r.kind === 'chat' ? r.persona : null }),
+    })
   }
 
   get mode(): DesktopMode {
@@ -110,6 +124,7 @@ export class DesktopService {
         setOnDesktop: (on) => void this.setConfig({ mode: on ? 'desktop' : 'window' }, true),
         setPaused: (on) => void this.setConfig({ paused: on }),
         setFakeBattery: (on) => void this.setConfig({ fakeBattery: on }),
+        setCorner: (c) => void this.setCards({ corner: c }),
         setShowStats: (on) => {
           this.showStats = on
           this.pushLayout()
@@ -124,6 +139,7 @@ export class DesktopService {
   }
 
   stop(): void {
+    this.popup.close()
     this.stopHost()
     this.tray?.destroy()
     this.tray = null
@@ -247,7 +263,23 @@ export class DesktopService {
       debug: this.debug,
       fakeBattery: this.config.fakeBattery,
       showStats: this.showStats,
+      corner: this.config.corner,
     })
+  }
+
+  /** 14 号：卡片的角、收起（托盘、桌面页上的按钮） */
+  async setCards(patch: { corner?: CardCorner; collapsed?: boolean }): Promise<void> {
+    await this.setConfig(patch)
+    this.pushLayout()
+  }
+
+  /** 14 号：要不要用浮层窗口（贴桌面时用；普通窗口模式页面自己能拿焦点，直接在页面里弹）。GSD_POPUPS=1 强制用（smoke） */
+  get popups(): boolean {
+    return this.mode !== 'window' || process.env.GSD_POPUPS === '1'
+  }
+
+  openPopup(req: PopupRequest, anchor: PopupAnchor): void {
+    this.popup.open(req, anchor)
   }
 
   private onPlay(play: PlayState, visible: boolean) {
@@ -280,6 +312,9 @@ export class DesktopService {
       forward: this.mode === 'window' ? 'none' : this.forwardMode,
       hasMedia: this.o.library.has('island'),
       probe: !!this.o.probe,
+      corner: this.config.corner,
+      collapsed: this.config.collapsed,
+      popups: this.popups,
     }
   }
 

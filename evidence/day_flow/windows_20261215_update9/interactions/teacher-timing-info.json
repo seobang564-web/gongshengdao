@@ -1,0 +1,8 @@
+{
+  "reduce": true,
+  "input": "和Alice说\n发送\n\nEsc 关掉 · 在主窗口里聊",
+  "after": "和Alice说\n发送\n\nAlice\n（教室的传声魔法好像断了……）课表和待办照常能用，等一会儿再来找我吧。\n\nEsc 关掉 · 在主窗口里聊",
+  "openBubble": "",
+  "escMs": 653,
+  "closed": true
+}

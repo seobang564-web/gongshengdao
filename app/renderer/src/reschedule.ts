@@ -125,3 +125,15 @@ export async function discardPending(): Promise<void> {
     finish('discarded', p)
   }
 }
+
+/**
+ * 14 号：桌面页的卡片弹在浮层窗口里（桌面图标上面）。浮层自己调 confirm / keep / discard，
+ * 关掉以后主进程告诉桌面页结果，这里把桌面页这头等着的 submitChange 了结掉（不再调一次主进程）。
+ * 没选就关了（点了别处）：当作放弃。
+ */
+export async function settleFromElsewhere(result: Outcome['result'] | 'closed'): Promise<void> {
+  const p = pending.value
+  if (!p) return
+  if (result === 'closed') return discardPending()
+  finish(result, p)
+}

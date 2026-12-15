@@ -1,0 +1,12 @@
+[
+  [ 'mousedown', 1569, 310, 'svg' ],
+  [ 'pointerup', 1569, 310, 'svg' ],
+  [ 'mouseup', 1569, 310, 'svg' ],
+  [ 'click', 1569, 310, 'svg' ],
+  [ 'click', 1569, 310, 'INPUT' ],
+  [ 'mousemove', 79, 509, 'TIME' ],
+  [ 'mousemove', 0, 392, 'DIV' ],
+  [ 'mousemove', 768, 432, 'DIV' ],
+  [ 'mousemove', 768, 432, 'DIV' ],
+  [ 'mousemove', 1185, 470, 'INPUT' ]
+]

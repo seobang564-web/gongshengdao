@@ -6,13 +6,22 @@
  *   这里   状态机只按页面实际播了什么推进（started）；每次状态变（片段开始、来事件、时段变、调试面板）重新算各层的下一段，
  *          和已经推过的不一样才再推（带 afterSeq，页面只收和自己正在播的那段对得上的）
  * 窗口重建（重嵌、被销毁重建、页面重载）：新页面 hello → 按最近一次进度 + 过去的时间估出每层播到哪，reset 接着播。
- * 整个进程重启：状态机不持久化，冷启动（夜里坐在篝火旁，其余站着，都淡入）——12 号的约定：各服务从库里状态冷启动。
+ * 整个进程重启：状态机不持久化，冷启动（按日程状态直接进对应场景，都淡入）——12 号的约定：各服务从库里状态冷启动。
+ *
+ * 14 号：一天的场景串联。日程状态（DayFlowService 的 schedule_state）→ goalOf 定该在哪个场景 → 每次做决定之前（applyGoal）
+ * 给当前场景设 leaving / want：人物先回到循环、这一圈淡出；淡出以后伊蕾娜层的下一段是空场（马上开始），
+ * 页面一报这段空场开始了，这里就发 reset 换场景（背景交叉淡化 12 帧，老师层一起淡出），新场景第一段淡入。
+ * 调试面板切场景时串联自动关掉（13 号的验收照旧），「强制日程状态」再打开。
  *
  * 不引用 electron：时钟、随机数、发消息都从参数来，Vitest 直接测。
  * 日志只记片段名、事件种类、场景、等待毫秒数，不记任务名和提醒的话。
  */
-import type { AppEvent } from '@shared/events'
+import type { AppEvent, ScheduleState } from '@shared/events'
 import {
+  cabinWantFor,
+  coldGoal,
+  goalOf,
+  type Goal,
   cabinCam,
   cabinTaskDone,
   cabinWant,
@@ -40,6 +49,7 @@ import {
   type BgLoopReport,
   type CabinEntry,
   type CabinState,
+  type CabinWant,
   type ClassroomState,
   type Decision,
   type HistoryEntry,
@@ -84,6 +94,10 @@ export interface PlayerServiceOptions {
   send: (cmd: PlayerCommand) => void
   /** 作息的「几点开始安排」（当天第几分钟）：早上从这里开始 */
   dayStartMin: () => number
+  /** 14 号：现在的日程状态（DayFlowService，含调试面板强制的）；不给就一直是「空闲」 */
+  day?: () => { state: ScheduleState; forced: ScheduleState | null }
+  /** 14 号：调试面板强制日程状态（交给 DayFlowService，它再发 schedule_state） */
+  forceState?: (state: ScheduleState | null) => void
   now?: () => number
   rng?: () => number
   debug?: boolean
@@ -92,6 +106,8 @@ export interface PlayerServiceOptions {
 
 /** 窗口重建时这段只剩这么几帧就不接着播了（加载要时间，到了也呈现不出新的一帧） */
 const RESUME_TAIL = 12
+/** 截止风险以后在木屋学多久（或者到下一个日程状态） */
+export const RUSH_HOLD_MS = 30 * 60_000
 
 export type StartedListener = (e: { layer: LayerId; d: Decision; report: StartedReport }) => void
 
@@ -115,6 +131,10 @@ export class PlayerService {
   private playing = true
   private lastTarget: IslandTime | null = null
   private listeners: StartedListener[] = []
+  /** 14 号：按日程串联场景（调试面板切场景时关掉） */
+  flowOn = true
+  private rushUntil: number | null = null
+  private lastGoal: SceneId | null = null
   /** 自动验收（acceptance.ts）挂上来的状态 */
   acceptanceView: () => PlayerStatus['acceptance'] = () => null
   onAcceptance: ((run: boolean) => void) | null = null
@@ -157,19 +177,26 @@ export class PlayerService {
       if (this.scene !== 'island' && this.o.library.has('island')) this.scene = 'island'
       else return [{ kind: 'none', reason: why }]
     }
-    if (!this.runs.size) return [this.coldStart('start', 0)]
+    if (!this.runs.size) {
+      if (this.flowOn) {
+        const g = coldGoal(this.dayState(), (sc) => this.o.library.has(sc))
+        this.scene = g.scene
+        return [this.coldStart('start', 0, g.entry, g.want)]
+      }
+      return [this.coldStart('start', 0)]
+    }
     return this.resume()
   }
 
   /** 冷启动 / 切场景：所有层重新开始 */
-  private coldStart(reason: 'start' | 'scene', fade: number, entry?: CabinEntry): PlayerCommand {
+  private coldStart(reason: 'start' | 'scene', fade: number, entry?: CabinEntry, want?: CabinWant): PlayerCommand {
     const rng = () => this.rng()
     let ds: Decision[]
     if (this.scene === 'classroom') {
       this.classroom = initialClassroom(rng)
       ds = enterClassroom(this.manifests.classroom!)
     } else if (this.scene === 'cabin') {
-      this.cabin = initialCabin(entry === 'sleep' ? 'sleep' : 'study')
+      this.cabin = initialCabin(want && want !== 'leave' ? want : entry === 'sleep' ? 'sleep' : entry === 'wake' ? 'wake' : 'study')
       ds = [enterCabin(this.cabin, entry ?? 'door', this.manifests)]
     } else {
       const t = this.target()
@@ -177,6 +204,7 @@ export class PlayerService {
       this.lastTarget = t
       ds = [enterIsland(this.island, this.ctx())]
     }
+    this.lastGoal = this.scene
     this.runs.clear()
     this.pending.clear()
     this.proposals.clear()
@@ -231,7 +259,72 @@ export class PlayerService {
     return { manifests: this.manifests, target: this.target(), now: this.now(), policy: this.o.policy }
   }
 
+  // —— 14 号：场景串联 ——
+
+  dayState(): ScheduleState {
+    return this.o.day?.().state ?? 'idle'
+  }
+
+  goal(): Goal {
+    return goalOf({ state: this.dayState(), scene: this.scene, cabin: this.cabin, rush: this.rushUntil !== null && this.rushUntil > this.now(), has: (sc) => this.o.library.has(sc) })
+  }
+
+  /** 做决定之前：按目标给当前场景设 leaving / want */
+  private applyGoal(): Goal | null {
+    if (!this.flowOn) return null
+    const g = this.goal()
+    if (this.scene === 'island' && this.island) {
+      const leaving = g.scene !== 'island'
+      if (this.island.leaving !== leaving) this.island = { ...this.island, leaving }
+    } else if (this.scene === 'classroom' && this.classroom) {
+      const leaving = g.scene !== 'classroom'
+      if (this.classroom.leaving !== leaving) this.classroom = { ...this.classroom, leaving }
+    } else if (this.scene === 'cabin' && this.cabin) {
+      const want = cabinWantFor(g, this.cabin)
+      if (this.cabin.want !== want) this.cabin = { ...this.cabin, want }
+    }
+    return g
+  }
+
+  /** 伊蕾娜现在（这段播完以后）在不在画面里 */
+  private hidden(): boolean {
+    if (this.scene === 'island') return !!this.island && (this.island.gone || this.island.node === 'door')
+    if (this.scene === 'classroom') return !!this.classroom?.gone
+    return !!this.cabin && this.cabin.hidden && (this.cabin.clip !== null || this.cabin.out)
+  }
+
+  private needSwitch(g: Goal): boolean {
+    return g.scene !== this.scene || (this.scene === 'cabin' && !!this.cabin?.out)
+  }
+
+  private switchScene(g: Goal): void {
+    const from = this.scene
+    this.scene = g.scene
+    this.o.log.info('player', '日程换场景', { from, to: g.scene, entry: g.entry, state: this.dayState() })
+    this.o.send(this.coldStart('scene', 12, g.entry, g.want))
+  }
+
   private decide(layer: LayerId): Decision {
+    const g = this.applyGoal()
+    if (g && layer === 'elaina' && this.hidden() && this.needSwitch(g)) {
+      const run = this.runs.get('elaina')
+      const variant = run?.d.variant ?? (this.scene === 'island' ? this.target() : this.scene)
+      return {
+        scene: this.scene,
+        variant,
+        layer,
+        clip: null,
+        cam: 'main',
+        fadeIn: 0,
+        fadeOut: 0,
+        crossFrom: null,
+        phaseLock: false,
+        bg: { file: run?.d.bg.file ?? this.bg.file ?? '', mode: 'continue', fade: 0 },
+        serves: null,
+        why: `人物不在画面里：换到${g.scene}`,
+        exit: { scene: g.scene, entry: g.entry },
+      }
+    }
     if (this.scene === 'classroom') return decideClassroom(this.classroom!, layer, this.manifests)
     if (this.scene === 'cabin') return decideCabin(this.cabin!, this.manifests)
     const ex = expireEvents(this.island!, this.now())
@@ -270,6 +363,14 @@ export class PlayerService {
     this.history.push({ at: now, layer: r.layer, scene: d.scene, variant: d.variant, clip: d.clip, why: d.why, bgFrame: r.bgFrame, prev: r.prev })
     if (this.history.length > HISTORY) this.history.splice(0, this.history.length - HISTORY)
     for (const f of this.listeners) f({ layer: r.layer, d, report: r })
+    // 14 号：伊蕾娜层开始了一段空场（人物不在画面里），日程要换场景 → 现在就换
+    if (this.flowOn && r.layer === 'elaina' && d.clip === null) {
+      const g = this.applyGoal()!
+      if (this.needSwitch(g)) {
+        this.switchScene(g)
+        return
+      }
+    }
     this.sendNext(r.layer)
   }
 
@@ -301,19 +402,46 @@ export class PlayerService {
 
   /** 主进程事件总线上的事件（reminder / task_done / deadline_risk） */
   onEvent(e: AppEvent): void {
-    if (e.type === 'reminder' || e.type === 'task_done' || e.type === 'deadline_risk') this.push(e.type)
+    if (e.type === 'reminder' || e.type === 'task_done' || e.type === 'deadline_risk') this.push(e.type, false, e.title)
+    else if (e.type === 'schedule_state') {
+      this.o.log.info('player', '日程状态', { state: e.state, scene: this.scene, flow: this.flowOn })
+      this.refresh()
+    }
   }
 
-  private push(kind: PlayerEventKind, fake = false): void {
+  private push(kind: PlayerEventKind, fake = false, title = ''): void {
     const at = this.now()
-    if (this.scene === 'island' && this.island) this.island = pushEvent(this.island, { id: ++this.evId, kind, at })
-    else if (this.scene === 'cabin' && this.cabin && kind === 'task_done') this.cabin = cabinTaskDone(this.cabin)
-    this.o.log.info('player', fake ? '调试事件' : '事件', { kind, scene: this.scene })
+    let reacts = false
+    if (this.scene === 'island' && this.island) {
+      this.island = pushEvent(this.island, { id: ++this.evId, kind, at })
+      reacts = !this.island.gone
+      // 14 号：截止风险以后赶回木屋学一阵（上课、睡觉时不去）
+      const st = this.dayState()
+      if (kind === 'deadline_risk' && this.flowOn && st !== 'class' && st !== 'sleep') this.rushUntil = at + RUSH_HOLD_MS
+    } else if (this.scene === 'cabin' && this.cabin && kind === 'task_done') {
+      const before = this.cabin.smiles
+      this.cabin = cabinTaskDone(this.cabin)
+      reacts = this.cabin.smiles > before
+    }
+    this.o.log.info('player', fake ? '调试事件' : '事件', { kind, scene: this.scene, reacts })
+    if (!reacts) this.o.send({ kind: 'notice', event: kind, title })
     this.refresh()
   }
 
-  /** 定时看一眼（每 5 秒）：时段变了、事件过期了 → 重新算 */
+  /** 定时看一眼（每 5 秒）：时段变了、事件过期了、截止风险的学习时间到了 → 重新算 */
   tick(): void {
+    if (this.flowOn) {
+      if (this.rushUntil !== null && this.rushUntil <= this.now()) {
+        this.rushUntil = null
+        this.o.log.info('player', '截止风险后的学习时间到了')
+        this.refresh()
+      }
+      const g = this.goal().scene
+      if (g !== this.lastGoal) {
+        this.lastGoal = g
+        this.refresh()
+      }
+    }
     if (this.scene !== 'island' || !this.island) return
     const t = this.target()
     const ex = expireEvents(this.island, this.now())
@@ -365,6 +493,8 @@ export class PlayerService {
         return
       case 'scene':
         if (!this.o.library.has(a.scene)) return
+        // 手动切场景：场景串联关掉，不然马上又被日程拉回去
+        this.flowOn = false
         this.scene = a.scene
         this.o.send(this.coldStart('scene', 12, a.entry))
         return
@@ -393,7 +523,27 @@ export class PlayerService {
       case 'acceptance':
         this.onAcceptance?.(a.run)
         return
+      case 'state':
+        this.flowOn = true
+        this.o.log.info('player', '调试：日程状态', { state: a.state ?? 'auto' })
+        this.o.forceState?.(a.state)
+        this.refresh()
+        return
+      case 'flow':
+        this.setFlow(a.on)
+        return
     }
+  }
+
+  setFlow(on: boolean): void {
+    this.flowOn = on
+    this.o.log.info('player', '场景串联', { on })
+    if (!on) {
+      this.rushUntil = null
+      if (this.island) this.island = { ...this.island, leaving: false }
+      if (this.classroom) this.classroom = { ...this.classroom, leaving: false }
+    }
+    this.refresh()
   }
 
   status(): PlayerStatus {
@@ -438,6 +588,13 @@ export class PlayerService {
       playing: this.playing,
       acceptance: this.acceptanceView(),
       debug: !!this.o.debug,
+      flow: {
+        on: this.flowOn,
+        state: this.dayState(),
+        forced: this.o.day?.().forced ?? null,
+        goal: this.flowOn ? this.goal().scene : this.scene,
+        rushLeftS: this.rushUntil !== null && this.rushUntil > now ? Math.round((this.rushUntil - now) / 1000) : null,
+      },
     }
   }
 

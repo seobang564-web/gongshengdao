@@ -31,6 +31,8 @@ export const router = createRouter({
     // 桌面窗口（12 号）和实机验证面板：不带左边栏和聊天（App.vue 看 meta.bare）
     { path: '/desktop', component: () => import('./pages/DesktopPage.vue'), meta: { bare: true } },
     { path: '/probe', component: () => import('./pages/ProbePanel.vue'), meta: { bare: true } },
+    // 14 号：桌面图标上面的浮层（「整个写完了吗」、重排确认卡、点人物的输入条）
+    { path: '/popup', component: () => import('./pages/PopupPage.vue'), meta: { bare: true } },
     { path: '/:rest(.*)*', redirect: '/' },
   ],
 })

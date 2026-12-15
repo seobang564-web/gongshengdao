@@ -75,6 +75,10 @@ import { DEFAULT_MODEL_CONFIG, ELAINA, type ModelConfig, type ProviderId } from 
 import { coverFit, type DesktopEvent } from '@shared/desktop'
 import type { PlayerService } from './player/service'
 import type { MediaLibrary } from './player/media'
+import type { DesktopService } from './desktop'
+import type { DayFlowService } from './dayflow'
+import { CHAT_STREAM_CHANNEL } from '@shared/ipc'
+import type { ChatStreamEvent } from '@shared/chat'
 
 const TOTAL_TIMEOUT_MS = 180_000
 
@@ -99,7 +103,9 @@ export interface SmokeContext {
   memory: MemoryService
   proactive: ProactiveService
   /** 12 号：以普通窗口模式起一个桌面窗口（DesktopService），返回它；stop 关掉 */
-  desktop: { start: () => Promise<{ window: BrowserWindow | null; push: (e: DesktopEvent) => void }>; stop: () => void }
+  desktop: { start: () => Promise<{ window: BrowserWindow | null; push: (e: DesktopEvent) => void; service: DesktopService }>; stop: () => void }
+  /** 14 号：一天的日程状态 */
+  dayflow: DayFlowService
   /** 13 号：播放器和视频资源库（smoke 用默认目录，Mac 上是 ~/Desktop/共生岛/视频） */
   player: PlayerService
   library: MediaLibrary
@@ -1134,6 +1140,9 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
           await sleep(100)
         }
       }
+      // 这一项只看 13 号的岛屿：日程把人物带去教室 / 木屋（14 号）的话就对不上，先关掉场景串联
+      player.debug({ kind: 'flow', on: false })
+      player.debug({ kind: 'scene', scene: 'island' })
       // 前面 desktop 一项已经开过桌面窗口：这次是接着播（同一段，不算新开始），所以看主进程有没有在播的段
       await waitSeen(() => seen.length > 0 || player.status().layers.some((l) => l.seq > 0), 15_000, '第一段开始')
       const first = seen[0]?.clip ?? player.status().layers[0]?.clip ?? null
@@ -1164,7 +1173,7 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
       // 待办卡要画在视频上面（Windows 12-13 复测：视频的 z-index 盖住了卡片，看不见但点得到）。
       // 视频本来不接鼠标，临时让它们接，看卡片中心最上面的是谁
       const onTop = await js<{ card: boolean; top: string }>(`(() => {
-        const card = document.querySelector('.cards > *')
+        const card = document.querySelector('.cards .card')
         if (!card) return { card: false, top: '没有卡片' }
         const vs = [...document.querySelectorAll('video')]
         vs.forEach((v) => (v.style.pointerEvents = 'auto'))
@@ -1189,6 +1198,129 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
       off()
       player.debug({ kind: 'rate', rate: 1 })
       player.debug({ kind: 'time', time: null })
+      player.debug({ kind: 'flow', on: true })
+      ctx.desktop.stop()
+    }
+  })
+
+  // 14 号：日程状态 → 晚安卡、卡片换角、浮层窗口（确认框、输入条）、头顶气泡（假的聊天流）
+  await check('dayflow', async () => {
+    const { dayflow } = ctx
+    const states: string[] = []
+    const off = bus.on('schedule_state', (e) => states.push(e.state))
+    const popupsEnv = process.env.GSD_POPUPS
+    process.env.GSD_POPUPS = '1'
+    let svc: DesktopService | null = null
+    try {
+      const d = await ctx.desktop.start()
+      svc = d.service
+      const w = d.window
+      if (!w) throw new Error('桌面窗口没有建出来')
+      if (w.webContents.isLoading()) await new Promise<void>((r) => w.webContents.once('did-finish-load', () => r()))
+      const js = <T>(code: string) => w.webContents.executeJavaScript(code, true) as Promise<T>
+      // 卡片：今日课程 + 今日待办
+      await waitInPage(w, `!!document.querySelector('[data-smoke="desktop-cards"] .today') && !!document.querySelector('[data-smoke="desktop-cards"] [data-smoke="todo-card"]')`, 8_000)
+      // 强制「睡觉」：发 schedule_state，桌面换晚安卡；再放开
+      dayflow.force('sleep')
+      await waitInPage(w, `!!document.querySelector('[data-smoke="goodnight-card"]') && !document.querySelector('[data-smoke="todo-card"]')`, 3_000)
+      dayflow.force(null)
+      await waitInPage(w, `!!document.querySelector('[data-smoke="todo-card"]')`, 3_000)
+      // 卡片换到左下角：贴着工作区左下（普通窗口模式工作区边距是 0，离边 24 px）
+      await svc.setCards({ corner: 'bl' })
+      const bl = await waitInPage(
+        w,
+        `(() => { const r = document.querySelector('[data-smoke="desktop-cards"]').getBoundingClientRect(); return Math.abs(r.left - 24) <= 1 && Math.abs(innerHeight - r.bottom - 24) <= 1 ? JSON.stringify({ left: r.left, bottomGap: innerHeight - r.bottom }) : '' })()`,
+        3_000,
+      )
+      await svc.setCards({ corner: 'tr' })
+      // 「整个写完了吗」在浮层窗口里（壁纸层在桌面图标下面、没有键盘）
+      svc.openPopup({ kind: 'finish', taskId: 0, title: '冒烟·浮层' }, { x: 900, y: 40, width: 360, height: 200, side: 'left' })
+      const pw = svc.popup.window
+      if (!pw) throw new Error('浮层窗口没有建出来')
+      if (pw.webContents.isLoading()) await new Promise<void>((r) => pw.webContents.once('did-finish-load', () => r()))
+      await waitInPage(pw, `!!document.querySelector('[data-smoke="popup"] [data-smoke="finish-dialog"]')`, 5_000)
+      const finishBounds = pw.getBounds()
+      // 「还有剩余」的分钟数：1–6000 的整数都能填（Windows 12-14 复测：原来 step=5，20、30 都提交不了）
+      const minutes = await pw.webContents.executeJavaScript(
+        `(async () => {
+          ;[...document.querySelectorAll('[data-smoke="finish-dialog"] button')].find((b) => b.textContent.includes('还有剩余'))?.click()
+          await new Promise((r) => setTimeout(r, 100))
+          const i = document.querySelector('[data-smoke="finish-dialog"] input[type="number"]')
+          if (!i) return null
+          const ok = (v) => { i.value = String(v); return i.checkValidity() }
+          return { valid: [1, 15, 20, 30, 6000].filter(ok), invalid: [0, 6001, 2.5].filter((v) => !ok(v)) }
+        })()`,
+        true,
+      )
+      if (!minutes || minutes.valid.length !== 5 || minutes.invalid.length !== 3) throw new Error(`「还有剩余」的分钟数校验不对：${JSON.stringify(minutes)}`)
+      const closed = new Promise<boolean>((r) => {
+        const t = setTimeout(() => r(false), 3_000)
+        pw.once('closed', () => {
+          clearTimeout(t)
+          r(true)
+        })
+      })
+      svc.popup.done('closed')
+      if (!(await closed)) throw new Error('浮层没有关掉')
+      // 点人物的输入条
+      svc.openPopup({ kind: 'chat', persona: 'elaina' }, { x: 600, y: 300, width: 80, height: 8, side: 'above' })
+      const cw = svc.popup.window
+      if (!cw) throw new Error('输入条没有建出来')
+      if (cw.webContents.isLoading()) await new Promise<void>((r) => cw.webContents.once('did-finish-load', () => r()))
+      await waitInPage(cw, `!!document.querySelector('[data-smoke="quick-chat"] input')`, 5_000)
+      const chatBounds = cw.getBounds()
+      // 假的一句聊天流（两个窗口都收）：输入条开着时回复显示在输入条里，头顶不弹（Windows 12-14 复测：输入条盖住了气泡）
+      const turnId = 'smoke-bubble'
+      const send = (e: ChatStreamEvent) => {
+        w.webContents.send(CHAT_STREAM_CHANNEL, e)
+        if (!cw.isDestroyed()) cw.webContents.send(CHAT_STREAM_CHANNEL, e)
+      }
+      send({ kind: 'start', turnId, persona: 'elaina' })
+      send({ kind: 'delta', turnId, text: '冒烟测试的' })
+      send({ kind: 'delta', turnId, text: '一句话' })
+      await waitInPage(cw, `(document.querySelector('[data-smoke="quick-reply"]')?.textContent ?? '').includes('冒烟测试的一句话')`, 3_000)
+      const headWhileOpen = await js<boolean>(`!!document.querySelector('[data-smoke="head-bubble"], [data-smoke="side-bubble"]')`)
+      if (headWhileOpen) throw new Error('输入条开着时头顶还在弹气泡（会被输入条盖住）')
+      const closedChat = new Promise<void>((r) => cw.once('closed', () => r()))
+      svc.popup.close()
+      await closedChat
+      // 关掉输入条：还没消失的回复回到头顶（人物不在画面上时放在卡片旁边）
+      const bubble = await waitInPage(
+        w,
+        `(() => { const b = document.querySelector('[data-smoke="head-bubble"], [data-smoke="side-bubble"]'); return b && b.textContent.includes('冒烟测试的一句话') ? b.dataset.smoke : '' })()`,
+        3_000,
+      )
+      // 系统开了「减弱动态效果」时说完的气泡也看得见（Windows 12-15 复测：淡出动画的延迟被全局规则清零，马上透明）
+      const dbg = w.webContents.debugger
+      dbg.attach('1.3')
+      let reducedOpacity: number
+      try {
+        await dbg.sendCommand('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+        send({ kind: 'done', turnId, message: null, switched: false, offline: null, stopped: false })
+        await new Promise((r) => setTimeout(r, 400))
+        reducedOpacity = await js<number>(`(() => { const b = document.querySelector('[data-smoke="head-bubble"], [data-smoke="side-bubble"]'); return b ? Number(getComputedStyle(b).opacity) : -1 })()`)
+      } finally {
+        await dbg.sendCommand('Emulation.setEmulatedMedia', { features: [] }).catch(() => {})
+        dbg.detach()
+      }
+      if (reducedOpacity < 0.99) throw new Error(`减弱动态效果时说完的气泡看不见（不透明度 ${reducedOpacity}）`)
+      const cardsOk = await js<boolean>(`!!document.querySelector('[data-smoke="desktop-cards"] [data-smoke="todo-card"]')`)
+      return {
+        states,
+        cornerBl: JSON.parse(String(bl)),
+        finishPopup: finishBounds,
+        finishMinutes: minutes,
+        chatPopup: chatBounds,
+        bubble,
+        reducedOpacity,
+        cardsOk,
+      }
+    } finally {
+      off()
+      dayflow.force(null)
+      if (popupsEnv === undefined) delete process.env.GSD_POPUPS
+      else process.env.GSD_POPUPS = popupsEnv
+      await svc?.setCards({ corner: 'tr', collapsed: false }).catch(() => {})
       ctx.desktop.stop()
     }
   })

@@ -8,6 +8,7 @@ import type { Segment } from './decision'
 import type { CabinEntry, CabinWant } from './cabin'
 import type { PlayerEventKind } from './island'
 import type { IslandTime, LayerId, SceneId } from './manifest'
+import type { ScheduleState } from '../events'
 
 /** 主进程推给桌面页（DESKTOP_CHANNEL 的 kind: 'player'） */
 export type PlayerCommand =
@@ -19,6 +20,8 @@ export type PlayerCommand =
   | { kind: 'rate'; rate: number }
   /** 没有视频（目录没设、清单坏了）：页面显示静帧 */
   | { kind: 'none'; reason: string }
+  /** 14 号：来了事件但人物不做动作（教室里、木屋没在学习、正要离开）：桌面上出一条小提示 */
+  | { kind: 'notice'; event: PlayerEventKind; title: string }
 
 /** 一段播完时的统计（随下一段的 started 一起报） */
 export interface SegmentReport {
@@ -79,6 +82,10 @@ export type PlayerDebugAction =
   | { kind: 'cam'; cam: string }
   | { kind: 'rate'; rate: number }
   | { kind: 'acceptance'; run: boolean }
+  /** 14 号：强制日程状态（null = 跟日程），同时打开场景串联 */
+  | { kind: 'state'; state: ScheduleState | null }
+  /** 14 号：场景串联开关（调试面板切场景时自动关掉） */
+  | { kind: 'flow'; on: boolean }
 
 export interface HistoryEntry {
   at: number
@@ -132,6 +139,8 @@ export interface PlayerStatus {
   playing: boolean
   acceptance: AcceptanceView | null
   debug: boolean
+  /** 14 号：日程状态、场景串联 */
+  flow: { on: boolean; state: ScheduleState; forced: ScheduleState | null; goal: SceneId; rushLeftS: number | null }
 }
 
 // —— 视频目录（设置 → 桌面视频） ——

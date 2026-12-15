@@ -1,0 +1,903 @@
+[
+ {
+  "t": 743,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 1022.84375,
+    "y": 692.5625,
+    "width": 340,
+    "height": 64,
+    "top": 692.5625,
+    "right": 1362.84375,
+    "bottom": 756.5625,
+    "left": 1022.84375
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "rise",
+     0,
+     "running"
+    ],
+    [
+     "bubble-out-4b248d89",
+     0,
+     "running"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 978,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 852.84375,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1192.84375,
+    "bottom": 682.5625,
+    "left": 852.84375
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 1211,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 852.84375,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1192.84375,
+    "bottom": 682.5625,
+    "left": 852.84375
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 1444,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 852.84375,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1192.84375,
+    "bottom": 682.5625,
+    "left": 852.84375
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 1738,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 852.84375,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1192.84375,
+    "bottom": 682.5625,
+    "left": 852.84375
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 1970,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 2203,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 2438,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 2671,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 2904,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 3137,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 3382,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 3629,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 3923,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 854.515625,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1194.515625,
+    "bottom": 682.5625,
+    "left": 854.515625
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 4155,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 854.515625,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1194.515625,
+    "bottom": 682.5625,
+    "left": 854.515625
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 4386,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 854.515625,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1194.515625,
+    "bottom": 682.5625,
+    "left": 854.515625
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 4618,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 854.515625,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1194.515625,
+    "bottom": 682.5625,
+    "left": 854.515625
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 4853,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 5084,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 5328,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 5562,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 5795,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 6030,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 6261,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 6495,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 6728,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 6960,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 7193,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 851.546875,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1191.546875,
+    "bottom": 682.5625,
+    "left": 851.546875
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 7426,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 850.4375,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1190.4375,
+    "bottom": 682.5625,
+    "left": 850.4375
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 7707,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 850.4375,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1190.4375,
+    "bottom": 682.5625,
+    "left": 850.4375
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 7940,
+  "s": {
+   "o": "0",
+   "display": "block",
+   "visible": "visible",
+   "z": "2",
+   "rect": {
+    "x": 850.4375,
+    "y": 618.5625,
+    "width": 340,
+    "height": 64,
+    "top": 618.5625,
+    "right": 1190.4375,
+    "bottom": 682.5625,
+    "left": 850.4375
+   },
+   "cls": "bubble done",
+   "txt": "（魔法通讯好像断了……）课表和待办照常能用，等一会儿再来找我说话吧。",
+   "anim": [
+    [
+     "bubble-out-4b248d89",
+     0.01,
+     "finished"
+    ]
+   ]
+  }
+ },
+ {
+  "t": 8174,
+  "s": null
+ },
+ {
+  "t": 8408,
+  "s": null
+ },
+ {
+  "t": 8641,
+  "s": null
+ },
+ {
+  "t": 8875,
+  "s": null
+ },
+ {
+  "t": 9107,
+  "s": null
+ },
+ {
+  "t": 9342,
+  "s": null
+ },
+ {
+  "t": 9575,
+  "s": null
+ }
+]

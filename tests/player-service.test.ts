@@ -216,10 +216,10 @@ describe('PlayerService', () => {
     for (const s of r.segments) t.start(s)
     expect(t.lastNext('teacher')!.clip).toBe('T1_lecture')
     expect(t.lastNext('elaina')!.clip).toBe('B5_listen')
-    // 教室里来了完成：人物不动
+    // 教室里来了完成：人物不动，只给桌面一条小提示（14 号）
     const n = t.sent.length
-    t.player.onEvent({ type: 'task_done', taskId: 1, title: '', source: 'card', at: 0 })
-    expect(t.sent.length).toBe(n)
+    t.player.onEvent({ type: 'task_done', taskId: 1, title: '报告', source: 'card', at: 0 })
+    expect(t.sent.slice(n)).toEqual([{ kind: 'notice', event: 'task_done', title: '报告' }])
 
     t.player.debug({ kind: 'scene', scene: 'cabin', entry: 'study' })
     const c = t.sent.at(-1) as Extract<PlayerCommand, { kind: 'reset' }>

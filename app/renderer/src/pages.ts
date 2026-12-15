@@ -38,7 +38,7 @@ export const SETTINGS_PAGES: SettingsPage[] = [
   {
     path: 'appearance',
     title: '外观',
-    summary: '浅色还是深色。',
+    summary: '浅色还是深色，桌面卡片放哪个角。',
     component: () => import('./settings/AppearancePage.vue'),
   },
   {

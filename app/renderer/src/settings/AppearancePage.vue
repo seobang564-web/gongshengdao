@@ -4,8 +4,9 @@
  * 状态和保存在 ../appearance.ts；这里只管界面。
  * 选项是原生的单选（radio）套了样式：方向键切换、读屏软件能念出选中了哪个，都不用自己写。
  */
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { THEME_CHOICES, type ThemeChoice } from '@shared/appearance'
+import { CARD_CORNERS, CORNER_TEXT, type CardCorner } from '@shared/desktop'
 import { appearance, setTheme, systemDark } from '../appearance'
 import AppIcon from '../components/AppIcon.vue'
 
@@ -23,6 +24,27 @@ function pickTheme(theme: ThemeChoice, event: Event) {
   const label = (event.target as HTMLElement).closest('label')
   const rect = label?.getBoundingClientRect()
   setTheme(theme, rect && { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+}
+
+// —— 14 号：桌面卡片放在哪个角（桌面图标在哪边就放到另一边；托盘「卡片位置」也能换） ——
+const corner = ref<CardCorner | null>(null)
+const collapsed = ref(false)
+onMounted(async () => {
+  try {
+    const h = await window.gsd.invoke('desktop:hello')
+    corner.value = h.layout.corner
+    collapsed.value = h.layout.collapsed
+  } catch {
+    corner.value = null
+  }
+})
+async function pickCorner(c: CardCorner) {
+  corner.value = c
+  await window.gsd.invoke('desktop:cards', { corner: c }).catch(() => {})
+}
+async function setCollapsed(on: boolean) {
+  collapsed.value = on
+  await window.gsd.invoke('desktop:cards', { collapsed: on }).catch(() => {})
 }
 </script>
 
@@ -45,9 +67,37 @@ function pickTheme(theme: ThemeChoice, event: Event) {
     </div>
     <p class="hint" aria-live="polite">{{ themeHint }}</p>
   </div>
+
+  <div v-if="corner" class="card rise corner-card" data-smoke="corner-setting">
+    <h3 id="corner-title">桌面卡片的位置</h3>
+    <div class="segmented four" role="radiogroup" aria-labelledby="corner-title" :style="{ '--index': CARD_CORNERS.indexOf(corner) }">
+      <label v-for="c in CARD_CORNERS" :key="c">
+        <input class="sr-only" type="radio" name="corner" :value="c" :checked="corner === c" @change="pickCorner(c)" />
+        <span>{{ CORNER_TEXT[c] }}</span>
+      </label>
+    </div>
+    <label class="collapse"><input type="checkbox" :checked="collapsed" @change="setCollapsed(($event.target as HTMLInputElement).checked)" /> 收起成一枚小标签</label>
+    <p class="hint">岛屿贴在桌面壁纸上时，桌面图标会盖住卡片：图标在哪边，就把卡片放到另一边。托盘菜单「卡片位置」也能换。</p>
+  </div>
 </template>
 
 <style scoped>
+.corner-card {
+  margin-top: 16px;
+}
+.segmented.four {
+  grid-template-columns: repeat(4, 1fr);
+}
+.segmented.four::before {
+  width: calc((100% - 8px) / 4);
+}
+.collapse {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+  font-size: 14px;
+}
 .hint {
   margin-top: 12px;
   font-size: 13.5px;

@@ -10,7 +10,8 @@
  *
  * 只在片段播完 / 循环边界做决定（decide），每次都按优先级重新定目标，再沿片段图走最短路过去：
  *   1 事件：截止风险（夜里 B4_rush，白天挥手）> 提醒 / 完成（回 stand 挥手 / 欢呼）
- *   2 日程：14 号的 schedule_state（13 号只有「空闲」）
+ *   2 日程：14 号的 schedule_state 要去别的场景（leaving）：先回到待机循环（A1 / 篝火 C3），这一圈播放器淡出 12 帧（gone），
+ *     主进程在接着的空场段开始时换场景；人物已经不在画面里，换场景不会跳
  *   3 时段：只在下一段是 A1 / C3_fire_loop（两个时段都有）时交叉淡化；不在就先走回去
  *   4 空闲：早午 A1 每 3–5 圈插一个空闲动作（同一个不连着）；夜里去篝火坐
  * started 记下实际播了什么（随机数只在这里用），decide 只看状态，同样的状态给同样的答案。
@@ -56,6 +57,10 @@ export interface IslandState {
   awayBlankDone: boolean
   /** 调试面板：下一段强制播这个（不管位置姿势） */
   forced: string | null
+  /** 14 号：日程要去别的场景（主进程按 schedule_state 设） */
+  leaving: boolean
+  /** 14 号：为了离开已经淡出了（人物不在画面里，等主进程换场景；不走了就原地淡入） */
+  gone: boolean
 }
 
 export interface IslandPolicy {
@@ -171,6 +176,8 @@ export function initialIsland(time: IslandTime, manifests: Manifests, rng: () =>
     fireLoopsLeft: 0,
     awayBlankDone: false,
     forced: null,
+    leaving: false,
+    gone: false,
   }
 }
 
@@ -207,7 +214,14 @@ export function decideIsland(s: IslandState, ctx: IslandCtx): Decision {
 
   if (s.forced && m.clips[s.forced]) return play(s.forced, `调试：强制播 ${s.forced}`)
 
-  // 跑进门以后：先空一圈背景，再在 stand 淡入（13 号没有场景串联；14 号换成进木屋）
+  // 为了离开淡出了：还要走就空场等主进程换场景；不走了（日程又变回来）就原地淡入
+  if (s.gone) {
+    if (s.leaving) return { ...base(s.time, m), clip: null, why: '人物淡出了，等换场景' }
+    const clip = REST_CLIP[s.node] && m.clips[REST_CLIP[s.node]!] ? REST_CLIP[s.node]! : 'A1_idle'
+    return { ...base(s.time, m), clip, fadeIn: ENTER_FADE, why: '不走了，原地淡入' }
+  }
+
+  // 跑进门以后：14 号由主进程换到木屋；没有木屋（或日程不让进）时同 13 号：先空一圈背景，再在 stand 淡入
   if (s.node === 'door') {
     if (!s.awayBlankDone) return { ...base(s.time, m), clip: null, phaseLock: true, why: '跑进门了，岛上空一圈' }
     const tm = ctx.manifests[ctx.target] ?? m
@@ -249,6 +263,14 @@ export function decideIsland(s: IslandState, ctx: IslandCtx): Decision {
     if (m.clips[clip]) return toward(clip, what, { serves: e.id })
   }
 
+  // 2 日程：要去别的场景——回到待机循环，这一圈淡出
+  if (s.leaving) {
+    const goal: IslandNode = (s.node === 'fire' || s.node === 'fire_seat') && m.clips.C3_fire_loop ? 'fire_seat' : 'stand'
+    const clip = REST_CLIP[goal]!
+    if (s.node === goal && m.clips[clip]) return play(clip, '要离开岛屿：这一圈淡出', { fadeOut: ENTER_FADE })
+    return rest(goal, '要离开岛屿：先回到待机')
+  }
+
   // 3 时段：只在下一段是两个时段都有的循环时换
   if (ctx.target !== s.time && ctx.manifests[ctx.target]) {
     const tm = ctx.manifests[ctx.target]!
@@ -287,7 +309,7 @@ export function startedIsland(s: IslandState, d: Decision, ctx: IslandCtx & { rn
   const m = ctx.manifests[d.variant]
   const c = m?.clips[d.clip]
   if (!m || !c) return s
-  const n: IslandState = { ...s, time: d.variant as IslandTime, clip: d.clip, node: endNode(c), events: s.events }
+  const n: IslandState = { ...s, time: d.variant as IslandTime, clip: d.clip, node: endNode(c), events: s.events, gone: d.fadeOut > 0 }
   if (s.forced === d.clip) n.forced = null
   if (endsHidden(c) || n.node === 'door') {
     n.node = 'door'
