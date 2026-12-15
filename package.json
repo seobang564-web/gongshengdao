@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "共生岛：课表驱动的大学生桌面日程与 AI 人物陪伴应用",
+  "author": "共生岛课程项目",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
@@ -30,6 +31,7 @@
     "@types/node": "^24.19.4",
     "@vitejs/plugin-vue": "^6.0.11",
     "electron": "^45.5.0",
+    "electron-builder": "26.18.0",
     "electron-vite": "^6.0.0",
     "typescript": "^6.0.3",
     "vite": "^8.4.0",

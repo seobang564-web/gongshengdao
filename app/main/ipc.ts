@@ -22,6 +22,7 @@ import type { MemcheckReport, PersonaView } from '@shared/memory'
 import { IMAGE_TYPES, type ImportService } from './timetable-import'
 import { CARD_CORNERS, type CardCorner, type DesktopLayout, type DesktopStats, type PlayState, type PopupAnchor, type PopupClosed, type PopupRequest, type ProbeAnswer, type ProbeView } from '@shared/desktop'
 import type { DayFlowView } from '@shared/dayflow'
+import type { OnboardingView } from '@shared/release'
 import { SCENES, type HomeMedia, type MediaDirStatus, type PlayerCommand, type PlayerDebugAction, type PlayerStatus, type SceneId, type StartedReport } from '@shared/player'
 
 /** 桌面窗口（12 号）给 IPC 的几个口子 */
@@ -76,6 +77,8 @@ export interface IpcContext {
   player: PlayerIpc
   /** 一天的日程状态（14 号） */
   dayflow: { view(): DayFlowView }
+  /** 首次启动向导、导出验收记录（15 号） */
+  release: { onboarding(): OnboardingView; finish(skipped: boolean): OnboardingView; exportRecord(note: string | null): Promise<string> }
 }
 
 const MAX_KEY_LENGTH = 100
@@ -313,6 +316,11 @@ export function registerIpc(ctx: IpcContext): void {
     ctx.desktop?.popupDone(r)
   })
   handle('dayflow:get', () => ctx.dayflow.view())
+
+  // —— 交付（15 号）：首次启动向导、导出验收记录 ——
+  handle('onboarding:get', () => ctx.release.onboarding())
+  handle('onboarding:finish', (skipped) => ctx.release.finish(skipped === true))
+  handle('release:exportRecord', (note) => ctx.release.exportRecord(typeof note === 'string' ? note.slice(0, 40) : null))
   handle('probe:get', () => ctx.desktop?.probeView() ?? null)
   handle('probe:answer', (stepId, answer) => ctx.desktop?.probeAnswer(stepId, answer))
   // 桌面播放器（13 号）

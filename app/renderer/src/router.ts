@@ -33,6 +33,8 @@ export const router = createRouter({
     { path: '/probe', component: () => import('./pages/ProbePanel.vue'), meta: { bare: true } },
     // 14 号：桌面图标上面的浮层（「整个写完了吗」、重排确认卡、点人物的输入条）
     { path: '/popup', component: () => import('./pages/PopupPage.vue'), meta: { bare: true } },
+    // 15 号：首次启动向导（占满整个主窗口，不带左边栏和聊天）
+    { path: '/welcome', component: () => import('./pages/WelcomePage.vue'), meta: { bare: true } },
     { path: '/:rest(.*)*', redirect: '/' },
   ],
 })
