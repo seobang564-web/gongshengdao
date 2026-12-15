@@ -20,7 +20,8 @@ import type { MemoryService } from './memory'
 import { PERSONAS, PERSONA_IDS } from '@shared/chat'
 import type { MemcheckReport, PersonaView } from '@shared/memory'
 import { IMAGE_TYPES, type ImportService } from './timetable-import'
-import type { DesktopLayout, DesktopStats, PlayState, ProbeAnswer, ProbeView } from '@shared/desktop'
+import { CARD_CORNERS, type CardCorner, type DesktopLayout, type DesktopStats, type PlayState, type PopupAnchor, type PopupClosed, type PopupRequest, type ProbeAnswer, type ProbeView } from '@shared/desktop'
+import type { DayFlowView } from '@shared/dayflow'
 import { SCENES, type HomeMedia, type MediaDirStatus, type PlayerCommand, type PlayerDebugAction, type PlayerStatus, type SceneId, type StartedReport } from '@shared/player'
 
 /** 桌面窗口（12 号）给 IPC 的几个口子 */
@@ -30,6 +31,12 @@ export interface DesktopIpc {
   openMain(path: string): void
   probeView(): ProbeView | null
   probeAnswer(stepId: string, answer: ProbeAnswer): void
+  /** 14 号：浮层、卡片的角 */
+  popup(req: PopupRequest, anchor: PopupAnchor): void
+  cards(patch: { corner?: CardCorner; collapsed?: boolean }): void
+  popupGet(): PopupRequest | null
+  popupResize(height: number): void
+  popupDone(result: PopupClosed['result']): void
 }
 
 /** 桌面播放器与视频目录（13 号）给 IPC 的口子 */
@@ -67,6 +74,8 @@ export interface IpcContext {
   desktop: DesktopIpc | null
   /** 播放器与视频目录（13 号） */
   player: PlayerIpc
+  /** 一天的日程状态（14 号） */
+  dayflow: { view(): DayFlowView }
 }
 
 const MAX_KEY_LENGTH = 100
@@ -277,6 +286,33 @@ export function registerIpc(ctx: IpcContext): void {
     if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) throw new Error('只能打开应用内的页面')
     ctx.desktop?.openMain(path)
   })
+  // 14 号：浮层、卡片
+  const POPUP_KINDS = ['finish', 'reschedule', 'chat']
+  handle('desktop:popup', (req, anchor) => {
+    if (!req || typeof req !== 'object' || !POPUP_KINDS.includes(req.kind)) throw new Error('参数不对')
+    if (!anchor || typeof anchor !== 'object' || ![anchor.x, anchor.y, anchor.width, anchor.height].every((n) => typeof n === 'number' && Number.isFinite(n))) throw new Error('参数不对')
+    if (!ctx.desktop) throw noDesktop()
+    ctx.desktop.popup(req, anchor)
+  })
+  handle('desktop:cards', (patch) => {
+    if (!patch || typeof patch !== 'object') throw new Error('参数不对')
+    const p: { corner?: CardCorner; collapsed?: boolean } = {}
+    if (patch.corner !== undefined) {
+      if (!(CARD_CORNERS as readonly unknown[]).includes(patch.corner)) throw new Error('没有这个角')
+      p.corner = patch.corner
+    }
+    if (patch.collapsed !== undefined) p.collapsed = patch.collapsed === true
+    ctx.desktop?.cards(p)
+  })
+  handle('popup:get', () => ctx.desktop?.popupGet() ?? null)
+  handle('popup:resize', (h) => {
+    if (typeof h === 'number' && Number.isFinite(h)) ctx.desktop?.popupResize(h)
+  })
+  handle('popup:done', (r) => {
+    if (!['applied', 'kept', 'discarded', 'closed'].includes(r)) throw new Error('参数不对')
+    ctx.desktop?.popupDone(r)
+  })
+  handle('dayflow:get', () => ctx.dayflow.view())
   handle('probe:get', () => ctx.desktop?.probeView() ?? null)
   handle('probe:answer', (stepId, answer) => ctx.desktop?.probeAnswer(stepId, answer))
   // 桌面播放器（13 号）

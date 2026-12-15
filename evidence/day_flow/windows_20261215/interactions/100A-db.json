@@ -1,0 +1,104 @@
+{
+  "tasks": [
+    {
+      "id": 1,
+      "title": "A20",
+      "estimate_min": 15,
+      "remaining_min": 20,
+      "status": "active"
+    },
+    {
+      "id": 2,
+      "title": "B30",
+      "estimate_min": 15,
+      "remaining_min": 15,
+      "status": "active"
+    },
+    {
+      "id": 3,
+      "title": "C20",
+      "estimate_min": 15,
+      "remaining_min": 15,
+      "status": "active"
+    },
+    {
+      "id": 4,
+      "title": "D30",
+      "estimate_min": 15,
+      "remaining_min": 15,
+      "status": "active"
+    },
+    {
+      "id": 5,
+      "title": "E15",
+      "estimate_min": 15,
+      "remaining_min": 15,
+      "status": "active"
+    }
+  ],
+  "blocks": [
+    {
+      "id": 1,
+      "task_id": 1,
+      "date": "2026-12-15",
+      "start_min": 1170,
+      "end_min": 1185,
+      "duration": 15,
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "task_id": 2,
+      "date": "2026-12-15",
+      "start_min": 1185,
+      "end_min": 1200,
+      "duration": 15,
+      "status": "planned"
+    },
+    {
+      "id": 6,
+      "task_id": 1,
+      "date": "2026-12-15",
+      "start_min": 1205,
+      "end_min": 1225,
+      "duration": 20,
+      "status": "planned"
+    },
+    {
+      "id": 7,
+      "task_id": 3,
+      "date": "2026-12-15",
+      "start_min": 1225,
+      "end_min": 1240,
+      "duration": 15,
+      "status": "planned"
+    },
+    {
+      "id": 8,
+      "task_id": 4,
+      "date": "2026-12-15",
+      "start_min": 1240,
+      "end_min": 1255,
+      "duration": 15,
+      "status": "planned"
+    },
+    {
+      "id": 9,
+      "task_id": 5,
+      "date": "2026-12-15",
+      "start_min": 1255,
+      "end_min": 1270,
+      "duration": 15,
+      "status": "planned"
+    }
+  ],
+  "chats": [
+    {
+      "id": 1,
+      "persona": "elaina",
+      "role": "assistant",
+      "status": "ok",
+      "chars": 10
+    }
+  ]
+}

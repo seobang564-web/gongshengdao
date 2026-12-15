@@ -1,0 +1,65 @@
+{
+  "note": "示例一天（作息 07:00–23:00，早八两节、下午一节，晚上两段作业，一段已勾的每日必做、一段可调整活动）",
+  "timeline": [
+    {
+      "from": "00:00",
+      "to": "07:00",
+      "state": "sleep",
+      "why": "night"
+    },
+    {
+      "from": "07:00",
+      "to": "07:20",
+      "state": "wake",
+      "why": "morning"
+    },
+    {
+      "from": "07:20",
+      "to": "08:00",
+      "state": "idle",
+      "why": "free"
+    },
+    {
+      "from": "08:00",
+      "to": "09:40",
+      "state": "class",
+      "why": "course"
+    },
+    {
+      "from": "09:40",
+      "to": "14:00",
+      "state": "idle",
+      "why": "free"
+    },
+    {
+      "from": "14:00",
+      "to": "15:35",
+      "state": "class",
+      "why": "course"
+    },
+    {
+      "from": "15:35",
+      "to": "19:00",
+      "state": "idle",
+      "why": "free"
+    },
+    {
+      "from": "19:00",
+      "to": "21:00",
+      "state": "study",
+      "why": "block"
+    },
+    {
+      "from": "21:00",
+      "to": "23:00",
+      "state": "idle",
+      "why": "free"
+    },
+    {
+      "from": "23:00",
+      "to": "24:00",
+      "state": "sleep",
+      "why": "night"
+    }
+  ]
+}

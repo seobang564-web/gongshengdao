@@ -47,13 +47,14 @@ import type { LlmOverride } from './smoke'
 import { DesktopService, handleMediaProtocol, prepareDesktopSwitches } from './desktop'
 import { MediaLibrary, mediaUrl } from './player/media'
 import { PlayerService } from './player/service'
+import { DayFlowService, timetableTouched } from './dayflow'
 import { PlayerAcceptance } from './player/acceptance'
 import { MEDIA_CONFIG_KEY, normalizeMediaConfig, SCENE_TEXT, type SceneId } from '@shared/player'
 import { clockMin } from '@shared/schedule/free'
 import { getScheduleConfig } from './db/schedule'
 import { DesktopProbe } from './desktop/probe'
 import { relaunchHistory, startWatchdog, type WatchdogHandle } from './desktop/relaunch'
-import { desktopModeFor } from '@shared/desktop'
+import { desktopModeFor, type PopupAnchor, type PopupClosed, type PopupRequest } from '@shared/desktop'
 
 const SMOKE = process.env.GSD_SMOKE === '1'
 const PROBE = !SMOKE && (process.env.GSD_PROBE === '1' || process.argv.includes('--desktop-probe'))
@@ -209,7 +210,18 @@ function boot() {
     }
   }
   // 每次重排写库后通知所有窗口重读待办：主窗口里改了，桌面窗口（没有焦点）马上跟着变
-  const todo = new TodoService({ db, emit: (e) => bus.emit(e), log: mainLog, onChange: () => broadcastChat({ kind: 'changed', scopes: ['todo'] }) })
+  // 14 号：待办改了（勾掉、新加、调课确认后重排）日程状态可能跟着变：写库通知以后马上重算一次
+  let dayflow: DayFlowService | null = null
+  const todo = new TodoService({
+    db,
+    emit: (e) => bus.emit(e),
+    log: mainLog,
+    onChange: (reason) => {
+      // 课表、学期、节次、调课、导入改了也走重排：顺带让页面重读课表（14 号：桌面的晚安卡、今日课程卡没有焦点，等不到别的时机）
+      broadcastChat({ kind: 'changed', scopes: timetableTouched(reason) ? ['todo', 'timetable'] : ['todo'] })
+      queueMicrotask(() => dayflow?.refresh('todo'))
+    },
+  })
   try {
     todo.replan('startup')
   } catch (e) {
@@ -225,6 +237,9 @@ function boot() {
     return true
   }
   const reminders = new ReminderService({ db, todo, emit: (e) => bus.emit(e), notify, log: mainLog })
+  // 一天的日程状态（14 号）：变了发 schedule_state（播放器串场景、桌面页切晚安卡）
+  dayflow = new DayFlowService({ db, todo, emit: (e) => bus.emit(e), log: mainLog })
+  const day = dayflow
 
   // 记忆和主动消息（11 号）在聊天建好以后才有，先留位置给 tick 用
   let memory: MemoryService | null = null
@@ -246,6 +261,7 @@ function boot() {
     } catch (e) {
       mainLog.error('reminders', '检查提醒失败', { why, err: e instanceof Error ? e : new Error(String(e)) })
     }
+    day.refresh(why)
     // 11 号：对话停了 10 分钟就整理记忆；记忆到期跟进、每天问候（启动验证时由 smoke 自己调）
     if (SMOKE) return
     try {
@@ -395,6 +411,8 @@ function boot() {
         return 7 * 60
       }
     },
+    day: () => day.current(),
+    forceState: (s) => day.force(s),
     debug: playerDebug,
   })
   bus.onAny((e) => player.onEvent(e))
@@ -474,8 +492,13 @@ function boot() {
     openMain,
     probeView: () => desktop?.probeView() ?? null,
     probeAnswer: (id: string, a: Parameters<DesktopService['probeAnswer']>[1]) => desktop?.probeAnswer(id, a),
+    popup: (req: PopupRequest, anchor: PopupAnchor) => desktop?.openPopup(req, anchor),
+    cards: (patch: Parameters<DesktopService['setCards']>[0]) => void desktop?.setCards(patch),
+    popupGet: () => desktop?.popup.get() ?? null,
+    popupResize: (h: number) => desktop?.popup.resize(h),
+    popupDone: (r: PopupClosed['result']) => desktop?.popup.done(r),
   }
-  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, chat, models, memory, memcheck, devUrl: DEV_URL, desktop: desktopIpc, player: playerIpc })
+  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, chat, models, memory, memcheck, devUrl: DEV_URL, desktop: desktopIpc, player: playerIpc, dayflow: day })
   // 自动验收时不开主窗口：别挡住桌面窗口（被挡住会暂停）
   if (!PROBE && !ACCEPTANCE_DIR) mainWindow = createMainWindow()
 
@@ -534,7 +557,7 @@ function boot() {
           const ds = new DesktopService({ db: smokeDb, log: mainLog, preload: PRELOAD, prepare: prepareWindow, openMain, quit: () => app.quit(), forceMode: 'window', tray: false, library, player, ignoreBattery: true })
           desktop = ds
           await ds.start()
-          return { window: ds.host?.window ?? null, push: (e) => ds.send(e) }
+          return { window: ds.host?.window ?? null, push: (e) => ds.send(e), service: ds }
         },
         stop: () => {
           desktop?.stop()
@@ -543,6 +566,7 @@ function boot() {
       },
       player,
       library,
+      dayflow: day,
       llmOverride,
       refreshVlm,
       logDir,

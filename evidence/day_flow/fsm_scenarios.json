@@ -1,0 +1,102 @@
+{
+ "spec": "SPEC-DS-9（岛屿部分）、SPEC-DS-2 的切换时机",
+ "note": "纯逻辑模拟：每步一个片段（片段名，不含人物画面）",
+ "scenarios": {
+  "早上提醒": [
+   "A1_idle",
+   "B2_wave",
+   "A1_idle",
+   "A1_idle"
+  ],
+  "中午完成": [
+   "A1_idle",
+   "B3_cheer",
+   "A1_idle"
+  ],
+  "晚上空闲": [
+   "A1_idle",
+   "W_stand_fire",
+   "C3_fire_in",
+   "C3_fire_loop",
+   "C3_fire_loop",
+   "C3_fire_loop"
+  ],
+  "篝火旁完成": [
+   "C3_fire_loop",
+   "C3_fire_out",
+   "W_fire_stand",
+   "B3_cheer",
+   "W_stand_fire",
+   "C3_fire_in",
+   "C3_fire_loop",
+   "C3_fire_loop"
+  ],
+  "夜里坐着截止风险": [
+   "C3_fire_loop",
+   "C3_fire_out",
+   "B4_rush",
+   "(空场)",
+   "A1_idle",
+   "W_stand_fire",
+   "C3_fire_in"
+  ],
+  "夜里站着截止风险": [
+   "A1_idle",
+   "W_stand_fire",
+   "B4_rush"
+  ],
+  "花箱路上完成": [
+   "A1_idle",
+   "W_stand_planter",
+   "W_planter_stand",
+   "B3_cheer",
+   "A1_idle"
+  ]
+ },
+ "inserts_morning": {
+  "steps": 600,
+  "inserts": 104,
+  "kinds": [
+   "A3_stretch",
+   "C1a_yawn",
+   "C1b_water"
+  ],
+  "maxGap": 5,
+  "minGap": 3
+ },
+ "inserts_noon": {
+  "steps": 600,
+  "inserts": 68,
+  "kinds": [
+   "C2b_feed",
+   "fire"
+  ],
+  "maxGap": 5,
+  "minGap": 3
+ },
+ "classroom_teacher": "T1_lecture T1_lecture T1_lecture T2_pace T1_lecture T1_lecture T1_lecture T2_pace T1_lecture T1_lecture T2_pace T1_lecture T1_lecture T1_lecture T2_pace T1_lecture T1_lecture T2_pace T1_lecture T1_lecture T1_lecture T2_pace T1_lecture T1_lecture T1_lecture T2_pace T1_lecture T1_lecture T2_pace T1_lecture T1_lecture T1_lecture T2_pace T1_lecture T1_lecture T2_pace T1_lecture T1_lecture T1_lecture T2_pace T1_lecture",
+ "cabin_night": [
+  "W_door_desk",
+  "A4_sit",
+  "B1_study@E_monitor",
+  "B6_smile@E_monitor",
+  "B1_study@E_monitor",
+  "B6_smile@E_monitor",
+  "B1_study@A_right34",
+  "B6_smile@A_right34",
+  "B1_study@A_right34",
+  "A4_up",
+  "W_desk_bed",
+  "D2_sleep",
+  "D2_sleep",
+  "D2_sleep",
+  "W_bed_window",
+  "G6_curtain",
+  "W_window_hat",
+  "G5_hat",
+  "W_hat_door",
+  "(空场)",
+  "(空场)",
+  "(空场)"
+ ]
+}

@@ -1,0 +1,94 @@
+{
+  "text": "晚安模式\n收起\n晚安\n\n明天没有课，可以睡个好觉。\n\n今天还有 2 段没勾，明早起来再看。\n\n和Alice聊天\n壁纸层 · 播放 · 背景 24 fps · 人物 24 fps · 丢帧 3 · 鼠标 native",
+  "dpr": 1,
+  "w": 1920,
+  "h": 1080,
+  "sx": 0,
+  "sy": 0,
+  "focus": false,
+  "active": "BODY",
+  "buttons": [
+    {
+      "text": "收起",
+      "id": "cards-collapse",
+      "b": {
+        "x": 1842,
+        "y": 24,
+        "w": 50,
+        "h": 25.1875
+      }
+    }
+  ],
+  "fields": [],
+  "rows": [],
+  "cards": {
+    "x": 1536,
+    "y": 24,
+    "w": 360,
+    "h": 169.171875
+  },
+  "cardcls": "cards at-tr",
+  "tip": "和Alice聊天",
+  "vids": [
+    "bg_classroom.mp4",
+    "B5_listen_classroom.webm",
+    "T1_lecture_classroom.webm"
+  ],
+  "events": [
+    {
+      "x": 1185,
+      "y": 309,
+      "t": 1797253064955,
+      "tag": "path",
+      "row": "21:15–21:30DPI-Center"
+    },
+    {
+      "x": 1185,
+      "y": 309,
+      "t": 1797253064955,
+      "tag": "INPUT",
+      "type": "checkbox",
+      "row": "21:15–21:30DPI-Center"
+    },
+    {
+      "x": 1569,
+      "y": 472,
+      "t": 1797253089138,
+      "tag": "svg",
+      "row": "22:17–22:32DPI-Back"
+    },
+    {
+      "x": 1569,
+      "y": 472,
+      "t": 1797253089138,
+      "tag": "INPUT",
+      "type": "checkbox",
+      "row": "22:17–22:32DPI-Back"
+    },
+    {
+      "x": 904,
+      "y": 620,
+      "t": 1797253095777,
+      "tag": "DIV"
+    },
+    {
+      "x": 1850,
+      "y": 542,
+      "t": 1797253105397,
+      "tag": "BUTTON",
+      "type": "button"
+    },
+    {
+      "x": 1022,
+      "y": 742,
+      "t": 1797253113476,
+      "tag": "DIV"
+    },
+    {
+      "x": 1093,
+      "y": 443,
+      "t": 1797253151626,
+      "tag": "DIV"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "legend": "⟳ = reset 换场景开始的；↑ 播放器淡入 12 帧；↓ 播放器淡出 12 帧；空 = 空场（人物不在画面里）；没写场景的是岛屿",
+  "scenarios": {
+    "岛 → 教室 → 岛（早上）": [
+      "⟳A1_idle↑",
+      "A1_idle↓",
+      "空",
+      "⟳classroom:B5_listen↑",
+      "classroom:B5_listen",
+      "classroom:B5_listen",
+      "classroom:B5_listen↓",
+      "classroom:空",
+      "⟳A1_idle↑"
+    ],
+    "晚上篝火 → 木屋学习 → 回篝火": [
+      "⟳C3_fire_loop↑",
+      "C3_fire_loop↓",
+      "空",
+      "⟳cabin:W_door_desk",
+      "cabin:A4_sit",
+      "cabin:B1_study",
+      "cabin:B6_smile",
+      "cabin:B1_study",
+      "cabin:A4_up↓",
+      "cabin:空",
+      "⟳C3_fire_loop↑"
+    ],
+    "晚上截止风险 → 木屋学 30 分钟 → 回岛": [
+      "⟳C3_fire_loop↑",
+      "C3_fire_out",
+      "B4_rush",
+      "空",
+      "⟳cabin:W_door_desk",
+      "cabin:A4_sit",
+      "cabin:B1_study",
+      "cabin:B1_study",
+      "cabin:B1_study",
+      "cabin:B1_study",
+      "cabin:B1_study",
+      "cabin:B1_study",
+      "cabin:A4_up↓",
+      "cabin:空",
+      "⟳C3_fire_loop↑"
+    ],
+    "中午截止风险 → 挥手 → 木屋": [
+      "⟳A1_idle↑",
+      "B2_wave",
+      "A1_idle↓",
+      "空",
+      "⟳cabin:W_door_desk",
+      "cabin:A4_sit",
+      "cabin:B1_study"
+    ],
+    "学习 → 睡觉 → 起床 → 岛上": [
+      "⟳cabin:B1_study↑",
+      "cabin:B1_study",
+      "cabin:A4_up",
+      "cabin:W_desk_bed",
+      "cabin:D2_sleep↑",
+      "cabin:D2_sleep",
+      "cabin:D2_sleep",
+      "cabin:D2_sleep",
+      "cabin:D2_sleep↓",
+      "cabin:W_bed_window",
+      "cabin:G6_curtain",
+      "cabin:W_window_hat",
+      "cabin:G5_hat",
+      "cabin:W_hat_door",
+      "cabin:空",
+      "⟳A1_idle↑"
+    ]
+  }
+}

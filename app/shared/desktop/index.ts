@@ -10,11 +10,14 @@ import type { Rect } from './geometry'
 import type { PlayState } from './pause'
 import type { PointerOut } from './pointer'
 import type { PlayerCommand, PlayerProgress } from '../player/protocol'
+import type { Proposal } from '../reschedule'
+import type { PersonaId } from '../chat/types'
 
 export * from './geometry'
 export * from './tree'
 export * from './pause'
 export * from './pointer'
+export * from './popup'
 
 /**
  * 三种窗口模式（ADR-008 第 1 节）：
@@ -31,10 +34,19 @@ export interface DesktopConfig {
   paused: boolean
   /** 台式机没有电池：调试菜单里模拟「电池供电」，验证静态画面 */
   fakeBattery: boolean
+  /** 14 号：卡片放在工作区哪个角（避开桌面图标：壁纸层在图标下面，盖住的部分看不见） */
+  corner: CardCorner
+  /** 14 号：卡片收起成一枚小标签 */
+  collapsed: boolean
 }
 
+/** 卡片的角：右上 / 右下 / 左上 / 左下 */
+export const CARD_CORNERS = ['tr', 'br', 'tl', 'bl'] as const
+export type CardCorner = (typeof CARD_CORNERS)[number]
+export const CORNER_TEXT: Record<CardCorner, string> = { tr: '右上角', br: '右下角', tl: '左上角', bl: '左下角' }
+
 export const DESKTOP_CONFIG_KEY = 'desktop.config'
-export const DEFAULT_DESKTOP_CONFIG: DesktopConfig = { mode: 'auto', paused: false, fakeBattery: false }
+export const DEFAULT_DESKTOP_CONFIG: DesktopConfig = { mode: 'auto', paused: false, fakeBattery: false, corner: 'tr', collapsed: false }
 
 export function normalizeDesktopConfig(v: unknown): DesktopConfig {
   const o = (v && typeof v === 'object' ? v : {}) as Partial<Record<keyof DesktopConfig, unknown>>
@@ -42,6 +54,8 @@ export function normalizeDesktopConfig(v: unknown): DesktopConfig {
     mode: o.mode === 'desktop' || o.mode === 'window' ? o.mode : 'auto',
     paused: o.paused === true,
     fakeBattery: o.fakeBattery === true,
+    corner: (CARD_CORNERS as readonly unknown[]).includes(o.corner) ? (o.corner as CardCorner) : 'tr',
+    collapsed: o.collapsed === true,
   }
 }
 
@@ -73,6 +87,36 @@ export interface DesktopLayout {
   hasMedia: boolean
   /** 实机验证模式：右上角放测试卡片（按钮 + 勾选框 + 计数），不放待办卡 */
   probe: boolean
+  /** 14 号：卡片的角、是否收起 */
+  corner: CardCorner
+  collapsed: boolean
+  /** 14 号：要打字 / 要确认的东西弹在桌面图标上面的浮层窗口里（贴桌面时）；普通窗口模式直接在页面里弹 */
+  popups: boolean
+}
+
+/** 14 号：浮层窗口里放什么 */
+export type PopupRequest =
+  /** 「整个写完了吗」（要填分钟数，壁纸层没有键盘） */
+  | { kind: 'finish'; taskId: number; title: string }
+  /** 重排确认卡（6 号的方案） */
+  | { kind: 'reschedule'; proposal: Proposal }
+  /** 点人物：小输入条 */
+  | { kind: 'chat'; persona: PersonaId }
+
+/** 浮层在桌面页上对着哪块（页面坐标，CSS px）：确认框贴在卡片旁边，输入条在人物头顶 */
+export interface PopupAnchor {
+  x: number
+  y: number
+  width: number
+  height: number
+  /** 浮层放在这块的哪边 */
+  side: 'left' | 'right' | 'below' | 'above'
+}
+
+/** 浮层关掉了：重排确认的结果（applied / kept / discarded），其余是 closed */
+export interface PopupClosed {
+  kind: PopupRequest['kind']
+  result: 'applied' | 'kept' | 'discarded' | 'closed'
 }
 
 /** 主进程推给桌面页的消息（DESKTOP_CHANNEL） */
@@ -83,8 +127,12 @@ export type DesktopEvent =
   | { kind: 'probe'; view: ProbeView }
   /** 13 号播放器：下一段、重新开始、倍速 */
   | { kind: 'player'; cmd: PlayerCommand }
+  /** 14 号：浮层窗口关掉了 */
+  | { kind: 'popup'; closed: PopupClosed }
+  /** 14 号：浮层窗口开了（输入条开着时桌面页不在头顶弹这个人物的气泡） */
+  | { kind: 'popup-open'; popup: PopupRequest['kind']; persona: PersonaId | null }
 
-const KINDS = new Set(['layout', 'state', 'pointer', 'probe', 'player'])
+const KINDS = new Set(['layout', 'state', 'pointer', 'probe', 'player', 'popup', 'popup-open'])
 export function isDesktopEvent(v: unknown): v is DesktopEvent {
   return !!v && typeof v === 'object' && KINDS.has((v as { kind?: unknown }).kind as string)
 }

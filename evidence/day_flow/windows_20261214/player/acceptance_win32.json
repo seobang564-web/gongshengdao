@@ -1,0 +1,2443 @@
+{
+ "spec": "SPEC-DS-9（岛屿部分 + 14 号一天的场景串联）、SPEC-DS-2、SPEC-DS-3：调试面板「自动验收」",
+ "note": "只有片段名、帧数、毫秒；gapMs = 换段（背景转圈）那一下平均每帧的间隔（上一段最后一帧呈现 → 这一段头几帧，折成每帧；正常 ≈ 41.7 ms ÷ 倍速，60 Hz 屏幕上按 16.7 ms 一格取整）；presented 是这段实际呈现的帧数（等于 frames 就是一帧没掉）；stallMs = 到边界时下一段还没准备好、停在最后一帧等的时间",
+ "platform": "win32 x64",
+ "mode": "wallpaper",
+ "summary": {
+  "passed": 23,
+  "failed": 0,
+  "seconds": 468,
+  "swaps": {
+   "count": 98,
+   "gapMsMedian": 41.6,
+   "gapMsP95": 44.4,
+   "gapMsMax": 47.2,
+   "stallsOver0": 0,
+   "stallMsMax": 0
+  },
+  "bgLoops": {
+   "count": 52,
+   "full192": 37,
+   "presentedMin": 18,
+   "wrapGapMsMedian": 41.7,
+   "wrapGapMsMax": 47.2
+  },
+  "segments": {
+   "count": 98,
+   "fullyPresented": 84
+  }
+ },
+ "perf": {
+  "seconds": 464,
+  "notPlayingSeconds": 0,
+  "bgFps": {
+   "median": 24,
+   "p5": 23,
+   "min": 18,
+   "under20": 5
+  },
+  "overlayFps": {
+   "median": 24,
+   "p5": 23,
+   "min": 0
+  },
+  "droppedTotal": 19,
+  "cpu": {
+   "median": 3.4,
+   "p95": 8.5
+  },
+  "gpuCpu": {
+   "median": 0.8
+  }
+ },
+ "rate": 1,
+ "steps": [
+  {
+   "id": "island_morning",
+   "title": "进岛屿（强制早上）：站着待机，播放器淡入",
+   "status": "pass",
+   "expect": "A1_idle[morning]（淡入）",
+   "got": "A1_idle[morning]",
+   "detail": ""
+  },
+  {
+   "id": "reminder",
+   "title": "提醒 → 挥手 → 回待机",
+   "status": "pass",
+   "expect": "B2_wave → A1_idle",
+   "got": "B2_wave[morning] → A1_idle[morning]",
+   "detail": ""
+  },
+  {
+   "id": "task_done",
+   "title": "完成 → 欢呼 → 回待机",
+   "status": "pass",
+   "expect": "B3_cheer → A1_idle",
+   "got": "B3_cheer[morning] → A1_idle[morning]",
+   "detail": ""
+  },
+  {
+   "id": "planter_event",
+   "title": "去浇花的路上来了完成：浇花不做了，走回 stand 欢呼",
+   "status": "pass",
+   "expect": "W_stand_planter → W_planter_stand → B3_cheer → A1_idle",
+   "got": "W_stand_planter[morning] → W_planter_stand[morning] → B3_cheer[morning] → A1_idle[morning]",
+   "detail": ""
+  },
+  {
+   "id": "water",
+   "title": "浇花一趟：走过去、浇、走回",
+   "status": "pass",
+   "expect": "W_stand_planter → C1b_water → W_planter_stand → A1_idle",
+   "got": "W_stand_planter[morning] → C1b_water[morning] → W_planter_stand[morning] → A1_idle[morning]",
+   "detail": ""
+  },
+  {
+   "id": "morning_to_noon",
+   "title": "早 → 午（SPEC-DS-2）：在 A1 圈边界交叉淡化",
+   "status": "pass",
+   "expect": "A1_idle[noon]（和 A1[morning] 交叉淡化 24 帧，背景交叉淡化）",
+   "got": "A1_idle[noon]",
+   "detail": ""
+  },
+  {
+   "id": "noon_fire",
+   "title": "中午去篝火坐",
+   "status": "pass",
+   "expect": "W_stand_fire → C3_fire_in → C3_fire_loop",
+   "got": "W_stand_fire[noon] → C3_fire_in[noon] → C3_fire_loop[noon]",
+   "detail": ""
+  },
+  {
+   "id": "seated_reminder",
+   "title": "坐在篝火时来了提醒：起身走回挥手",
+   "status": "pass",
+   "expect": "C3_fire_out → W_fire_stand → B2_wave → A1_idle",
+   "got": "C3_fire_out[noon] → W_fire_stand[noon] → B2_wave[noon] → A1_idle[noon]",
+   "detail": ""
+  },
+  {
+   "id": "noon_to_night",
+   "title": "午 → 夜（SPEC-DS-2）＋晚上空闲 → 走到篝火坐下",
+   "status": "pass",
+   "expect": "A1_idle[night]（交叉淡化）→ W_stand_fire → C3_fire_in → C3_fire_loop",
+   "got": "A1_idle[night] → W_stand_fire[night] → C3_fire_in[night] → C3_fire_loop[night]",
+   "detail": ""
+  },
+  {
+   "id": "seated_task_done",
+   "title": "夜里坐着完成一项：起身走回欢呼，再回去坐",
+   "status": "pass",
+   "expect": "C3_fire_out → W_fire_stand → B3_cheer → W_stand_fire → C3_fire_in → C3_fire_loop",
+   "got": "C3_fire_out[night] → W_fire_stand[night] → B3_cheer[night] → W_stand_fire[night] → C3_fire_in[night] → C3_fire_loop[night]",
+   "detail": ""
+  },
+  {
+   "id": "deadline_risk",
+   "title": "截止风险（夜里坐着）：起身小跑回屋，空一圈后在 stand 淡入",
+   "status": "pass",
+   "expect": "C3_fire_out → B4_rush → (空场) → A1_idle",
+   "got": "C3_fire_out[night] → B4_rush[night] → (空场)[night] → A1_idle[night]",
+   "detail": ""
+  },
+  {
+   "id": "night_to_morning",
+   "title": "夜 → 早（SPEC-DS-2）：早上没有篝火，在 stand 的 A1 交叉淡化",
+   "status": "pass",
+   "expect": "…… → A1_idle[morning]（和夜交叉淡化）",
+   "got": "A1_idle[morning]",
+   "detail": ""
+  },
+  {
+   "id": "classroom",
+   "title": "魔法教室：伊蕾娜 B5 循环、老师 T1；强制 T2 踱步，播完回 T1",
+   "status": "pass",
+   "expect": "伊蕾娜 B5_listen；老师 T1_lecture → T2_pace → T1_lecture",
+   "got": "伊蕾娜 B5_listen → B5_listen → B5_listen → B5_listen → B5_listen → B5_listen；老师 T1_lecture → T2_pace → T1_lecture",
+   "detail": ""
+  },
+  {
+   "id": "cabin",
+   "title": "木屋一晚：进门、坐下、学习（完成 → B6、换机位）、睡觉（播放器淡入淡出、和深夜背景同相位）、起床、出门",
+   "status": "pass",
+   "expect": "W_door_desk → A4_sit → B1 → B6 → B1@A_right34 → A4_up → W_desk_bed → D2 →（淡出）D2 → W_bed_window → G6_curtain → W_window_hat → G5_hat → W_hat_door → (空场)",
+   "got": "W_door_desk → A4_sit → B1_study → B6_smile → B1_study → A4_up → W_desk_bed → D2_sleep → D2_sleep → W_bed_window → G6_curtain → W_window_hat → G5_hat → W_hat_door → (空场)",
+   "detail": ""
+  },
+  {
+   "id": "back_to_island",
+   "title": "回岛屿（时段跟系统时间）",
+   "status": "pass",
+   "expect": "A1_idle 或 C3_fire_loop（淡入）",
+   "got": "C3_fire_loop[night]",
+   "detail": ""
+  },
+  {
+   "id": "day_idle_morning",
+   "title": "一天 · 早上空闲（打开场景串联、强制早上）：在岛屿待机",
+   "status": "pass",
+   "expect": "A1_idle[morning]",
+   "got": "C3_fire_out[night] → W_fire_stand[night] → A1_idle[morning]",
+   "detail": ""
+  },
+  {
+   "id": "day_class",
+   "title": "一天 · 上课：岛上淡出 → 空场 → 魔法教室淡入，听课",
+   "status": "pass",
+   "expect": "…（淡出）→ (空场) → B5_listen（淡入）",
+   "got": "A1_idle[morning] → (空场)[morning] → B5_listen",
+   "detail": ""
+  },
+  {
+   "id": "day_after_class",
+   "title": "一天 · 下课：教室淡出 → 空场 → 岛屿淡入待机",
+   "status": "pass",
+   "expect": "B5_listen（淡出）→ (空场) → A1_idle（淡入）",
+   "got": "B5_listen → (空场) → A1_idle[morning]",
+   "detail": ""
+  },
+  {
+   "id": "day_study",
+   "title": "一天 · 学习：岛上淡出 → 木屋进门坐下学习；完成两项 → 两次 B6",
+   "status": "pass",
+   "expect": "…（淡出）→ (空场) → W_door_desk → A4_sit → B1_study → B6_smile → B1_study → B6_smile",
+   "got": "A1_idle[morning] → (空场)[morning] → W_door_desk → A4_sit → B1_study → B6_smile → B1_study → B6_smile",
+   "detail": ""
+  },
+  {
+   "id": "day_night_fire",
+   "title": "一天 · 晚上空闲（强制夜）：起身出门 → 岛上淡入 → 去篝火坐",
+   "status": "pass",
+   "expect": "A4_up（淡出）→ (空场) → 岛屿淡入 → C3_fire_loop",
+   "got": "A4_up → (空场) → C3_fire_loop[night] → C3_fire_loop[night]",
+   "detail": ""
+  },
+  {
+   "id": "day_risk",
+   "title": "一天 · 截止风险（夜里坐着）：起身小跑回屋 → 木屋进门学习（不再空一圈回岛）",
+   "status": "pass",
+   "expect": "C3_fire_out → B4_rush → (空场) → W_door_desk → A4_sit → B1_study",
+   "got": "C3_fire_out[night] → B4_rush[night] → (空场)[night] → W_door_desk → A4_sit → B1_study",
+   "detail": ""
+  },
+  {
+   "id": "day_sleep",
+   "title": "一天 · 睡觉：起身走到床边，D2 淡入（晚安模式）",
+   "status": "pass",
+   "expect": "A4_up → W_desk_bed → D2_sleep（淡入）",
+   "got": "A4_up → W_desk_bed → D2_sleep",
+   "detail": ""
+  },
+  {
+   "id": "day_wake",
+   "title": "一天 · 起床（强制早上）：D2 淡出 → 拉窗帘、戴帽、出门 → 岛上淡入",
+   "status": "pass",
+   "expect": "D2_sleep（淡出）→ W_bed_window → G6_curtain → W_window_hat → G5_hat → W_hat_door → (空场) → 岛屿淡入",
+   "got": "D2_sleep → W_bed_window → G6_curtain → W_window_hat → G5_hat → W_hat_door → (空场) → A1_idle[morning]",
+   "detail": ""
+  }
+ ],
+ "pageStateOnFail": {},
+ "seen": [
+  {
+   "t": 121,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "A1_idle",
+   "cam": "main",
+   "fadeIn": 12,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 1,
+    "clip": "C3_fire_loop",
+    "presented": 4,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 19.4
+   }
+  },
+  {
+   "t": 8111,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "B2_wave",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 4,
+    "clip": "A1_idle",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 44.4
+   }
+  },
+  {
+   "t": 11288,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "A1_idle",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 6,
+    "clip": "B2_wave",
+    "presented": 77,
+    "frames": 77,
+    "stallMs": 0,
+    "gapMs": 27.6
+   }
+  },
+  {
+   "t": 19294,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "B3_cheer",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 7,
+    "clip": "A1_idle",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 22582,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "A1_idle",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 9,
+    "clip": "B3_cheer",
+    "presented": 79,
+    "frames": 79,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 30566,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "W_stand_planter",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 10,
+    "clip": "A1_idle",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 33516,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "W_planter_stand",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 12,
+    "clip": "W_stand_planter",
+    "presented": 71,
+    "frames": 71,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 36467,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "B3_cheer",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 14,
+    "clip": "W_planter_stand",
+    "presented": 71,
+    "frames": 71,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 39755,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "A1_idle",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 15,
+    "clip": "B3_cheer",
+    "presented": 79,
+    "frames": 79,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 47733,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "W_stand_planter",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 16,
+    "clip": "A1_idle",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 50694,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "C1b_water",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 18,
+    "clip": "W_stand_planter",
+    "presented": 71,
+    "frames": 71,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 56300,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "W_planter_stand",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 19,
+    "clip": "C1b_water",
+    "presented": 135,
+    "frames": 135,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 59256,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "A1_idle",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 20,
+    "clip": "W_planter_stand",
+    "presented": 71,
+    "frames": 71,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 67251,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "noon",
+   "clip": "A1_idle",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": "morning",
+   "prev": {
+    "seq": 21,
+    "clip": "A1_idle",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 75250,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "noon",
+   "clip": "W_stand_fire",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 23,
+    "clip": "A1_idle",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 44.4
+   }
+  },
+  {
+   "t": 79856,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "noon",
+   "clip": "C3_fire_in",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 25,
+    "clip": "W_stand_fire",
+    "presented": 111,
+    "frames": 111,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 82140,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "noon",
+   "clip": "C3_fire_loop",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 26,
+    "clip": "C3_fire_in",
+    "presented": 55,
+    "frames": 55,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 90145,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "noon",
+   "clip": "C3_fire_out",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 27,
+    "clip": "C3_fire_loop",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 92429,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "noon",
+   "clip": "W_fire_stand",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 29,
+    "clip": "C3_fire_out",
+    "presented": 55,
+    "frames": 55,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 97051,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "noon",
+   "clip": "B2_wave",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 30,
+    "clip": "W_fire_stand",
+    "presented": 111,
+    "frames": 111,
+    "stallMs": 0,
+    "gapMs": 41.5
+   }
+  },
+  {
+   "t": 100257,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "noon",
+   "clip": "A1_idle",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 31,
+    "clip": "B2_wave",
+    "presented": 77,
+    "frames": 77,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 108263,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "A1_idle",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": "noon",
+   "prev": {
+    "seq": 32,
+    "clip": "A1_idle",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 116246,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "W_stand_fire",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 34,
+    "clip": "A1_idle",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 120868,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "C3_fire_in",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 35,
+    "clip": "W_stand_fire",
+    "presented": 111,
+    "frames": 111,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 123152,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "C3_fire_loop",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 36,
+    "clip": "C3_fire_in",
+    "presented": 55,
+    "frames": 55,
+    "stallMs": 0,
+    "gapMs": 38.8
+   }
+  },
+  {
+   "t": 131141,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "C3_fire_out",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 37,
+    "clip": "C3_fire_loop",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 133424,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "W_fire_stand",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 39,
+    "clip": "C3_fire_out",
+    "presented": 55,
+    "frames": 55,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 138041,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "B3_cheer",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 40,
+    "clip": "W_fire_stand",
+    "presented": 111,
+    "frames": 111,
+    "stallMs": 0,
+    "gapMs": 38.8
+   }
+  },
+  {
+   "t": 141324,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "W_stand_fire",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 41,
+    "clip": "B3_cheer",
+    "presented": 79,
+    "frames": 79,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 145947,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "C3_fire_in",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 42,
+    "clip": "W_stand_fire",
+    "presented": 111,
+    "frames": 111,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 148230,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "C3_fire_loop",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 43,
+    "clip": "C3_fire_in",
+    "presented": 55,
+    "frames": 55,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 156230,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "C3_fire_out",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 44,
+    "clip": "C3_fire_loop",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 158514,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "B4_rush",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 46,
+    "clip": "C3_fire_out",
+    "presented": 55,
+    "frames": 55,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 167894,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": null,
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 47,
+    "clip": "B4_rush",
+    "presented": 160,
+    "frames": 160,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 176159,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "A1_idle",
+   "cam": "main",
+   "fadeIn": 12,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 48,
+    "clip": null,
+    "presented": 0,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 183932,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "A1_idle",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": "night",
+   "prev": {
+    "seq": 49,
+    "clip": "A1_idle",
+    "presented": 188,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 184136,
+   "layer": "elaina",
+   "scene": "classroom",
+   "variant": "classroom",
+   "clip": "B5_listen",
+   "cam": "main",
+   "fadeIn": 12,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 51,
+    "clip": "A1_idle",
+    "presented": 5,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 184137,
+   "layer": "teacher",
+   "scene": "classroom",
+   "variant": "classroom",
+   "clip": "T1_lecture",
+   "cam": "main",
+   "fadeIn": 12,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": null
+  },
+  {
+   "t": 192120,
+   "layer": "elaina",
+   "scene": "classroom",
+   "variant": "classroom",
+   "clip": "B5_listen",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 53,
+    "clip": "B5_listen",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 200115,
+   "layer": "elaina",
+   "scene": "classroom",
+   "variant": "classroom",
+   "clip": "B5_listen",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 55,
+    "clip": "B5_listen",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 208109,
+   "layer": "elaina",
+   "scene": "classroom",
+   "variant": "classroom",
+   "clip": "B5_listen",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 58,
+    "clip": "B5_listen",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 208115,
+   "layer": "teacher",
+   "scene": "classroom",
+   "variant": "classroom",
+   "clip": "T2_pace",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 54,
+    "clip": "T1_lecture",
+    "presented": 576,
+    "frames": 576,
+    "stallMs": 0,
+    "gapMs": 36.1
+   }
+  },
+  {
+   "t": 216093,
+   "layer": "elaina",
+   "scene": "classroom",
+   "variant": "classroom",
+   "clip": "B5_listen",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 59,
+    "clip": "B5_listen",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 27.8
+   }
+  },
+  {
+   "t": 224087,
+   "layer": "elaina",
+   "scene": "classroom",
+   "variant": "classroom",
+   "clip": "B5_listen",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 60,
+    "clip": "B5_listen",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 33.3
+   }
+  },
+  {
+   "t": 226465,
+   "layer": "teacher",
+   "scene": "classroom",
+   "variant": "classroom",
+   "clip": "T1_lecture",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 57,
+    "clip": "T2_pace",
+    "presented": 441,
+    "frames": 441,
+    "stallMs": 0,
+    "gapMs": 27.8
+   }
+  },
+  {
+   "t": 226621,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "W_door_desk",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 62,
+    "clip": "B5_listen",
+    "presented": 62,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 22.2
+   }
+  },
+  {
+   "t": 228360,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "A4_sit",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 65,
+    "clip": "W_door_desk",
+    "presented": 42,
+    "frames": 42,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 231899,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "B1_study",
+   "cam": "E_monitor",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 66,
+    "clip": "A4_sit",
+    "presented": 85,
+    "frames": 85,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 239900,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "B6_smile",
+   "cam": "E_monitor",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 67,
+    "clip": "B1_study",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.8
+   }
+  },
+  {
+   "t": 244911,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "B1_study",
+   "cam": "A_right34",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 69,
+    "clip": "B6_smile",
+    "presented": 120,
+    "frames": 120,
+    "stallMs": 0,
+    "gapMs": 47.2
+   }
+  },
+  {
+   "t": 252911,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "A4_up",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 70,
+    "clip": "B1_study",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 256450,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "W_desk_bed",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 72,
+    "clip": "A4_up",
+    "presented": 85,
+    "frames": 85,
+    "stallMs": 0,
+    "gapMs": 41.5
+   }
+  },
+  {
+   "t": 261455,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "D2_sleep",
+   "cam": "main",
+   "fadeIn": 12,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 73,
+    "clip": "W_desk_bed",
+    "presented": 115,
+    "frames": 115,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 269255,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "D2_sleep",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 12,
+   "cross": null,
+   "prev": {
+    "seq": 74,
+    "clip": "D2_sleep",
+    "presented": 188,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 47.2
+   }
+  },
+  {
+   "t": 277250,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "W_bed_window",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 76,
+    "clip": "D2_sleep",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 279033,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "G6_curtain",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 77,
+    "clip": "W_bed_window",
+    "presented": 43,
+    "frames": 43,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 282195,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "W_window_hat",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 78,
+    "clip": "G6_curtain",
+    "presented": 76,
+    "frames": 76,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 286897,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "G5_hat",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 79,
+    "clip": "W_window_hat",
+    "presented": 113,
+    "frames": 113,
+    "stallMs": 0,
+    "gapMs": 42.9
+   }
+  },
+  {
+   "t": 290056,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "W_hat_door",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 80,
+    "clip": "G5_hat",
+    "presented": 76,
+    "frames": 76,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 293234,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": null,
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 81,
+    "clip": "W_hat_door",
+    "presented": 32,
+    "frames": 32,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 293339,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "C3_fire_loop",
+   "cam": "main",
+   "fadeIn": 12,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 82,
+    "clip": null,
+    "presented": 0,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 301328,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "C3_fire_out",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 84,
+    "clip": "C3_fire_loop",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 303612,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "W_fire_stand",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 86,
+    "clip": "C3_fire_out",
+    "presented": 55,
+    "frames": 55,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 308240,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "A1_idle",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": "night",
+   "prev": {
+    "seq": 87,
+    "clip": "W_fire_stand",
+    "presented": 111,
+    "frames": 111,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 316223,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "A1_idle",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 12,
+   "cross": null,
+   "prev": {
+    "seq": 88,
+    "clip": "A1_idle",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 324185,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": null,
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 90,
+    "clip": "A1_idle",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 324307,
+   "layer": "teacher",
+   "scene": "classroom",
+   "variant": "classroom",
+   "clip": "T1_lecture",
+   "cam": "main",
+   "fadeIn": 12,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": null
+  },
+  {
+   "t": 324307,
+   "layer": "elaina",
+   "scene": "classroom",
+   "variant": "classroom",
+   "clip": "B5_listen",
+   "cam": "main",
+   "fadeIn": 12,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 91,
+    "clip": null,
+    "presented": 0,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 332290,
+   "layer": "elaina",
+   "scene": "classroom",
+   "variant": "classroom",
+   "clip": "B5_listen",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 12,
+   "cross": null,
+   "prev": {
+    "seq": 92,
+    "clip": "B5_listen",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 340246,
+   "layer": "elaina",
+   "scene": "classroom",
+   "variant": "classroom",
+   "clip": null,
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 96,
+    "clip": "B5_listen",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 340341,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "A1_idle",
+   "cam": "main",
+   "fadeIn": 12,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 97,
+    "clip": null,
+    "presented": 0,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 348335,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "A1_idle",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 12,
+   "cross": null,
+   "prev": {
+    "seq": 98,
+    "clip": "A1_idle",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 44.4
+   }
+  },
+  {
+   "t": 356293,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": null,
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 100,
+    "clip": "A1_idle",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 356413,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "W_door_desk",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 101,
+    "clip": null,
+    "presented": 0,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 358147,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "A4_sit",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 102,
+    "clip": "W_door_desk",
+    "presented": 42,
+    "frames": 42,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 361686,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "B1_study",
+   "cam": "E_monitor",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 103,
+    "clip": "A4_sit",
+    "presented": 85,
+    "frames": 85,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 369686,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "B6_smile",
+   "cam": "E_monitor",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 104,
+    "clip": "B1_study",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 374681,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "B1_study",
+   "cam": "E_monitor",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 106,
+    "clip": "B6_smile",
+    "presented": 120,
+    "frames": 120,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 382692,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "B6_smile",
+   "cam": "E_monitor",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 107,
+    "clip": "B1_study",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 44.4
+   }
+  },
+  {
+   "t": 387681,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "A4_up",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 12,
+   "cross": null,
+   "prev": {
+    "seq": 108,
+    "clip": "B6_smile",
+    "presented": 120,
+    "frames": 120,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 391189,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": null,
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 110,
+    "clip": "A4_up",
+    "presented": 85,
+    "frames": 85,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 391298,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "C3_fire_loop",
+   "cam": "main",
+   "fadeIn": 12,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 111,
+    "clip": null,
+    "presented": 0,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 399276,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "C3_fire_loop",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 112,
+    "clip": "C3_fire_loop",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 407270,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "C3_fire_out",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 113,
+    "clip": "C3_fire_loop",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 409555,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": "B4_rush",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 115,
+    "clip": "C3_fire_out",
+    "presented": 55,
+    "frames": 55,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 416159,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "night",
+   "clip": null,
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 116,
+    "clip": "B4_rush",
+    "presented": 160,
+    "frames": 160,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 416282,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "W_door_desk",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 117,
+    "clip": null,
+    "presented": 0,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 418021,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "A4_sit",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 118,
+    "clip": "W_door_desk",
+    "presented": 42,
+    "frames": 42,
+    "stallMs": 0,
+    "gapMs": 41.8
+   }
+  },
+  {
+   "t": 421560,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "B1_study",
+   "cam": "E_monitor",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 119,
+    "clip": "A4_sit",
+    "presented": 85,
+    "frames": 85,
+    "stallMs": 0,
+    "gapMs": 41.7
+   }
+  },
+  {
+   "t": 429560,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "A4_up",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 120,
+    "clip": "B1_study",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 433093,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "W_desk_bed",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 122,
+    "clip": "A4_up",
+    "presented": 85,
+    "frames": 85,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 438090,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "D2_sleep",
+   "cam": "main",
+   "fadeIn": 12,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 123,
+    "clip": "W_desk_bed",
+    "presented": 115,
+    "frames": 115,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 445882,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "D2_sleep",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 12,
+   "cross": null,
+   "prev": {
+    "seq": 124,
+    "clip": "D2_sleep",
+    "presented": 189,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 44.4
+   }
+  },
+  {
+   "t": 453883,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "W_bed_window",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 126,
+    "clip": "D2_sleep",
+    "presented": 192,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": 44.5
+   }
+  },
+  {
+   "t": 455666,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "G6_curtain",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 127,
+    "clip": "W_bed_window",
+    "presented": 43,
+    "frames": 43,
+    "stallMs": 0,
+    "gapMs": 41.8
+   }
+  },
+  {
+   "t": 458827,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "W_window_hat",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 128,
+    "clip": "G6_curtain",
+    "presented": 76,
+    "frames": 76,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 463527,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "G5_hat",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 129,
+    "clip": "W_window_hat",
+    "presented": 113,
+    "frames": 113,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 466688,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": "W_hat_door",
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 130,
+    "clip": "G5_hat",
+    "presented": 76,
+    "frames": 76,
+    "stallMs": 0,
+    "gapMs": 41.6
+   }
+  },
+  {
+   "t": 467975,
+   "layer": "elaina",
+   "scene": "cabin",
+   "variant": "cabin",
+   "clip": null,
+   "cam": "main",
+   "fadeIn": 0,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 131,
+    "clip": "W_hat_door",
+    "presented": 32,
+    "frames": 32,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  },
+  {
+   "t": 468072,
+   "layer": "elaina",
+   "scene": "island",
+   "variant": "morning",
+   "clip": "A1_idle",
+   "cam": "main",
+   "fadeIn": 12,
+   "fadeOut": 0,
+   "cross": null,
+   "prev": {
+    "seq": 132,
+    "clip": null,
+    "presented": 0,
+    "frames": 192,
+    "stallMs": 0,
+    "gapMs": null
+   }
+  }
+ ],
+ "bgLoops": [
+  {
+   "file": "bg_morning.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 44.4
+  },
+  {
+   "file": "bg_morning.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 33.3
+  },
+  {
+   "file": "bg_morning.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 27.8
+  },
+  {
+   "file": "bg_morning.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 33.3
+  },
+  {
+   "file": "bg_morning.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.6
+  },
+  {
+   "file": "bg_morning.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 27.8
+  },
+  {
+   "file": "bg_morning.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 27.8
+  },
+  {
+   "file": "bg_morning.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 27.8
+  },
+  {
+   "file": "bg_noon.mp4",
+   "presented": 110,
+   "stallMs": 0,
+   "gapMs": 41.7
+  },
+  {
+   "file": "bg_noon.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.7
+  },
+  {
+   "file": "bg_noon.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 44.4
+  },
+  {
+   "file": "bg_noon.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.8
+  },
+  {
+   "file": "bg_noon.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.6
+  },
+  {
+   "file": "bg_night.mp4",
+   "presented": 85,
+   "stallMs": 0,
+   "gapMs": 41.8
+  },
+  {
+   "file": "bg_night.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 44.4
+  },
+  {
+   "file": "bg_night.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.7
+  },
+  {
+   "file": "bg_night.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 44.5
+  },
+  {
+   "file": "bg_night.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.7
+  },
+  {
+   "file": "bg_night.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 27.8
+  },
+  {
+   "file": "bg_night.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 38.8
+  },
+  {
+   "file": "bg_night.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 44.4
+  },
+  {
+   "file": "bg_night.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 36.1
+  },
+  {
+   "file": "bg_classroom.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.7
+  },
+  {
+   "file": "bg_classroom.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.6
+  },
+  {
+   "file": "bg_classroom.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.6
+  },
+  {
+   "file": "bg_classroom.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 27.8
+  },
+  {
+   "file": "bg_classroom.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 27.8
+  },
+  {
+   "file": "bg_cabin_night_E_monitor.mp4",
+   "presented": 66,
+   "stallMs": 0,
+   "gapMs": 41.7
+  },
+  {
+   "file": "bg_cabin_night_E_monitor.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.6
+  },
+  {
+   "file": "bg_cabin_night_A_right34.mp4",
+   "presented": 138,
+   "stallMs": 0,
+   "gapMs": 41.7
+  },
+  {
+   "file": "bg_cabin_night_nochair.mp4",
+   "presented": 139,
+   "stallMs": 0,
+   "gapMs": 44.5
+  },
+  {
+   "file": "bg_cabin_late.mp4",
+   "presented": 188,
+   "stallMs": 0,
+   "gapMs": 47.2
+  },
+  {
+   "file": "bg_cabin_dawn_open.mp4",
+   "presented": 74,
+   "stallMs": 0,
+   "gapMs": 41.6
+  },
+  {
+   "file": "bg_cabin_dawn_open_nohat.mp4",
+   "presented": 153,
+   "stallMs": 0,
+   "gapMs": 41.6
+  },
+  {
+   "file": "bg_night.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.6
+  },
+  {
+   "file": "bg_morning.mp4",
+   "presented": 23,
+   "stallMs": 0,
+   "gapMs": 38.9
+  },
+  {
+   "file": "bg_morning.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.6
+  },
+  {
+   "file": "bg_classroom.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.6
+  },
+  {
+   "file": "bg_classroom.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 44.4
+  },
+  {
+   "file": "bg_morning.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 44.4
+  },
+  {
+   "file": "bg_morning.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.7
+  },
+  {
+   "file": "bg_cabin_night_E_monitor.mp4",
+   "presented": 66,
+   "stallMs": 0,
+   "gapMs": 41.7
+  },
+  {
+   "file": "bg_cabin_night_E_monitor.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.7
+  },
+  {
+   "file": "bg_cabin_night_E_monitor.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 44.4
+  },
+  {
+   "file": "bg_cabin_night_nochair.mp4",
+   "presented": 18,
+   "stallMs": 0,
+   "gapMs": 38.8
+  },
+  {
+   "file": "bg_night.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.6
+  },
+  {
+   "file": "bg_night.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 41.7
+  },
+  {
+   "file": "bg_night.mp4",
+   "presented": 192,
+   "stallMs": 0,
+   "gapMs": 47.2
+  },
+  {
+   "file": "bg_cabin_night_E_monitor.mp4",
+   "presented": 66,
+   "stallMs": 0,
+   "gapMs": 41.8
+  },
+  {
+   "file": "bg_cabin_night_nochair.mp4",
+   "presented": 67,
+   "stallMs": 0,
+   "gapMs": 41.6
+  },
+  {
+   "file": "bg_cabin_late.mp4",
+   "presented": 188,
+   "stallMs": 0,
+   "gapMs": 44.4
+  },
+  {
+   "file": "bg_cabin_dawn_open.mp4",
+   "presented": 74,
+   "stallMs": 0,
+   "gapMs": 41.7
+  }
+ ]
+}

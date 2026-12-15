@@ -1,0 +1,32 @@
+[
+  {
+    "name": "A20",
+    "elapsedMs": 22,
+    "desktopShows": true,
+    "savedAt": "2026-12-15T10:26:58.196Z"
+  },
+  {
+    "name": "B30",
+    "elapsedMs": 19,
+    "desktopShows": true,
+    "savedAt": "2026-12-15T10:26:58.521Z"
+  },
+  {
+    "name": "C20",
+    "elapsedMs": 19,
+    "desktopShows": true,
+    "savedAt": "2026-12-15T10:26:58.875Z"
+  },
+  {
+    "name": "D30",
+    "elapsedMs": 89,
+    "desktopShows": true,
+    "savedAt": "2026-12-15T10:26:59.190Z"
+  },
+  {
+    "name": "E15",
+    "elapsedMs": 24,
+    "desktopShows": true,
+    "savedAt": "2026-12-15T10:26:59.580Z"
+  }
+]

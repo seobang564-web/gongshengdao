@@ -1,0 +1,32 @@
+{
+  "task": "整理课堂笔记",
+  "dpr": 1,
+  "x": 1579,
+  "y": 277,
+  "hover": {
+    "kind": "mousemove",
+    "x": 1579,
+    "y": 277,
+    "target": "INPUT",
+    "row": "19:40–19:55整理课堂笔记进行中"
+  },
+  "matched": true,
+  "sent": true,
+  "opened": false,
+  "trace": [
+    {
+      "kind": "mousemove",
+      "x": 1549,
+      "y": 277,
+      "target": "SECTION",
+      "row": ""
+    },
+    {
+      "kind": "mousemove",
+      "x": 1579,
+      "y": 277,
+      "target": "INPUT",
+      "row": "19:40–19:55整理课堂笔记进行中"
+    }
+  ]
+}

@@ -199,6 +199,7 @@ const hasNotes = computed(() => {
 <style scoped>
 .todo-card {
   padding: 14px 18px 16px;
+  container-type: inline-size;
 }
 header {
   display: flex;
@@ -442,6 +443,31 @@ time {
 @keyframes pop {
   40% {
     transform: scale(1.18);
+  }
+}
+
+/* 窄的时候（桌面右上角的卡片约 360 px）：时间列收窄，「第几段」换到名字下面，名字不被挤成一个字（Windows 12-15 复测） */
+@container (max-width: 420px) {
+  .row {
+    grid-template-columns: 30px auto minmax(0, 1fr) auto auto;
+    gap: 6px;
+  }
+  time,
+  .title {
+    font-size: 15.5px;
+  }
+  .what {
+    flex-wrap: wrap;
+    column-gap: 6px;
+    row-gap: 0;
+  }
+  .what .title {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .what small {
+    flex-basis: 100%;
+    padding-left: 16px;
   }
 }
 </style>

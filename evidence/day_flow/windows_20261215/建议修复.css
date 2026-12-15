@@ -1,0 +1,7 @@
+/* 第 8 包测试建议。仅在测试页面临时验证过，未写入应用。放在桌面气泡样式之后。 */
+@media (prefers-reduced-motion: reduce) {
+  .stage .bubble.done {
+    animation: none !important;
+    opacity: 1;
+  }
+}

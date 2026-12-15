@@ -1,0 +1,35 @@
+{
+  "main": [
+    "测试课二改，周二 3-4节，A101，1-2",
+    "测试课二改，周三 1-2节，A101，1-2"
+  ],
+  "tomorrow": {
+    "date": "2026-12-16",
+    "status": "in_term",
+    "week": {
+      "week": 1,
+      "parity": "odd",
+      "inTerm": true,
+      "weekday": 3
+    },
+    "courses": [
+      {
+        "slotId": 2,
+        "courseId": 1,
+        "name": "测试课二改",
+        "teacher": "Alice",
+        "room": "A101",
+        "startPeriod": 1,
+        "endPeriod": 2,
+        "start": "08:00",
+        "end": "09:35",
+        "startMin": 480,
+        "endMin": 575,
+        "source": "timetable",
+        "override": null
+      }
+    ],
+    "removed": []
+  },
+  "desktop": "晚安模式\n收起\n晚安\n\n明天第一节 08:00 测试课二改 · A101\n\n今天还有 4 段没勾，明早起来再看。\n\n壁纸层 · 播放 · 背景 24 fps · 人物 24 fps · 丢帧 4 · 鼠标 native"
+}

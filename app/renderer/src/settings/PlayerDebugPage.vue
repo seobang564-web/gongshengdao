@@ -6,6 +6,8 @@
  * 画面在桌面窗口里（开发版是那个普通窗口），这一页只是遥控器。
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { DAY_STATE_TEXT } from '@shared/dayflow'
+import type { ScheduleState } from '@shared/events'
 import { INSERT_CHOICES, SCENE_TEXT, type CabinEntry, type CabinWant, type IslandTime, type PlayerDebugAction, type PlayerEventKind, type PlayerStatus, type SceneId } from '@shared/player'
 
 const st = ref<PlayerStatus | null>(null)
@@ -38,6 +40,8 @@ const WANTS: [CabinWant, string][] = [
   ['wake', '起床出门'],
 ]
 const RATES = [1, 2, 4]
+/** 14 号：强制日程状态（null = 按课表、待办、作息算） */
+const DAY_STATES: [ScheduleState | null, string][] = [[null, '按日程'], ...(['wake', 'idle', 'class', 'study', 'sleep'] as ScheduleState[]).map((k): [ScheduleState, string] => [k, DAY_STATE_TEXT[k]])]
 const STEP_TEXT = { pending: '等着', running: '进行中', pass: '通过', fail: '没通过', skip: '跳过' } as const
 
 const time = computed(() => (st.value ? (st.value.forcedTime ?? null) : null))
@@ -79,6 +83,9 @@ onBeforeUnmount(() => window.clearInterval(timer))
       <section class="card rise">
         <h3>现在</h3>
         <p v-if="!st.ready" class="msg bad">没有在播：{{ st.reason }}</p>
+        <p v-if="st.flow" class="role" data-smoke="flow-status">
+          场景串联{{ st.flow.on ? '开着' : '关着（手动切过场景）' }} · 日程 {{ DAY_STATE_TEXT[st.flow.state] }}{{ st.flow.forced ? '（强制）' : '' }} · 该在 {{ SCENE_TEXT[st.flow.goal] }}<template v-if="st.flow.rushLeftS !== null"> · 截止风险后学习还剩 {{ Math.ceil(st.flow.rushLeftS / 60) }} 分钟</template>
+        </p>
         <p class="role">
           {{ SCENE_TEXT[st.scene] }}<template v-if="st.scene === 'island'"> · {{ st.variant }}（系统时间是 {{ st.autoTime }}{{ st.forcedTime ? `，强制 ${st.forcedTime}` : '' }}）</template>
           · {{ st.playing ? '播放' : '暂停' }} · {{ st.rate }}× · 等过 {{ st.stalls }} 次，最长 {{ st.maxStallMs }} ms
@@ -110,6 +117,11 @@ onBeforeUnmount(() => window.clearInterval(timer))
         <div class="row">
           <span>事件</span>
           <button v-for="[k, t] in EVENTS" :key="k" type="button" class="btn" @click="act({ kind: 'event', event: k })">{{ t }}</button>
+        </div>
+        <div class="row">
+          <span>日程</span>
+          <button v-for="[k, t] in DAY_STATES" :key="String(k)" type="button" class="btn" :class="{ leaf: st.flow?.on && (k === null ? !st.flow.forced : st.flow.forced && st.flow.state === k) }" @click="act({ kind: 'state', state: k })">{{ t }}</button>
+          <button v-if="st.flow?.on" type="button" class="btn" @click="act({ kind: 'flow', on: false })">关掉场景串联</button>
         </div>
         <div class="row">
           <span>时段</span>
@@ -148,7 +160,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
 
       <section v-if="st.debug" class="card rise">
         <h3>自动验收</h3>
-        <p class="role">按 SPEC-DS-9 / DS-2 / DS-3 依次触发事件、切时段、走三个场景，看桌面上实际播了什么；按原速约 6 分钟，桌面窗口要露着。结果写成 JSON（只有片段名、帧数和毫秒）。</p>
+        <p class="role">按 SPEC-DS-9 / DS-2 / DS-3 依次触发事件、切时段、走三个场景，再强制日程状态走一天（14 号），看桌面上实际播了什么；按原速约 11 分钟，桌面窗口要露着。结果写成 JSON（只有片段名、帧数和毫秒）。</p>
         <div class="row">
           <button type="button" class="btn leaf" :disabled="st.acceptance?.running" data-smoke="player-acceptance" @click="act({ kind: 'acceptance', run: true })">{{ st.acceptance?.running ? '正在跑…' : '开始' }}</button>
           <button v-if="st.acceptance?.running" type="button" class="btn" @click="act({ kind: 'acceptance', run: false })">停下</button>

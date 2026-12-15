@@ -9,11 +9,12 @@ import { onMounted, ref } from 'vue'
 import { finishTask } from '../todo'
 import { errorText } from '../timetable'
 
-const props = defineProps<{ taskId: number; title: string }>()
+/** embedded：放在桌面浮层窗口里（14 号），不当模态框、铺满窗口 */
+const props = defineProps<{ taskId: number; title: string; embedded?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
 const dialog = ref<HTMLDialogElement | null>(null)
-onMounted(() => dialog.value?.showModal())
+onMounted(() => (props.embedded ? dialog.value?.show() : dialog.value?.showModal()))
 
 const more = ref(false)
 const minutes = ref<number | null>(30)
@@ -39,14 +40,14 @@ async function answer(done: boolean) {
 </script>
 
 <template>
-  <dialog ref="dialog" class="finish" aria-labelledby="finish-title" data-smoke="finish-dialog" @close="emit('close')">
+  <dialog ref="dialog" class="finish" :class="{ embedded }" aria-labelledby="finish-title" data-smoke="finish-dialog" @close="emit('close')">
     <form method="dialog" @submit.prevent="answer(!more)">
       <h2 id="finish-title">「{{ title }}」整个写完了吗？</h2>
       <p class="sub">计划的几段都勾掉了。预计耗时只是估计，没写完就说一声还要多久，我重新排进后面的空档。</p>
 
       <label v-if="more" class="more">
         还要大约
-        <input v-model.number="minutes" type="number" min="1" max="6000" step="5" autofocus aria-label="还要多少分钟" />
+        <input v-model.number="minutes" type="number" min="1" max="6000" step="1" autofocus aria-label="还要多少分钟" />
         分钟
       </label>
       <p v-if="error" class="err" role="alert">{{ error }}</p>
@@ -79,6 +80,11 @@ async function answer(done: boolean) {
 }
 .finish[open] {
   animation: rise 0.3s var(--ease-out);
+}
+.finish.embedded {
+  position: static;
+  width: 100%;
+  margin: 0;
 }
 .finish::backdrop {
   background: light-dark(rgb(40 45 25 / 0.28), rgb(0 0 0 / 0.55));

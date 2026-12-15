@@ -1,0 +1,88 @@
+{
+  "task": "晚间阅读",
+  "dpr": 1,
+  "x": 1569,
+  "y": 710,
+  "hover": {
+    "kind": "mousemove",
+    "x": 1569,
+    "y": 710,
+    "target": "INPUT",
+    "row": "22:30–22:45晚间阅读"
+  },
+  "matched": true,
+  "sent": true,
+  "opened": false,
+  "trace": [
+    {
+      "kind": "mousemove",
+      "x": 1185,
+      "y": 546,
+      "target": "INPUT",
+      "row": "21:20–21:35整理实验报告"
+    },
+    {
+      "kind": "mousemove",
+      "x": 1185,
+      "y": 547,
+      "target": "path",
+      "row": "21:20–21:35整理实验报告"
+    },
+    {
+      "kind": "mousedown",
+      "x": 1185,
+      "y": 547,
+      "target": "path",
+      "row": "21:20–21:35整理实验报告"
+    },
+    {
+      "kind": "mouseup",
+      "x": 1185,
+      "y": 547,
+      "target": "path",
+      "row": "21:20–21:35整理实验报告"
+    },
+    {
+      "kind": "click",
+      "x": 1185,
+      "y": 547,
+      "target": "path",
+      "row": "21:20–21:35整理实验报告"
+    },
+    {
+      "kind": "click",
+      "x": 1185,
+      "y": 547,
+      "target": "INPUT",
+      "row": "21:20–21:35整理实验报告"
+    },
+    {
+      "kind": "mousemove",
+      "x": 960,
+      "y": 540,
+      "target": "DIV",
+      "row": ""
+    },
+    {
+      "kind": "mousemove",
+      "x": 960,
+      "y": 540,
+      "target": "DIV",
+      "row": ""
+    },
+    {
+      "kind": "mousemove",
+      "x": 1539,
+      "y": 710,
+      "target": "SECTION",
+      "row": ""
+    },
+    {
+      "kind": "mousemove",
+      "x": 1569,
+      "y": 710,
+      "target": "INPUT",
+      "row": "22:30–22:45晚间阅读"
+    }
+  ]
+}

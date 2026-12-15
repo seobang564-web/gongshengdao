@@ -1,0 +1,88 @@
+{
+  "task": "复习英语单词",
+  "dpr": 1.25,
+  "x": 1481,
+  "y": 616,
+  "hover": {
+    "kind": "mousemove",
+    "x": 1185,
+    "y": 493,
+    "target": "INPUT",
+    "row": "21:05–21:20复习英语单词"
+  },
+  "matched": true,
+  "sent": true,
+  "opened": false,
+  "trace": [
+    {
+      "kind": "mousemove",
+      "x": 1483,
+      "y": 36,
+      "target": "BUTTON",
+      "row": ""
+    },
+    {
+      "kind": "mousedown",
+      "x": 1483,
+      "y": 36,
+      "target": "BUTTON",
+      "row": ""
+    },
+    {
+      "kind": "mouseup",
+      "x": 1483,
+      "y": 36,
+      "target": "BUTTON",
+      "row": ""
+    },
+    {
+      "kind": "click",
+      "x": 1483,
+      "y": 36,
+      "target": "BUTTON",
+      "row": ""
+    },
+    {
+      "kind": "mousemove",
+      "x": 1443,
+      "y": 45,
+      "target": "BUTTON",
+      "row": ""
+    },
+    {
+      "kind": "mousedown",
+      "x": 1443,
+      "y": 45,
+      "target": "BUTTON",
+      "row": ""
+    },
+    {
+      "kind": "mouseup",
+      "x": 1443,
+      "y": 45,
+      "target": "BUTTON",
+      "row": ""
+    },
+    {
+      "kind": "click",
+      "x": 1443,
+      "y": 45,
+      "target": "BUTTON",
+      "row": ""
+    },
+    {
+      "kind": "mousemove",
+      "x": 1161,
+      "y": 493,
+      "target": "SECTION",
+      "row": ""
+    },
+    {
+      "kind": "mousemove",
+      "x": 1185,
+      "y": 493,
+      "target": "INPUT",
+      "row": "21:05–21:20复习英语单词"
+    }
+  ]
+}

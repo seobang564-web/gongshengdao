@@ -1,0 +1,366 @@
+{
+  "motion": true,
+  "dpr": 1,
+  "box": {
+    "x": 1536,
+    "y": 24,
+    "width": 360,
+    "height": 621.171875,
+    "bottom": 645.171875,
+    "text": "收起今日课程第 1 周 · 单周 · 星期二10:00–11:35测试课A101 · 3-4节已下课今天的安排7 段 · 已完成 2 段19:40–19:55整理课堂笔记第 1 段 / 共 2 段19:55–20:10完成数学作业第 1 段 / 共 2 段20:15–20:35整理课堂笔记第 2 段 / 共 2 段20:35–21:05完成数学作业第 2 段 / 共 2 段21:05–21:20复习英语单词21:20–21:35整理实验报告21:35–21:50晚间阅读",
+    "visibleWidth": 360,
+    "needed": 360,
+    "cut": false
+  },
+  "course": [
+    {
+      "x": 1571,
+      "y": 110.78125,
+      "width": 90.6875,
+      "height": 24,
+      "bottom": 134.78125,
+      "text": "10:00–11:35",
+      "visibleWidth": 91,
+      "needed": 91,
+      "cut": false
+    },
+    {
+      "x": 1671.6875,
+      "y": 110.78125,
+      "width": 129.8125,
+      "height": 24,
+      "bottom": 134.78125,
+      "text": "测试课",
+      "visibleWidth": 130,
+      "needed": 130,
+      "cut": false
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "bottom": 0,
+      "text": "",
+      "visibleWidth": 0,
+      "needed": 0,
+      "cut": false
+    },
+    {
+      "x": 1671.6875,
+      "y": 136.78125,
+      "width": 205.3125,
+      "height": 20,
+      "bottom": 156.78125,
+      "text": "A101 · 3-4节",
+      "visibleWidth": 205,
+      "needed": 205,
+      "cut": false
+    },
+    {
+      "x": 1811.5,
+      "y": 110.78125,
+      "width": 55.5,
+      "height": 24,
+      "bottom": 134.78125,
+      "text": "已下课",
+      "visibleWidth": 54,
+      "needed": 54,
+      "cut": false
+    }
+  ],
+  "rows": [
+    {
+      "title": {
+        "x": 1706.703125,
+        "y": 254.765625,
+        "width": 158.296875,
+        "height": 24.796875,
+        "bottom": 279.5625,
+        "text": "整理课堂笔记",
+        "visibleWidth": 158,
+        "needed": 158,
+        "cut": false
+      },
+      "detail": {
+        "x": 1690.703125,
+        "y": 279.5625,
+        "width": 174.296875,
+        "height": 20,
+        "bottom": 299.5625,
+        "text": "第 1 段 / 共 2 段",
+        "visibleWidth": 174,
+        "needed": 174,
+        "cut": false
+      },
+      "check": {
+        "x": 1555,
+        "y": 263.171875,
+        "width": 28,
+        "height": 28,
+        "bottom": 291.171875,
+        "text": "",
+        "visibleWidth": 28,
+        "needed": 28,
+        "cut": false
+      },
+      "row": {
+        "x": 1555,
+        "y": 250.171875,
+        "width": 322,
+        "height": 54,
+        "bottom": 304.171875,
+        "text": "19:40–19:55整理课堂笔记第 1 段 / 共 2 段",
+        "visibleWidth": 322,
+        "needed": 322,
+        "cut": false
+      }
+    },
+    {
+      "title": {
+        "x": 1706.703125,
+        "y": 309.265625,
+        "width": 158.296875,
+        "height": 24.796875,
+        "bottom": 334.0625,
+        "text": "完成数学作业",
+        "visibleWidth": 158,
+        "needed": 158,
+        "cut": false
+      },
+      "detail": {
+        "x": 1690.703125,
+        "y": 334.0625,
+        "width": 174.296875,
+        "height": 20,
+        "bottom": 354.0625,
+        "text": "第 1 段 / 共 2 段",
+        "visibleWidth": 174,
+        "needed": 174,
+        "cut": false
+      },
+      "check": {
+        "x": 1555,
+        "y": 317.671875,
+        "width": 28,
+        "height": 28,
+        "bottom": 345.671875,
+        "text": "",
+        "visibleWidth": 28,
+        "needed": 28,
+        "cut": false
+      },
+      "row": {
+        "x": 1555,
+        "y": 304.171875,
+        "width": 322,
+        "height": 54,
+        "bottom": 358.171875,
+        "text": "19:55–20:10完成数学作业第 1 段 / 共 2 段",
+        "visibleWidth": 322,
+        "needed": 322,
+        "cut": false
+      }
+    },
+    {
+      "title": {
+        "x": 1706.703125,
+        "y": 363.265625,
+        "width": 158.296875,
+        "height": 24.796875,
+        "bottom": 388.0625,
+        "text": "整理课堂笔记",
+        "visibleWidth": 158,
+        "needed": 158,
+        "cut": false
+      },
+      "detail": {
+        "x": 1690.703125,
+        "y": 388.0625,
+        "width": 174.296875,
+        "height": 20,
+        "bottom": 408.0625,
+        "text": "第 2 段 / 共 2 段",
+        "visibleWidth": 174,
+        "needed": 174,
+        "cut": false
+      },
+      "check": {
+        "x": 1555,
+        "y": 371.671875,
+        "width": 28,
+        "height": 28,
+        "bottom": 399.671875,
+        "text": "",
+        "visibleWidth": 28,
+        "needed": 28,
+        "cut": false
+      },
+      "row": {
+        "x": 1555,
+        "y": 358.171875,
+        "width": 322,
+        "height": 54,
+        "bottom": 412.171875,
+        "text": "20:15–20:35整理课堂笔记第 2 段 / 共 2 段",
+        "visibleWidth": 322,
+        "needed": 322,
+        "cut": false
+      }
+    },
+    {
+      "title": {
+        "x": 1706.703125,
+        "y": 417.265625,
+        "width": 158.296875,
+        "height": 24.796875,
+        "bottom": 442.0625,
+        "text": "完成数学作业",
+        "visibleWidth": 158,
+        "needed": 158,
+        "cut": false
+      },
+      "detail": {
+        "x": 1690.703125,
+        "y": 442.0625,
+        "width": 174.296875,
+        "height": 20,
+        "bottom": 462.0625,
+        "text": "第 2 段 / 共 2 段",
+        "visibleWidth": 174,
+        "needed": 174,
+        "cut": false
+      },
+      "check": {
+        "x": 1555,
+        "y": 425.671875,
+        "width": 28,
+        "height": 28,
+        "bottom": 453.671875,
+        "text": "",
+        "visibleWidth": 28,
+        "needed": 28,
+        "cut": false
+      },
+      "row": {
+        "x": 1555,
+        "y": 412.171875,
+        "width": 322,
+        "height": 54,
+        "bottom": 466.171875,
+        "text": "20:35–21:05完成数学作业第 2 段 / 共 2 段",
+        "visibleWidth": 322,
+        "needed": 322,
+        "cut": false
+      }
+    },
+    {
+      "title": {
+        "x": 1706.703125,
+        "y": 481.265625,
+        "width": 158.296875,
+        "height": 24.796875,
+        "bottom": 506.0625,
+        "text": "复习英语单词",
+        "visibleWidth": 158,
+        "needed": 158,
+        "cut": false
+      },
+      "detail": null,
+      "check": {
+        "x": 1555,
+        "y": 479.671875,
+        "width": 28,
+        "height": 28,
+        "bottom": 507.671875,
+        "text": "",
+        "visibleWidth": 28,
+        "needed": 28,
+        "cut": false
+      },
+      "row": {
+        "x": 1555,
+        "y": 466.171875,
+        "width": 322,
+        "height": 54,
+        "bottom": 520.171875,
+        "text": "21:05–21:20复习英语单词",
+        "visibleWidth": 322,
+        "needed": 322,
+        "cut": false
+      }
+    },
+    {
+      "title": {
+        "x": 1706.703125,
+        "y": 535.265625,
+        "width": 158.296875,
+        "height": 24.796875,
+        "bottom": 560.0625,
+        "text": "整理实验报告",
+        "visibleWidth": 158,
+        "needed": 158,
+        "cut": false
+      },
+      "detail": null,
+      "check": {
+        "x": 1555,
+        "y": 533.671875,
+        "width": 28,
+        "height": 28,
+        "bottom": 561.671875,
+        "text": "",
+        "visibleWidth": 28,
+        "needed": 28,
+        "cut": false
+      },
+      "row": {
+        "x": 1555,
+        "y": 520.171875,
+        "width": 322,
+        "height": 54,
+        "bottom": 574.171875,
+        "text": "21:20–21:35整理实验报告",
+        "visibleWidth": 322,
+        "needed": 322,
+        "cut": false
+      }
+    },
+    {
+      "title": {
+        "x": 1706.703125,
+        "y": 589.265625,
+        "width": 158.296875,
+        "height": 24.796875,
+        "bottom": 614.0625,
+        "text": "晚间阅读",
+        "visibleWidth": 158,
+        "needed": 158,
+        "cut": false
+      },
+      "detail": null,
+      "check": {
+        "x": 1555,
+        "y": 587.671875,
+        "width": 28,
+        "height": 28,
+        "bottom": 615.671875,
+        "text": "",
+        "visibleWidth": 28,
+        "needed": 28,
+        "cut": false
+      },
+      "row": {
+        "x": 1555,
+        "y": 574.171875,
+        "width": 322,
+        "height": 54,
+        "bottom": 628.171875,
+        "text": "21:35–21:50晚间阅读",
+        "visibleWidth": 322,
+        "needed": 322,
+        "cut": false
+      }
+    }
+  ]
+}

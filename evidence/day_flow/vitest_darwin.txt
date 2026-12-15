@@ -1,0 +1,120 @@
+RUN  v5.1.2 <仓库>
+
+ ✓ tests/dayflow-state.test.ts > 日程状态 > 优先级与各状态
+ ✓ tests/dayflow-state.test.ts > 日程状态 > 睡觉时段里有课：去上课
+ ✓ tests/dayflow-state.test.ts > 日程状态 > since / until：课间合并后的整段；学习合并；昨晚开始睡到今早
+ ✓ tests/dayflow-state.test.ts > 日程状态 > 提前勾掉正在进行的段：马上不算学习
+ ✓ tests/dayflow-state.test.ts > 日程状态 > 不再安排写 24:00：到半夜之前都不算睡
+ ✓ tests/dayflow-state.test.ts > 日程状态 > 合并区间、分钟换时间戳
+ ✓ tests/dayflow-state.test.ts > 一整天的时间线 > 按分钟走一遍：状态段首尾相接、覆盖整天
+ ✓ tests/desktop-logic.test.ts > 窗口树：判断布局 > 经典布局：DefView 所在 WorkerW 之后的下一个大 WorkerW 是壁纸层（小的辅助 WorkerW 跳过）
+ ✓ tests/desktop-logic.test.ts > 窗口树：判断布局 > 新版布局（24H2）：Progman 带 NOREDIRECTIONBITMAP，嵌到 Progman、插在 DefView 下面
+ ✓ tests/desktop-logic.test.ts > 窗口树：判断布局 > 新版布局只看到 WorkerW 子窗口（没有扩展样式）也算
+ ✓ tests/desktop-logic.test.ts > 窗口树：判断布局 > 24H2 资源管理器刚重启：Progman 带 NOREDIRECTIONBITMAP 但没有 WorkerW → 先发 0x052C；发过还没有就报 no_wallpaper_layer
+ ✓ tests/desktop-logic.test.ts > 窗口树：判断布局 > 经典系统还没生成壁纸层：DefView 在 Progman 里 → 要发 0x052C；发过还这样就放弃
+ ✓ tests/desktop-logic.test.ts > 窗口树：判断布局 > 经典布局缺壁纸层 WorkerW：没发过就发，发过就放弃
+ ✓ tests/desktop-logic.test.ts > 窗口树：判断布局 > 没有 Progman / DefView（资源管理器没在跑）
+ ✓ tests/desktop-logic.test.ts > 窗口树：嵌入样式与校验 > 嵌入样式：去掉弹出窗口位、加子窗口位；新版布局加分层
+ ✓ tests/desktop-logic.test.ts > 窗口树：嵌入样式与校验 > 新版布局：插在 DefView 和 WorkerW 之间、可见、位置对 → 没问题
+ ✓ tests/desktop-logic.test.ts > 窗口树：嵌入样式与校验 > 新版布局：跑到图标上面 / 系统 WorkerW 下面都查得出来
+ ✓ tests/desktop-logic.test.ts > 窗口树：嵌入样式与校验 > 经典布局：在壁纸层 WorkerW 里才对；被挤回顶层、隐藏、位置不对都报出来
+ ✓ tests/desktop-logic.test.ts > 坐标 > 副屏在主屏左边：壁纸层从虚拟屏原点开始，主屏在父窗口里的位置是正的
+ ✓ tests/desktop-logic.test.ts > 坐标 > 屏幕物理像素 → 页面 CSS px（150% 缩放）
+ ✓ tests/desktop-logic.test.ts > 坐标 > 100%：按客户区换算，点在勾选框右缘里面也算点中（按整个窗口换算会偏 7 px，点不中）
+ ✓ tests/desktop-logic.test.ts > 坐标 > 125%：嵌进去以后窗口 DPI 报 96，要用显示器缩放 1.25 换算才点得中
+ ✓ tests/desktop-logic.test.ts > 坐标 > 拿不到显示器缩放时退回窗口 DPI
+ ✓ tests/desktop-logic.test.ts > 坐标 > 客户区比窗口小多少：实测的 7 px 边框
+ ✓ tests/desktop-logic.test.ts > 坐标 > cover 裁切：16:10 屏幕上 16:9 视频左右被裁
+ ✓ tests/desktop-logic.test.ts > 坐标 > 工作区：任务栏在下面 48 px
+ ✓ tests/desktop-logic.test.ts > 暂停与省电 > 最大化窗口（超出显示器 8 px）、全屏窗口算挡住
+ ✓ tests/desktop-logic.test.ts > 暂停与省电 > 普通大小、最小化、别的虚拟桌面（cloaked）、任务栏、自己的窗口不算
+ ✓ tests/desktop-logic.test.ts > 暂停与省电 > 优先级：睡眠 > 锁屏 > 手动 > 挡住 > 全屏 > 电池（静态）
+ ✓ tests/desktop-logic.test.ts > 暂停与省电 > 桌面露着：手动暂停、电池时还算露着；挡住、全屏、锁屏不算
+ ✓ tests/desktop-logic.test.ts > 鼠标转发 > Windows：图标列表、壁纸层算桌面，别的窗口不算
+ ✓ tests/desktop-logic.test.ts > 鼠标转发 > Mac：普通窗口、菜单栏挡着不算桌面；透明窗口、自己的窗口、桌面层级不算挡
+ ✓ tests/desktop-logic.test.ts > 鼠标转发 > 移动、停住不重复发、离开补 leave
+ ✓ tests/desktop-logic.test.ts > 鼠标转发 > 在桌面上点一下：down + up；被别的窗口挡着时按下不转发
+ ✓ tests/desktop-logic.test.ts > 鼠标转发 > 按着拖出桌面：先补 up 再 leave，页面不会卡在按下
+ ✓ tests/desktop-logic.test.ts > 窗口模式 > 设置读不出来用默认
+ ✓ tests/desktop-logic.test.ts > 窗口模式 > 14 号：卡片的角只认四个，收起只认 true
+ ✓ tests/desktop-logic.test.ts > 窗口模式 > auto：打包版贴桌面，开发版普通窗口；环境变量优先，只认这个系统支持的
+ ✓ tests/desktop-logic.test.ts > 真机录下的窗口树 > win11-24h2-26100-after-explorer-restart.tree.json
+ ✓ tests/desktop-logic.test.ts > 真机录下的窗口树 > win11-24h2-26100.tree.json
+ ✓ tests/desktop-logic.test.ts > 浮层位置（14 号） > 卡片在右上：浮层放在卡片左边，顶对齐
+ ✓ tests/desktop-logic.test.ts > 浮层位置（14 号） > 人物头顶：居中放在上面；太靠边、太靠上就夹进工作区
+ ✓ tests/desktop-logic.test.ts > 浮层位置（14 号） > 主显示器不在原点：加上显示器左上角
+ ✓ tests/desktop-bubble.test.ts > 头顶气泡 > start → delta 拼起来 → done 后 8 秒消失
+ ✓ tests/desktop-bubble.test.ts > 头顶气泡 > 重说（restart）清空；新一句顶掉旧的，旧的计时不会把新的关掉
+ ✓ tests/desktop-bubble.test.ts > 头顶气泡 > 什么都没说就结束：不留空气泡；删除全部记忆（reset）：清掉、换人物
+ ✓ tests/player-logic.test.ts > 清单 > 三个时段的岛屿清单：片段数、位置、单机位
+ ✓ tests/player-logic.test.ts > 清单 > 教室两层、木屋机位与 fade_mode
+ ✓ tests/player-logic.test.ts > 清单 > 引用的文件和 Mac 上的成品目录对得上（数量）
+ ✓ tests/player-logic.test.ts > 清单 > 坏清单：报问题，不抛错
+ ✓ tests/player-logic.test.ts > 片段图找路 > 站 ↔ 篝火坐、花箱
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 冷启动：白天站着待机，夜里直接坐在篝火旁，都由播放器淡入
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 提醒 → 挥手，播完回原来的循环
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 完成 → 欢呼
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 晚上空闲 → 走到篝火坐下，一直坐着
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 坐在篝火时完成一项：起身走回 stand 欢呼，再回去坐（用户 12-13 定）
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 坐着不动的策略：坐着时的提醒不播
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 截止风险（夜里坐着）→ 起身小跑回屋；空一圈后在 stand 淡入，再回篝火
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 截止风险（夜里站着）→ 先走到篝火再跑
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 截止风险（白天，没有小跑）→ 挥手
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 截止风险优先于先来的提醒
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 在花箱时来了完成：浇花不做了，走回 stand 欢呼
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 浇花一趟：走过去、浇、走回
+ ✓ tests/player-logic.test.ts > 岛屿状态机（SPEC-DS-9） > 连着完成几项只欢呼一次；等了 90 秒的事件丢掉
+ ✓ tests/player-logic.test.ts > 换时段（SPEC-DS-2 的时机） > 站着待机时：A1 圈边界交叉淡化，两路都从第 1 帧开始
+ ✓ tests/player-logic.test.ts > 换时段（SPEC-DS-2 的时机） > 坐着（午 → 夜）：C3_fire_loop 圈边界交叉淡化
+ ✓ tests/player-logic.test.ts > 换时段（SPEC-DS-2 的时机） > 坐着（夜 → 早，早上没有篝火）：先起身走回，再在 A1 换
+ ✓ tests/player-logic.test.ts > 换时段（SPEC-DS-2 的时机） > 在花箱（早 → 午）：先走回 stand 再换
+ ✓ tests/player-logic.test.ts > 换时段（SPEC-DS-2 的时机） > 事件优先于换时段
+ ✓ tests/player-logic.test.ts > 换时段（SPEC-DS-2 的时机） > 时段边界：早 = 开始安排到 11:00，午 11–17，夜其余
+ ✓ tests/player-logic.test.ts > 空闲动作 > 早上每 3–5 圈 A1 插一个，同一个不连着；中午喂鸟和去篝火坐
+ ✓ tests/player-logic.test.ts > 长跑（1 万步，随机事件、随机换时段） > 不变量全过
+ ✓ tests/player-logic.test.ts > 教室 > 进教室：两层都从第 1 帧、背景重新开始、播放器淡入；伊蕾娜和背景同相位
+ ✓ tests/player-logic.test.ts > 教室 > 老师：T1 播 2–3 圈插一次 T2，播完回 T1
+ ✓ tests/player-logic.test.ts > 木屋 > 一晚：进门、坐下、学习（完成任务插 B6、换机位）、睡觉、起床、出门
+ ✓ tests/player-logic.test.ts > 木屋 > 不在学习时完成任务不排 B6；从睡觉进场由播放器淡入、和背景同相位
+ ✓ tests/player-logic.test.ts > Segment 与帧的换算 > Decision → Segment：文件、位置、交叉淡化的旧版本、木屋 D2 的播放器淡入淡出
+ ✓ tests/player-logic.test.ts > Segment 与帧的换算 > 帧号、seek、淡入淡出、交叉淡化、重建后估帧
+ ✓ tests/dayflow-flow.test.ts > 冷启动：按日程状态直接进场景（都淡入） > idle（9 点）
+ ✓ tests/dayflow-flow.test.ts > 冷启动：按日程状态直接进场景（都淡入） > idle（20 点）
+ ✓ tests/dayflow-flow.test.ts > 冷启动：按日程状态直接进场景（都淡入） > class（10 点）
+ ✓ tests/dayflow-flow.test.ts > 冷启动：按日程状态直接进场景（都淡入） > study（20 点）
+ ✓ tests/dayflow-flow.test.ts > 冷启动：按日程状态直接进场景（都淡入） > sleep（2 点）
+ ✓ tests/dayflow-flow.test.ts > 冷启动：按日程状态直接进场景（都淡入） > wake（7 点）
+ ✓ tests/dayflow-flow.test.ts > 冷启动：按日程状态直接进场景（都淡入） > 木屋、教室没有视频：都在岛上
+ ✓ tests/dayflow-flow.test.ts > 切换路线 > 岛 → 教室 → 岛：A1 这一圈淡出 → 空场 → 换到教室（老师一起进）；下课 B5 淡出 → 回岛
+ ✓ tests/dayflow-flow.test.ts > 切换路线 > 晚上篝火 → 学习：C3 淡出 → 从门口进木屋、坐下、学；完成一项插 B6；学完起身淡出 → 回篝火
+ ✓ tests/dayflow-flow.test.ts > 切换路线 > 晚上截止风险（坐在篝火）：起身小跑进门 → 直接进木屋学；30 分钟后没别的安排就回岛
+ ✓ tests/dayflow-flow.test.ts > 切换路线 > 中午截止风险（没有小跑）：挥手 → 淡出 → 进木屋学
+ ✓ tests/dayflow-flow.test.ts > 切换路线 > 学习 → 睡觉 → 起床 → 岛上早上
+ ✓ tests/dayflow-flow.test.ts > 切换路线 > 在岛上到了睡觉时间：淡出 → 直接进木屋睡；在教室里也一样
+ ✓ tests/dayflow-flow.test.ts > 切换路线 > 起床那一套走到一半变成上课：先走完出门，再去教室
+ ✓ tests/dayflow-flow.test.ts > 切换路线 > 要走又不走了（淡出以后日程变回来）：原地淡入
+ ✓ tests/dayflow-flow.test.ts > 切换路线 > 刚进门坐下就不学了：直接起身淡出
+ ✓ tests/dayflow-flow.test.ts > 切换路线 > 人物不做动作的事件给小提示：教室里、木屋没在学习；岛上、木屋学习时完成不给
+ ✓ tests/dayflow-flow.test.ts > 切换路线 > 调试面板切场景关掉串联（13 号的验收照旧）；强制日程状态再打开
+ ✓ tests/dayflow-flow.test.ts > 长跑（1 万步，随机日程状态、随机事件、随机时刻） > 不变量全过
+ ✓ tests/player-service.test.ts > 视频资源库 > 目录的优先级：设置 > GSD_MEDIA_DIR 子目录 > 默认
+ ✓ tests/player-service.test.ts > 视频资源库 > 三个场景都读到；缺人物层文件的片段去掉，缺背景的清单不用
+ ✓ tests/player-service.test.ts > 视频资源库 > 设置里选的目录没有清单：报出来
+ ✓ tests/player-service.test.ts > 视频资源库 > 协议：按场景找目录、只给目录里的文件、支持 Range
+ ✓ tests/player-service.test.ts > PlayerService > 冷启动：早上 9 点 → A1 早上版、淡入、背景重新开始；页面报 started 后推下一段
+ ✓ tests/player-service.test.ts > PlayerService > 晚上 20 点冷启动：直接坐在篝火旁
+ ✓ tests/player-service.test.ts > PlayerService > 事件来了：马上重新推下一段（afterSeq 还是当前这段）；同样的决定不重复推
+ ✓ tests/player-service.test.ts > PlayerService > 页面报的 seq 不认识 / 比当前旧：不动
+ ✓ tests/player-service.test.ts > PlayerService > 窗口重建：按最近一次进度 + 过去的时间接着播；这段已经播完就从下一段开始
+ ✓ tests/player-service.test.ts > PlayerService > 换时段：调试面板强制中午 → 下一段 A1 中午版，和早上版交叉淡化
+ ✓ tests/player-service.test.ts > PlayerService > 系统时间走到 11 点：tick 发现时段变了，重新推
+ ✓ tests/player-service.test.ts > PlayerService > 调试切场景：教室两层一起开始，带 12 帧淡化；木屋学习时完成 → B6
+ ✓ tests/player-service.test.ts > PlayerService > 首页：当前时段的背景 + A1
+ ✓ tests/player-service.test.ts > 自动验收的性能汇总 > 只算验收开始以后、在播放的那些秒
+ ✓ tests/dayflow-service.test.ts > DayFlowService > 跟着时钟：睡觉 → 起床 → 上课 → 空闲；状态不变不重复发
+ ✓ tests/dayflow-service.test.ts > DayFlowService > 作业的一段正在进行 → 学习；勾掉马上回到空闲
+ ✓ tests/dayflow-service.test.ts > DayFlowService > 调试面板强制：发事件；取消后回到日程
+ ✓ tests/dayflow-service.test.ts > 哪些重排要让页面重读课表 > 课表、学期、节次、导入、调课方案要；任务、勾选、临时活动、跨天不要
+
+ Test Files  7 passed (7)
+      Tests  115 passed (115)

@@ -13,8 +13,10 @@ import { confirmPending, discardPending, keepPending, pending, pendingNote } fro
 import AppIcon from './AppIcon.vue'
 import ProposalRows from './ProposalRows.vue'
 
+/** embedded：放在桌面浮层窗口里（14 号），不当模态框、铺满窗口 */
+const props = defineProps<{ embedded?: boolean }>()
 const dialog = ref<HTMLDialogElement | null>(null)
-onMounted(() => dialog.value?.showModal())
+onMounted(() => (props.embedded ? dialog.value?.show() : dialog.value?.showModal()))
 
 const p = computed(() => pending.value!)
 const lines = computed(() => proposalLines(p.value))
@@ -61,7 +63,7 @@ function onCancel(e: Event) {
 </script>
 
 <template>
-  <dialog ref="dialog" class="reschedule" aria-labelledby="reschedule-title" data-smoke="reschedule-card" @cancel="onCancel">
+  <dialog ref="dialog" class="reschedule" :class="{ embedded }" aria-labelledby="reschedule-title" data-smoke="reschedule-card" @cancel="onCancel">
     <header>
       <h2 id="reschedule-title">{{ TITLE[p.kind] }}</h2>
       <button type="button" class="x" :aria-label="DISCARD[p.kind]" :title="DISCARD[p.kind]" :disabled="busy" data-smoke="reschedule-discard" @click="run(discardPending)">
@@ -96,6 +98,11 @@ function onCancel(e: Event) {
 }
 .reschedule[open] {
   animation: rise 0.3s var(--ease-out);
+}
+.reschedule.embedded {
+  position: static;
+  width: 100%;
+  margin: 0;
 }
 .reschedule::backdrop {
   background: light-dark(rgb(40 45 25 / 0.28), rgb(0 0 0 / 0.55));

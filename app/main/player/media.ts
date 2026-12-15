@@ -156,6 +156,12 @@ export class MediaLibrary {
   }
 }
 
+/**
+ * 14 号：桌面页要读人物层的像素（点没点到人物、头顶在哪），视频元素设了 crossOrigin，这里给跨域头
+ * （只有本应用的页面能用这个协议；内容是本机的视频，不是别人的数据）
+ */
+const CORS = { 'Access-Control-Allow-Origin': '*' }
+
 /** 只给目录里的文件（只认文件名，不认路径），支持 Range */
 export function serveMediaFile(dir: string | null, url: string, range: string | null): Response {
   if (!dir) return new Response('没有资源目录', { status: 404 })
@@ -180,9 +186,9 @@ export function serveMediaFile(dir: string | null, url: string, range: string | 
     const body = Readable.toWeb(createReadStream(path, { start, end })) as ReadableStream
     return new Response(body, {
       status: 206,
-      headers: { 'Content-Type': type, 'Content-Length': String(end - start + 1), 'Content-Range': `bytes ${start}-${end}/${size}`, 'Accept-Ranges': 'bytes' },
+      headers: { ...CORS, 'Content-Type': type, 'Content-Length': String(end - start + 1), 'Content-Range': `bytes ${start}-${end}/${size}`, 'Accept-Ranges': 'bytes' },
     })
   }
   const body = Readable.toWeb(createReadStream(path)) as ReadableStream
-  return new Response(body, { status: 200, headers: { 'Content-Type': type, 'Content-Length': String(size), 'Accept-Ranges': 'bytes' } })
+  return new Response(body, { status: 200, headers: { ...CORS, 'Content-Type': type, 'Content-Length': String(size), 'Accept-Ranges': 'bytes' } })
 }
