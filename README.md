@@ -1,50 +1,59 @@
 # 共生岛：课表驱动的大学生桌面日程与 AI 人物陪伴应用
 
-课程项目（中期）。桌面日程应用：课表导入 → 今日待办排程 → 虚拟人物 AI 聊天；桌面呈现为一座会随时间变化的岛屿，人物伊蕾娜在岛上按日程活动。
+课程项目。一个 Windows 桌面日程应用：导入课表 → 按空闲时间自动排今日待办 → 和 AI 人物聊天。
+桌面壁纸层上是一座会随早 / 午 / 夜变化的岛屿，人物伊蕾娜按你的日程在岛上、魔法教室、木屋里活动：上课时在教室听课，写作业时在木屋书桌前，勾掉一项待办她会欢呼，晚上空闲时去篝火边坐着。
 
-## 当前进度（2026-11-11 中期，11-29 更新）
+## 能做什么
+- **课表**：截图或手机照片导入（本地 OCR 切格识别，拍照自动透视校正，可选通义千问核验），核对页标出拿不准的格子；周次、单双周、节次、学期教学周自动推算；停课 / 改时间 / 改教室 / 补课用调课记录叠加，可逐条撤销。
+- **今日待办**：作业、每日必做、可调整活动三类任务，按截止优先在空闲时段里自动排程；插入临时活动先给重排方案，确认才生效；截止风险、阶段开始、超时问进度的提醒。
+- **AI 聊天**：DeepSeek 为主、通义千问为备，断了自动切换，都不可用时离线回复、日程照常可用；聊天里能加任务、记进度、报调课（改动类都出确认卡片）；记住你提过的计划并到期主动跟进；伊蕾娜和 Alice 老师两个人物。
+- **桌面**：嵌在壁纸层（桌面图标在画面上面），预渲染视频按日程在三个场景之间切换；被挡住、全屏、锁屏时暂停，电池供电时静态；桌面卡片显示今日课程和待办，睡觉时换成晚安卡；点人物可以直接聊天。
+- **隐私**：课表、待办、聊天记录、记忆都只存在本机 SQLite；发往云端的只有当次对话需要的文字（打开「AI 核验」并同意后，才会上传导入的那张课表图）。密钥用系统加密存储，不进日志。
+
+## 当前进度（2026-12-16）
 | 部分 | 状态 |
 |---|---|
-| 需求、规约、ADR、Harness、计划与任务分解 | ✅ 见 `docs/` |
-| 美术管线：岛屿场景 v4（早/午/夜三套光照）、魔法教室场景 | ✅ 脚本化生成，见 `blender/` |
-| 人物：导入与骨骼修复、站立待机循环、Mixamo 动作重定向、斗篷物理摆动 | ✅ |
-| 岛屿最终版：15 个人物片段 + 背景循环的构建、渲染、合成流水线 | ✅ 已全部渲染完成：3 段背景循环 + 26 段人物透明 WebM；逐段穿模 / 脚滑复核（SPEC-DS-7）进行中 |
-| 魔法教室人物动画：伊蕾娜听课 + 老师讲课 / 踱步，三层渲染 | ✅ 已渲染完成：1 段背景循环 + 3 段人物透明 WebM（`blender/classroom_anim/`） |
-| 木屋室内（自习、完成任务、睡觉、起床） | ✅ 已渲染完成：9 段背景循环 + 14 段人物透明 WebM（`blender/cabin_interior/`） |
-| 应用骨架（Electron + Vue 3 + TypeScript、SQLite 迁移、日志、Python 识别服务骨架、跨模块事件）和主窗口界面 | 🟡 1 号分支：Mac 上测试和启动验证通过，Windows 待验证（`evidence/app_scaffold/`） |
-| 课表识别、排程算法、AI 聊天、桌面窗口 | ⬜ 一个功能一个分支，共 15 个，1–7 号已完成（见 `docs/05_Global_Plan_Tasks/功能分支.md`） |
+| 需求、验收规约、ADR-001～010、Harness、计划与任务 | ✅ `docs/` |
+| 美术：岛屿（早 / 午 / 夜）、魔法教室、木屋室内三个场景，人物重定向、斗篷物理、预渲染与透明 WebM 合成 | ✅ 全部渲染完成；岛屿逐段穿模 / 脚滑复核（SPEC-DS-7）未关闭 |
+| 功能分支 1–14：骨架、课表、调课、排程、待办、重排确认、提醒、课表导入、聊天、工具调用、记忆与主动消息、桌面窗口、播放器、一天的场景串联 | ✅ 已合并；12–14 号在 Windows 11 壁纸层实机验收通过 |
+| 15 号 `feat/release`：Windows 安装包、首次启动向导、验收记录导出、全部规约收尾 | 🟡 进行中：安装包已在 Windows 11 上打出，源码版和打包版启动验证 19/19、Vitest 1112 项全过；安装、断网、抓包、完整演示等手动验收在做 |
+
+每条验收标准的结论和证据见 [`docs/02_规约/验收规约.md`](docs/02_规约/验收规约.md)，证据文件在 `evidence/`（索引 [`evidence/README.md`](evidence/README.md)），分支和任务进度见 [`docs/05_Global_Plan_Tasks/`](docs/05_Global_Plan_Tasks/)。
+
+## 技术栈
+- 桌面应用：Electron 45 + Vue 3 + TypeScript（electron-vite），Node 24 自带的 `node:sqlite`，Win32 调用用 koffi
+- 识别服务：Python（OpenCV 切格 + RapidOCR / ONNX Runtime；记忆向量用本地 bge-small-zh-v1.5），标准输入输出上的 JSON Lines 通信，安装包里用 PyInstaller 打成独立程序
+- 模型：DeepSeek / 通义千问（OpenAI 兼容接口，流式）
+- 美术：Blender 5.2 全脚本化（无界面运行），EEVEE 预渲染，人物层透明 VP9 WebM
+- 测试：Vitest + Python unittest + 真的启动应用的 smoke（19 项）+ 各分支的证据脚本
 
 ## 目录
 ```
-docs/
-  项目目录.md         现在的目录 + 期末目录设想（草案，会调整）
-  01_需求/            需求说明（整理自开题报告）
-  02_规约/            验收规约：最终验收逐条检查的标准（编号、测试方法、通过标准、证据）
-  03_ADR/             前置调研（需求 / 规约 / 技术）+ 架构决策记录
-  04_Harness/         项目级 Harness：开发规范、AI 操作约定、代码规范、文档规范、日志规范、观测性约定；建模 / 动画 / 渲染交接文档、魔法教室交接
-  05_Global_Plan_Tasks/  项目级目标（Global）、初期计划（Plan）、任务分解规范与任务表（Tasks）、功能分支清单
-app/                  桌面应用：main/ 主进程、preload/、renderer/ Vue 3 页面、shared/ 共用的事件与类型
-services/ocr/         Python 识别服务（现在是骨架：ping / version）
-tests/                Vitest 测试
-blender/              Blender 5.2 脚本（全部无界面运行：blender -b ... -P 脚本）
-  gongshengdao_scene_v3.py / _v4.py   岛屿场景
-  import_character.py / animate_loop.py   人物导入与待机循环
-  retarget_mixamo.py / cloth_sim.py       动作重定向、斗篷物理
-  magic_classroom.py + classroom_parts/   魔法教室场景
-  island_final/       岛屿最终版：片段构建 build_clips.py、渲染 scripts/render_island.py、合成 scripts/compose_island.py、Windows 批处理 winpkg/
-evidence/             评测证据：构建日志、闭合检查、渲染与合成日志、检查图
+app/              桌面应用：main/ 主进程（数据库、识别服务桥、排程、提醒、聊天、桌面窗口、播放器）、
+                  preload/、renderer/ Vue 3 页面、shared/ 主进程和页面共用的纯逻辑
+services/ocr/     Python 识别服务（课表识别、向量化）
+tests/            Vitest 测试与夹具（合成课表图，没有真实信息）
+scripts/          证据脚本、smoke、打包脚本；scripts/win/ 是 Windows 上测试和打安装包的批处理
+docs/             需求、验收规约、ADR、Harness（各模块接入说明）、计划与任务
+blender/          Blender 5.2 脚本：岛屿、魔法教室、木屋室内的场景、片段构建、渲染与合成
+evidence/         评测证据：测试结果、准确率、抓包、实机验收数据、检查图
 ```
 
-## 运行应用（需要 Node 24、Python 3.9 以上）
+## 运行应用（Node 24、Python 3.9 以上）
 ```bash
 npm install
-npm run dev      # 开发模式
-npm test         # 测试
-npm run smoke    # 启动验证：真的启动一遍，检查窗口、数据库、Python 互通、事件、日志
+python3 -m venv .venv && .venv/bin/pip install -r services/ocr/requirements.txt   # 课表识别要用，约 300 MB
+npm run dev          # 开发模式
+npm test             # 全部测试
+npm run typecheck    # 类型检查
+npm run smoke        # 构建后真的启动一遍，逐项检查
 ```
-功能开发的约定见根目录 `CLAUDE.md`。
+没装 `.venv` 时应用照样能用，只是课表导入会提示缺依赖。模型密钥在应用的 设置 → 模型密钥 里填。功能开发的约定见根目录 [`CLAUDE.md`](CLAUDE.md)。
 
-## 运行美术流水线（需要 Blender 5.2）
+## 打 Windows 安装包
+在 Windows 上做（需要 Node 24 LTS、Python 3.13）：在 Mac 上 `node scripts/pack-src.mjs` 打源码包，拷到 Windows 解压后依次双击 `0-setup.bat`（装依赖）→ `1-verify.bat`（跑全部测试）→ `2-build.bat`（打识别服务、自检、打安装包、用打好的程序再跑一遍 smoke）→ `3-collect.bat`（把结果打包传回）。说明见 [`scripts/win/README-windows.txt`](scripts/win/README-windows.txt)。安装包不签名，不带视频；视频目录在应用的 设置 → 资源目录 里选。
+
+## 运行美术流水线（Blender 5.2）
 ```bash
 # 1. 生成动画工程（场景 + 人物 + 待机循环）
 blender -b -P blender/build_anim_v4.py
@@ -54,8 +63,10 @@ blender -b blender/gongshengdao_v4_anim.blend -P blender/island_final/build_clip
 blender -b island_night.blend -P scripts/render_island.py -- all
 blender -b -P scripts/compose_island.py -- night
 ```
+魔法教室、木屋室内见 `blender/classroom_anim/`、`blender/cabin_interior/` 和 `docs/04_Harness/` 里的交接文档。
 
 ## 不在仓库里的文件
-- 人物模型（`blender/characters/`）：伊蕾娜出自《魔女之旅》（白石定规 / SB Creative），仅用于非商业课程演示，不随仓库分发。
-- Mixamo 动作 FBX（`动作/`）：从 mixamo.com 下载，文件名见 `docs/04_Harness/开发规范.md`。
-- .blend、渲染帧、视频、压缩包：体积大，由脚本生成。
+- 人物模型、头像、渲染视频、带人物的截图和录屏、安装包：伊蕾娜出自《魔女之旅》（白石定规 / SB Creative），本项目只用于非商业课程演示，这些都不随仓库分发、不公开发布。
+- Mixamo 动作 FBX：从 mixamo.com 下载，文件名见 `docs/04_Harness/开发规范.md`。
+- 记忆向量模型 bge-small-zh-v1.5：`services/ocr/tools/fetch_embed_model.py` 下载到 `.models/`。
+- .blend、渲染帧、压缩包：体积大，由脚本生成。
