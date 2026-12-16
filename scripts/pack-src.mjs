@@ -45,7 +45,7 @@ for (const f of files) {
   mkdirSync(dirname(join(top, f)), { recursive: true })
   cpSync(join(ROOT, f), join(top, f))
 }
-for (const f of ['0-setup.bat', '1-verify.bat', '2-build.bat', '3-collect.bat', '5-netcapture.bat', 'README-windows.txt']) cpSync(join(ROOT, 'scripts', 'win', f), join(top, f))
+for (const f of ['0-setup.bat', '1-verify.bat', '2-build.bat', '3-collect.bat', '5-netcapture.bat', '6-debug-start.bat', 'README-windows.txt', 'README-round3.txt']) cpSync(join(ROOT, 'scripts', 'win', f), join(top, f))
 
 const main = mainCheckout(ROOT) ?? ROOT
 const local = join(main, 'app', 'renderer', 'public', 'local')

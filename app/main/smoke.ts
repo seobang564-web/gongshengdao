@@ -81,6 +81,7 @@ import type { DesktopService } from './desktop'
 import type { DayFlowService } from './dayflow'
 import { CHAT_STREAM_CHANNEL } from '@shared/ipc'
 import type { ChatStreamEvent } from '@shared/chat'
+import { WIZARD_STEPS } from '@shared/release'
 
 const TOTAL_TIMEOUT_MS = 180_000
 
@@ -1349,12 +1350,26 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
     if (before.show) throw new Error('启动验证模式下向导不该自动弹')
     await win.webContents.executeJavaScript(`location.hash = '#/welcome'`, true)
     const steps: string[] = []
-    for (const step of ['welcome', 'media', 'term', 'routine', 'model', 'import']) {
+    const shotWelcome = (process.env.GSD_SMOKE_SHOTS ?? '').split(',').includes('/welcome')
+    for (const step of WIZARD_STEPS) {
       await waitInPage(win, `!!document.querySelector('[data-smoke="welcome-step-${step}"]')`, 8_000)
+      // 旁边的小魔女在，气泡里有话
+      await waitInPage(win, `!!document.querySelector('[data-smoke="chibi"]') && (document.querySelector('[data-smoke="chibi-say"]')?.textContent ?? '').trim().length > 0`, 8_000)
+      if (step === 'import') await waitInPage(win, `!!document.querySelector('[data-smoke="welcome-import"]')`, 3_000)
       steps.push(step)
-      if (step !== 'import') await win.webContents.executeJavaScript(`document.querySelector('[data-smoke="welcome-next"]').click()`, true)
+      if (shotWelcome) {
+        // 看界面改动用：每一步等小魔女说完再截，浅色、深色各一张（GSD_SMOKE_SHOTS 里有 /welcome 时）
+        await sleep(step === 'welcome' || step === 'done' ? 6_000 : 4_500)
+        mkdirSync(outDir, { recursive: true })
+        for (const theme of ['light', 'dark'] as const) {
+          await win.webContents.executeJavaScript(`document.querySelector('meta[name="color-scheme"]').content = '${theme}'`, true)
+          await sleep(250)
+          writeFileSync(join(outDir, `smoke_${tag}_welcome_${step}_${theme}.png`), (await win.webContents.capturePage()).toPNG())
+        }
+        await win.webContents.executeJavaScript(`document.querySelector('meta[name="color-scheme"]').content = 'light dark'`, true)
+      }
+      if (step !== 'done') await win.webContents.executeJavaScript(`document.querySelector('[data-smoke="welcome-next"]').click()`, true)
     }
-    await waitInPage(win, `!!document.querySelector('[data-smoke="welcome-import"]')`, 3_000)
     await win.webContents.executeJavaScript(`document.querySelector('[data-smoke="welcome-finish"]').click()`, true)
     await waitInPage(win, `!!document.querySelector('[data-smoke="app"]') && !document.querySelector('[data-smoke="welcome"]')`, 5_000)
     const after = (await win.webContents.executeJavaScript(`window.gsd.invoke('onboarding:get')`, true)) as { state: { doneAt: number | null; skipped: boolean }; checks: Record<string, unknown> }

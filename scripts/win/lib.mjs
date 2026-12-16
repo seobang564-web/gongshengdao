@@ -6,7 +6,7 @@
  * 日志里不放用户名：输出里的源码目录、用户主目录换成 <源码>、~。
  */
 import { spawn } from 'node:child_process'
-import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs'
+import { createWriteStream, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -76,3 +76,17 @@ export function writeSummary(phase, steps, extra = {}) {
 /** .venv 里的 Python */
 export const VENV_PY = IS_WIN ? join(ROOT, '.venv', 'Scripts', 'python.exe') : join(ROOT, '.venv', 'bin', 'python')
 export const q = (p) => `"${p}"`
+
+/** 装好的共生岛：%LOCALAPPDATA%\Programs\<安装目录>\gongshengdao.exe；没装就用 dist\installer\win-unpacked */
+export function findApp(given) {
+  if (given && existsSync(given)) return given
+  const base = join(process.env.LOCALAPPDATA ?? '', 'Programs')
+  if (existsSync(base)) {
+    for (const d of readdirSync(base)) {
+      const exe = join(base, d, 'gongshengdao.exe')
+      if (existsSync(exe)) return exe
+    }
+  }
+  const unpacked = join(ROOT, 'dist', 'installer', 'win-unpacked', 'gongshengdao.exe')
+  return existsSync(unpacked) ? unpacked : null
+}

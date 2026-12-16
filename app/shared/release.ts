@@ -22,7 +22,7 @@ export function normalizeOnboarding(v: unknown): OnboardingState {
 }
 
 /** 向导的几步，顺序就是显示的顺序（功能分支.md 15 号：学期周次 → 节次 → 作息 → 密钥 → 导入课表；视频不进安装包，资源目录放最前） */
-export const WIZARD_STEPS = ['welcome', 'media', 'term', 'routine', 'model', 'import'] as const
+export const WIZARD_STEPS = ['welcome', 'media', 'term', 'routine', 'model', 'import', 'done'] as const
 export type WizardStep = (typeof WIZARD_STEPS)[number]
 
 /** 每一步现在是什么情况（向导上打勾用；都是计数和布尔，不含课程名） */

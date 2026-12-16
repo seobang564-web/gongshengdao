@@ -7,10 +7,10 @@
  * 原始的 NetLog 和连接记录也留在 results\netcapture\raw\（只传回 Mac，不进仓库）。
  */
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
-import { RESULTS, ROOT } from './lib.mjs'
+import { RESULTS, ROOT, findApp } from './lib.mjs'
 
 const OUT = join(RESULTS, 'netcapture')
 const RAW = join(OUT, 'raw')
@@ -18,22 +18,10 @@ mkdirSync(RAW, { recursive: true })
 const rl = createInterface({ input: process.stdin, output: process.stdout })
 const ask = (s) => rl.question(`\n>>> ${s}\n（做完按回车）`)
 
-function findApp() {
-  if (process.argv[2] && existsSync(process.argv[2])) return process.argv[2]
-  const base = join(process.env.LOCALAPPDATA ?? '', 'Programs')
-  if (existsSync(base)) {
-    for (const d of readdirSync(base)) {
-      const exe = join(base, d, 'gongshengdao.exe')
-      if (existsSync(exe)) return exe
-    }
-  }
-  const unpacked = join(ROOT, 'dist', 'installer', 'win-unpacked', 'gongshengdao.exe')
-  return existsSync(unpacked) ? unpacked : null
-}
 
 const running = () => /gongshengdao\.exe/i.test(spawnSync('tasklist', ['/FI', 'IMAGENAME eq gongshengdao.exe'], { encoding: 'utf8' }).stdout ?? '')
 
-const exe = findApp()
+const exe = findApp(process.argv[2])
 if (!exe) {
   console.log('没找到装好的共生岛（%LOCALAPPDATA%\\Programs\\…\\gongshengdao.exe）。先装安装包，或者把 gongshengdao.exe 的路径拖到这个窗口后面再运行。')
   process.exit(1)
