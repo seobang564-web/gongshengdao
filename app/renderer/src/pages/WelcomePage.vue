@@ -47,11 +47,17 @@ const mood = ref<ChibiMood>('idle')
 const typed = ref('')
 const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 let typer: ReturnType<typeof setInterval> | null = null
+/** 先做完动作再开口的那段等待（和 poke 的动作计时分开：Windows 1201 复测，等开口时点她会把开口的计时清掉，气泡一直空着） */
+let speakTimer: ReturnType<typeof setTimeout> | null = null
 let moodTimer: ReturnType<typeof setTimeout> | null = null
 
 function say(text: string, gesture: ChibiMood | null = null) {
   if (typer) clearInterval(typer)
+  typer = null
+  if (speakTimer) clearTimeout(speakTimer)
+  speakTimer = null
   if (moodTimer) clearTimeout(moodTimer)
+  moodTimer = null
   const chars = [...text]
   if (reduced) {
     typed.value = text
@@ -64,6 +70,7 @@ function say(text: string, gesture: ChibiMood | null = null) {
   // 先做动作（挥手 / 欢呼），动作做完再开口
   mood.value = gesture ?? 'talk'
   const start = () => {
+    speakTimer = null
     mood.value = 'talk'
     typer = setInterval(() => {
       i++
@@ -77,7 +84,7 @@ function say(text: string, gesture: ChibiMood | null = null) {
   }
   if (gesture) {
     typed.value = ''
-    moodTimer = setTimeout(start, gesture === 'cheer' ? 900 : 700)
+    speakTimer = setTimeout(start, gesture === 'cheer' ? 900 : 700)
   } else start()
 }
 
@@ -152,6 +159,7 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   if (typer) clearInterval(typer)
+  if (speakTimer) clearTimeout(speakTimer)
   if (moodTimer) clearTimeout(moodTimer)
   if (poll) clearInterval(poll)
   window.removeEventListener('keydown', onKey)
@@ -174,7 +182,8 @@ async function go(i: number) {
 
 /** 点小魔女：换个动作逗一下 */
 function poke() {
-  if (typer) return
+  // 正在说、或者做完动作就要开口：不打断
+  if (typer || speakTimer) return
   mood.value = 'idle'
   requestAnimationFrame(() => (mood.value = step.value === 'done' ? 'cheer' : Math.random() < 0.5 ? 'wave' : 'think'))
   if (moodTimer) clearTimeout(moodTimer)
@@ -202,7 +211,7 @@ async function finish(skipped: boolean, then: string) {
           :key="s"
           :class="{ current: i === index, passed: i < index, ok: done(s) === true }"
         >
-          <button type="button" :aria-current="i === index ? 'step' : undefined" @click="go(i)">
+          <button type="button" :aria-current="i === index ? 'step' : undefined" :data-smoke="`welcome-goto-${s}`" @click="go(i)">
             <svg class="bud" viewBox="-12 -12 24 24" aria-hidden="true">
               <path class="leaf-shape" d="M0 9C-8 4-8-5 0-10 8-5 8 4 0 9Z" />
               <path v-if="done(s) === true" class="tick" d="M-4 0l3 3 5-6" />
@@ -219,7 +228,7 @@ async function finish(skipped: boolean, then: string) {
         <div class="bubble" aria-live="polite" data-smoke="chibi-say">
           <p>{{ typed }}<span v-if="typed.length < [...STEP[step].say].length && mood === 'talk'" class="caret" aria-hidden="true" /></p>
         </div>
-        <button type="button" class="chibi-btn" aria-label="戳一下小魔女" @click="poke">
+        <button type="button" class="chibi-btn" aria-label="戳一下小魔女" data-smoke="chibi-poke" @click="poke">
           <ChibiGuide :mood="mood" />
         </button>
         <svg class="hill" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">

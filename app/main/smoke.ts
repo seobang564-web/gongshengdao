@@ -1350,12 +1350,33 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
     if (before.show) throw new Error('启动验证模式下向导不该自动弹')
     await win.webContents.executeJavaScript(`location.hash = '#/welcome'`, true)
     const steps: string[] = []
+    const narrowOverflow: Record<number, number> = {}
     const shotWelcome = (process.env.GSD_SMOKE_SHOTS ?? '').split(',').includes('/welcome')
     for (const step of WIZARD_STEPS) {
       await waitInPage(win, `!!document.querySelector('[data-smoke="welcome-step-${step}"]')`, 8_000)
       // 旁边的小魔女在，气泡里有话
       await waitInPage(win, `!!document.querySelector('[data-smoke="chibi"]') && (document.querySelector('[data-smoke="chibi-say"]')?.textContent ?? '').trim().length > 0`, 8_000)
       if (step === 'import') await waitInPage(win, `!!document.querySelector('[data-smoke="welcome-import"]')`, 3_000)
+      if (step === 'routine') {
+        // 窄窗口下作息固定项不能横着溢出（Windows 1201 复测：内容区 1080 时右边操作列出了可见区）
+        await waitInPage(win, `!!document.querySelector('[data-smoke="routine-row"]')`, 5_000)
+        const [w0, h0] = win.getContentSize()
+        for (const width of [1100, 1080, 960]) {
+          win.setContentSize(width, 660)
+          await sleep(300)
+          const over = Number(await win.webContents.executeJavaScript(`(() => { const p = document.querySelector('.pane'); return p.scrollWidth - p.clientWidth })()`, true))
+          narrowOverflow[width] = over
+          if (shotWelcome && width === 960) {
+            await win.webContents.executeJavaScript(`document.querySelector('[data-smoke="routine-row"]').scrollIntoView({ block: 'center' })`, true)
+            await sleep(200)
+            mkdirSync(outDir, { recursive: true })
+            writeFileSync(join(outDir, `smoke_${tag}_welcome_routine_narrow.png`), (await win.webContents.capturePage()).toPNG())
+          }
+          if (over > 0) throw new Error(`向导作息页在 ${width} 宽时横向溢出 ${over} px`)
+        }
+        win.setContentSize(w0, h0)
+        await sleep(300)
+      }
       steps.push(step)
       if (shotWelcome) {
         // 看界面改动用：每一步等小魔女说完再截，浅色、深色各一张（GSD_SMOKE_SHOTS 里有 /welcome 时）
@@ -1369,6 +1390,17 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
         await win.webContents.executeJavaScript(`document.querySelector('meta[name="color-scheme"]').content = 'light dark'`, true)
       }
       if (step !== 'done') await win.webContents.executeJavaScript(`document.querySelector('[data-smoke="welcome-next"]').click()`, true)
+    }
+    // 换页后小魔女先挥手 / 欢呼再开口；这段时间里点她不能把开口吃掉（Windows 1201 复测：点了以后气泡一直空着）
+    const pokeEarly: Record<string, number> = {}
+    for (const step of ['welcome', 'done'] as const) {
+      await win.webContents.executeJavaScript(`document.querySelector('[data-smoke="welcome-goto-${step}"]').click()`, true)
+      await waitInPage(win, `!!document.querySelector('[data-smoke="welcome-step-${step}"]')`, 3_000)
+      await sleep(180)
+      await win.webContents.executeJavaScript(`document.querySelector('[data-smoke="chibi-poke"]').click()`, true)
+      pokeEarly[step] = Number(
+        await waitInPage(win, `(document.querySelector('[data-smoke="chibi-say"]')?.textContent ?? '').trim().length`, 5_000),
+      )
     }
     await win.webContents.executeJavaScript(`document.querySelector('[data-smoke="welcome-finish"]').click()`, true)
     await waitInPage(win, `!!document.querySelector('[data-smoke="app"]') && !document.querySelector('[data-smoke="welcome"]')`, 5_000)
@@ -1389,7 +1421,7 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
     if (rec.db.migration !== MIGRATIONS.length || !(rec.db.courses > 0)) throw new Error(`记录里的库状态不对：${JSON.stringify(rec.db)}`)
     const leaked = ['高等数学', '计算机网络', '冒烟测试', 'sk-'].filter((w) => text.includes(w))
     if (leaked.length) throw new Error(`验收记录里出现了不该有的文字：${leaked.join('、')}`)
-    return { steps, checks: after.checks, record: { file: file.replace(app.getPath('userData'), '<数据目录>'), bytes: text.length, sqlite: rec.db.sqlite, courses: rec.db.courses, ocrDeps: (rec.ocr.deps as { ok?: boolean } | undefined)?.ok ?? null } }
+    return { steps, pokeEarly, narrowOverflow, checks: after.checks, record: { file: file.replace(app.getPath('userData'), '<数据目录>'), bytes: text.length, sqlite: rec.db.sqlite, courses: rec.db.courses, ocrDeps: (rec.ocr.deps as { ok?: boolean } | undefined)?.ok ?? null } }
   })
 
   await check('event', async () => {

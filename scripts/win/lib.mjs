@@ -5,7 +5,7 @@
  * 结果都写在源码根目录的 results\ 下：每一步一个 .log，外加 <阶段>_summary.json；3-collect.bat 把它打包传回 Mac。
  * 日志里不放用户名：输出里的源码目录、用户主目录换成 <源码>、~。
  */
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { createWriteStream, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -78,8 +78,12 @@ export const VENV_PY = IS_WIN ? join(ROOT, '.venv', 'Scripts', 'python.exe') : j
 export const q = (p) => `"${p}"`
 
 /** 装好的共生岛：%LOCALAPPDATA%\Programs\<安装目录>\gongshengdao.exe；没装就用 dist\installer\win-unpacked */
+/** 装好的程序在哪：命令行给的 → 系统「卸载程序」登记的安装位置（自选目录也找得到，Windows 1201 复测提的）
+ *  → 默认的 %LOCALAPPDATA%\Programs\* → 本机刚打出来的 win-unpacked */
 export function findApp(given) {
   if (given && existsSync(given)) return given
+  const reg = installedByRegistry()
+  if (reg) return reg
   const base = join(process.env.LOCALAPPDATA ?? '', 'Programs')
   if (existsSync(base)) {
     for (const d of readdirSync(base)) {
@@ -89,4 +93,23 @@ export function findApp(given) {
   }
   const unpacked = join(ROOT, 'dist', 'installer', 'win-unpacked', 'gongshengdao.exe')
   return existsSync(unpacked) ? unpacked : null
+}
+
+/** electron-builder 的 NSIS 安装包在 Uninstall 下登记 InstallLocation；按 DisplayIcon 里的 gongshengdao.exe 认 */
+function installedByRegistry() {
+  if (process.platform !== 'win32') return null
+  const keys = ['HKCU', 'HKLM'].map((h) => `'${h}:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'`).join(',')
+  const cmd =
+    '[Console]::OutputEncoding = [Text.Encoding]::UTF8; ' +
+    `Get-ItemProperty ${keys} -ErrorAction SilentlyContinue | ` +
+    "Where-Object { $_.DisplayIcon -like '*gongshengdao.exe*' -and $_.InstallLocation } | " +
+    'ForEach-Object { $_.InstallLocation }'
+  const r = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', cmd], { encoding: 'utf8', windowsHide: true, timeout: 20_000 })
+  for (const line of (r.stdout ?? '').split(/\r?\n/)) {
+    const dir = line.trim().replace(/^"|"$/g, '')
+    if (!dir) continue
+    const exe = join(dir, 'gongshengdao.exe')
+    if (existsSync(exe)) return exe
+  }
+  return null
 }
