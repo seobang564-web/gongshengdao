@@ -11,7 +11,7 @@ electron-builder 把整个文件夹放进安装目录的 resources/ocr（electro
 - 控制台程序（console=True）：主进程用标准输入输出和它说话，Electron 拉起时不会弹黑窗口（windowsHide）。
 - bge-small-zh 向量模型不在这里，主进程在请求里给模型目录（resources/models）。
 """
-from PyInstaller.utils.hooks import collect_data_files, collect_submodules
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy_metadata
 
 HERE = SPECPATH  # services/ocr
 
@@ -25,7 +25,7 @@ a = Analysis(
     [HERE + "/main.py"],
     pathex=[HERE],
     binaries=[],
-    datas=collect_data_files("rapidocr", includes=["**/*.onnx", "**/*.yaml", "**/*.txt"]),
+    datas=collect_data_files("rapidocr", includes=["**/*.onnx", "**/*.yaml", "**/*.txt"]) + copy_metadata("rapidocr"),
     hiddenimports=hidden,
     excludes=["tkinter", "matplotlib", "IPython", "pytest", "torch", "paddle", "openvino", "tensorrt", "MNN"],
     noarchive=False,

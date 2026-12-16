@@ -27,6 +27,15 @@ steps.push(await run('ocr_selftest', `node scripts/ocr-selftest.mjs ${q(ocrExe)}
 steps.push(await run('electron_vite_build', 'npm run build', { timeoutMin: 10 }))
 steps.push(await run('electron_builder', 'npx electron-builder --win --x64 --publish never', { timeoutMin: 30 }))
 
+// koffi 的 Windows 原生模块要在 app.asar.unpacked 里（贴壁纸层靠它）。普通窗口模式的 smoke 用不到 koffi，查不出来少了它，
+// 所以单独查一下。12-16 复测：node_modules 是目录连接（junction）时 electron-builder 漏了它，换成实体目录才对
+{
+  const dir = join(ROOT, 'dist', 'installer', 'win-unpacked', 'resources', 'app.asar.unpacked', 'node_modules', '@koromix', 'koffi-win32-x64')
+  const found = (d) => existsSync(d) && readdirSync(d, { recursive: true }).some((f) => String(f).endsWith('.node'))
+  const ok = DRY || found(dir)
+  steps.push({ name: 'koffi_native', ok, note: ok ? 'koffi 的 win32-x64 原生模块在安装包里' : '安装包里没有 koffi 的 Windows 原生模块：node_modules 别用目录连接，重新 0-setup 再打' })
+}
+
 const unpacked = join(ROOT, 'dist', 'installer', 'win-unpacked', 'gongshengdao.exe')
 if (DRY || existsSync(unpacked)) {
   const data = mkdtempSync(join(tmpdir(), 'gsd-smoke-packaged-'))

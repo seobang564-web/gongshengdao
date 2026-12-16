@@ -11,7 +11,7 @@
 一、先装两样东西（只装一次）
 ----------------------------
 1. Node.js 24 LTS：https://nodejs.org/ 下载 Windows 安装包（.msi），一路下一步。
-2. Python 3.13：https://www.python.org/downloads/windows/ 下载 Windows installer (64-bit)，
+2. Python 3.13（3.14 也行，12-16 复测用的 3.14.10）：https://www.python.org/downloads/windows/ 下载 Windows installer (64-bit)，
    安装第一页一定勾上「Add python.exe to PATH」。
 装完关掉所有命令行窗口再继续。
 
