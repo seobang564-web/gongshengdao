@@ -8,7 +8,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { createWriteStream, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -95,20 +95,21 @@ export function findApp(given) {
   return existsSync(unpacked) ? unpacked : null
 }
 
-/** electron-builder 的 NSIS 安装包在 Uninstall 下登记 InstallLocation；按 DisplayIcon 里的 gongshengdao.exe 认 */
+/** electron-builder 的 NSIS 卸载项里一定有 DisplayIcon（「…\\gongshengdao.exe,0」），InstallLocation 不一定在同一项
+ *  （Windows 1754 实测装到 D 盘时没有）：两个都读，DisplayIcon 去掉「,0」就是 exe 路径。补丁由 Windows 测试那边写好并实测过 */
 function installedByRegistry() {
   if (process.platform !== 'win32') return null
   const keys = ['HKCU', 'HKLM'].map((h) => `'${h}:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'`).join(',')
   const cmd =
     '[Console]::OutputEncoding = [Text.Encoding]::UTF8; ' +
     `Get-ItemProperty ${keys} -ErrorAction SilentlyContinue | ` +
-    "Where-Object { $_.DisplayIcon -like '*gongshengdao.exe*' -and $_.InstallLocation } | " +
-    'ForEach-Object { $_.InstallLocation }'
+    "Where-Object { $_.DisplayIcon -like '*gongshengdao.exe*' } | " +
+    'ForEach-Object { $_.DisplayIcon; $_.InstallLocation }'
   const r = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', cmd], { encoding: 'utf8', windowsHide: true, timeout: 20_000 })
   for (const line of (r.stdout ?? '').split(/\r?\n/)) {
-    const dir = line.trim().replace(/^"|"$/g, '')
-    if (!dir) continue
-    const exe = join(dir, 'gongshengdao.exe')
+    const path = line.trim().replace(/,\s*-?\d+$/, '').trim().replace(/^"|"$/g, '')
+    if (!isAbsolute(path)) continue
+    const exe = basename(path).toLowerCase() === 'gongshengdao.exe' ? path : join(path, 'gongshengdao.exe')
     if (existsSync(exe)) return exe
   }
   return null

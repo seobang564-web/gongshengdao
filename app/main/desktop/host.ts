@@ -158,6 +158,7 @@ export class DesktopHost {
       backgroundColor: '#1d2a24',
       webPreferences: {
         preload: this.o.preload,
+        spellcheck: false,
         contextIsolation: true,
         sandbox: true,
         nodeIntegration: false,

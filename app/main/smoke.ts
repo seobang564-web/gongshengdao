@@ -49,7 +49,7 @@
  *                           看界面改动用；不设就不截。文件名里 / 换成 _，首页叫 home
  * 全部通过退出码 0，否则 1。
  */
-import { app, type BrowserWindow } from 'electron'
+import { app, session, type BrowserWindow } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ScheduleStateEvent } from '@shared/events'
@@ -190,7 +190,9 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
       })
     }
     await waitInPage(win, `!!document.querySelector('[data-smoke="app"]')`, 10_000)
-    return { title: win.getTitle(), url: win.webContents.getURL().replace(/^.*\/out\//, 'out/') }
+    // 拼写检查开着会去下载 Chromium 的字典（SPEC-0-3 只许连两家模型接口；Windows 1754 抓包看到的）
+    if (session.defaultSession.isSpellCheckerEnabled()) throw new Error('拼写检查没关，会去下载字典')
+    return { title: win.getTitle(), url: win.webContents.getURL().replace(/^.*\/out\//, 'out/'), spellcheck: false }
   })
 
   await check('db', async () => {

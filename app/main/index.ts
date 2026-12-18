@@ -16,7 +16,7 @@
  * 两类窗口：主窗口（我的岛屿、今日待办、课程表、设置，右边带聊天面板），和桌面窗口（12 号：岛屿画面 + 今日待办卡，
  * Windows 嵌进壁纸层、Mac 在桌面层级、开发时是普通窗口）。有托盘，关掉主窗口不退出。
  */
-import { app, BrowserWindow, dialog, nativeTheme, net, Notification, powerMonitor, safeStorage, shell } from 'electron'
+import { app, BrowserWindow, dialog, nativeTheme, net, Notification, powerMonitor, safeStorage, session, shell } from 'electron'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { homedir, release as osRelease, version as osVersion } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -158,6 +158,7 @@ function createMainWindow(route = '/'): BrowserWindow {
     show: false,
     webPreferences: {
       preload: PRELOAD,
+      spellcheck: false,
       // 页面里不开 Node：只能通过 preload 暴露的 window.gsd 调主进程
       contextIsolation: true,
       sandbox: true,
@@ -173,6 +174,9 @@ function createMainWindow(route = '/'): BrowserWindow {
 }
 
 function boot() {
+  // 关掉拼写检查：开着时 Chromium 第一次启动会去 redirector.gvt1.com 下载英文字典（Windows 1754 抓包看到的），
+  // 我们不需要它，而且承诺过除了两家模型接口不连别的地方（SPEC-0-3）；各窗口的 webPreferences 也都写了 spellcheck: false
+  session.defaultSession.setSpellCheckerEnabled(false)
   const userData = app.getPath('userData')
   const logDir = join(userData, 'logs')
   const dbPath = join(userData, 'gongshengdao.db')
