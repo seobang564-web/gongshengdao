@@ -32,6 +32,22 @@ describe('抓包分析', () => {
     expect(r.verdict.unexpectedHosts).toEqual(['example.com'])
     expect(r.verdict.ok).toBe(false)
   })
+  // 注意 NetLog 的时刻要加上 timeTickOffset（1000）：200 → 空闲，1200 → 导入，2200 → 聊天
+  it('Chromium 自己下载拼写字典：单列出来，不算意外域名（用户 12-18 定）；别的 GET 照样不通过', () => {
+    const dict = [
+      ...req(1, 200, 'https://redirector.gvt1.com/edgedl/chrome/dict/en-us-10-2.bdic'),
+      ...req(2, 1200, 'https://rr1---sn-x.gvt1-cn.com/edgedl/chrome/dict/en-us-10-2.bdic'),
+      ...req(3, 2500, 'https://api.deepseek.com/chat/completions', 900),
+    ]
+    const r = analyze({ constants, events: dict }, [], phases)
+    expect(r.verdict.unexpectedHosts).toEqual([])
+    expect(r.verdict.importNoImage).toBe(true)
+    expect(r.verdict.chromiumDict).toEqual({ requests: 2, hosts: ['redirector.gvt1.com', 'rr1---sn-x.gvt1-cn.com'], uploadBytes: 0 })
+    expect(r.verdict.ok).toBe(true)
+    const other = analyze({ constants, events: [...dict, ...req(4, 300, 'https://redirector.gvt1.com/edgedl/other/x.bin')] }, [], phases)
+    expect(other.verdict.unexpectedHosts).toEqual(['redirector.gvt1.com'])
+    expect(other.verdict.ok).toBe(false)
+  })
   it('没写完的 NetLog 也能读', () => {
     const full = JSON.stringify({ constants, events: [...req(1, 3500, 'https://api.deepseek.com/c', 10), ...req(2, 3600, 'https://api.deepseek.com/d')] })
     const cut = full.slice(0, full.length - 30)

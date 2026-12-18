@@ -1,0 +1,44 @@
+[
+  {
+    "phase": "idle",
+    "host": "redirector.gvt1.com",
+    "path": "/edgedl/chrome/dict/en-us-10-2.bdic",
+    "method": "GET"
+  },
+  {
+    "phase": "idle",
+    "host": "api.deepseek.com",
+    "path": "/chat/completions",
+    "method": "POST"
+  },
+  {
+    "phase": "idle",
+    "host": "rr1---sn-j5o76n76.gvt1-cn.com",
+    "path": "/edgedl/chrome/dict/en-us-10-2.bdic",
+    "method": "GET"
+  },
+  {
+    "phase": "chat",
+    "host": "api.deepseek.com",
+    "path": "/chat/completions",
+    "method": "POST"
+  },
+  {
+    "phase": "switch",
+    "host": "api.deepseek.com",
+    "path": "/chat/completions",
+    "method": "POST"
+  },
+  {
+    "phase": "switch",
+    "host": "dashscope.aliyuncs.com",
+    "path": "/compatible-mode/v1/chat/completions",
+    "method": "POST"
+  },
+  {
+    "phase": "cloud",
+    "host": "dashscope.aliyuncs.com",
+    "path": "/compatible-mode/v1/chat/completions",
+    "method": "POST"
+  }
+]

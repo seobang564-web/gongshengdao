@@ -11,6 +11,11 @@ import { pathToFileURL } from 'node:url'
 
 /** 允许连的：两家模型的接口（SPEC-0-3：发往云端的只有当次对话要的文字） */
 export const MODEL_HOSTS = ['api.deepseek.com', 'dashscope.aliyuncs.com']
+/** Chromium 自己下载的英文拼写字典（新数据目录第一次启动时，redirector.gvt1.com → gvt1-cn.com 子域名）：
+ *  GET、不带请求体、不含用户数据，不属于 SPEC-0-3 管的「发往云端的内容」，用户 12-18 定单列、不算不通过 */
+export function isChromiumDict(r) {
+  return r.method === 'GET' && r.upload === 0 && /^\/edgedl\/chrome\/dict\//.test(r.path)
+}
 /** 上传超过这么多就可能带了图片 */
 export const IMAGE_BYTES = 64 * 1024
 
@@ -95,7 +100,8 @@ export function analyze(netlog, tcp, phases, dns = {}) {
     const label = `${name}:${c.port}`
     out[ph].tcp[who][label] = (out[ph].tcp[who][label] ?? 0) + 1
   }
-  const allHosts = new Set(requests.map((r) => r.host))
+  const dict = requests.filter(isChromiumDict)
+  const allHosts = new Set(requests.filter((r) => !isChromiumDict(r)).map((r) => r.host))
   const unexpected = [...allHosts].filter((h) => !MODEL_HOSTS.includes(h))
   const ocrConnections = Object.values(out).reduce((n, o) => n + Object.keys(o.tcp.ocr).length, 0)
   const importPhase = out.import
@@ -105,11 +111,16 @@ export function analyze(netlog, tcp, phases, dns = {}) {
   const verdict = {
     importNoRequests: importPhase ? importPhase.requests === 0 && Object.keys(importPhase.tcp.main).length === 0 : null,
     importNoImage: importPhase
-      ? Object.entries(importPhase.hosts).every(([k, h]) => MODEL_HOSTS.some((m) => k.endsWith(`//${m}`)) && h.maxUploadBytes < IMAGE_BYTES)
+      ? requests
+          .filter((r) => phaseOf(r.at) === 'import' && !isChromiumDict(r))
+          .every((r) => MODEL_HOSTS.includes(r.host) && r.upload < IMAGE_BYTES)
       : null,
-    chatOnlyModelHosts: chatPhase ? chatPhase.requests > 0 && Object.keys(chatPhase.hosts).every((k) => MODEL_HOSTS.some((m) => k.endsWith(`//${m}`))) : null,
+    chatOnlyModelHosts: chatPhase
+      ? chatPhase.requests > 0 && requests.filter((r) => phaseOf(r.at) === 'chat' && !isChromiumDict(r)).every((r) => MODEL_HOSTS.includes(r.host))
+      : null,
     ocrNoConnections: ocrConnections === 0,
     unexpectedHosts: unexpected,
+    chromiumDict: { requests: dict.length, hosts: [...new Set(dict.map((r) => r.host))], uploadBytes: dict.reduce((n, r) => n + r.upload, 0) },
   }
   verdict.ok = verdict.importNoImage === true && verdict.chatOnlyModelHosts === true && verdict.ocrNoConnections && unexpected.length === 0
   return { modelHosts: MODEL_HOSTS, phases: phases.map((p) => ({ name: p.name, seconds: Math.round((p.end - p.start) / 1000) })), byPhase: out, verdict }
