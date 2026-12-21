@@ -18,13 +18,23 @@ _engine = None
 _lock = threading.Lock()
 
 
+def _dist_version(mod):
+    """模块没有 __version__（rapidocr）时看安装信息；打包版要在 spec 里 copy_metadata"""
+    try:
+        from importlib.metadata import version
+
+        return version(mod)
+    except Exception:
+        return "?"
+
+
 def deps():
     """依赖装没装、各是什么版本（timetable.deps 方法用，不加载模型）"""
     out = {"ok": True, "missing": [], "versions": {}}
     for mod, name in (("cv2", "opencv"), ("numpy", "numpy"), ("onnxruntime", "onnxruntime"), ("rapidocr", "rapidocr")):
         try:
             m = __import__(mod)
-            out["versions"][name] = getattr(m, "__version__", "?")
+            out["versions"][name] = getattr(m, "__version__", None) or _dist_version(mod)
         except Exception:  # ImportError 或者装坏了
             out["ok"] = False
             out["missing"].append(name)

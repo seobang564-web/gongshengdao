@@ -1,0 +1,94 @@
+{
+  "at": "2026-12-16T08:57:34.631Z",
+  "platform": "win32 x64",
+  "checks": {
+    "ping": {
+      "ok": true,
+      "ms": 2
+    },
+    "version": {
+      "ok": true,
+      "service": "gsd-ocr",
+      "version": "0.3.0",
+      "python": "3.14.10"
+    },
+    "deps": {
+      "ok": true,
+      "missing": [],
+      "versions": {
+        "opencv": "4.14.0",
+        "numpy": "2.5.5",
+        "onnxruntime": "1.32.0",
+        "rapidocr": "3.10.0"
+      }
+    },
+    "warmup": {
+      "ok": true,
+      "ms": 1627,
+      "error": null
+    },
+    "recognize": [
+      {
+        "image": "grid.png",
+        "ok": true,
+        "ms": 6299,
+        "method": "grid",
+        "cells": 71,
+        "cellsOnMac": 71,
+        "lines": 126,
+        "linesOnMac": 126,
+        "sameAsMac": 1,
+        "error": null
+      },
+      {
+        "image": "photo.jpg",
+        "ok": true,
+        "ms": 4774,
+        "method": "grid",
+        "cells": 77,
+        "cellsOnMac": 77,
+        "lines": 61,
+        "linesOnMac": 61,
+        "sameAsMac": 1,
+        "error": null
+      },
+      {
+        "image": "borderless.png",
+        "ok": true,
+        "ms": 8884,
+        "method": "cluster",
+        "cells": 0,
+        "cellsOnMac": 0,
+        "lines": 113,
+        "linesOnMac": 113,
+        "sameAsMac": 1,
+        "error": null
+      }
+    ],
+    "embedStatus": {
+      "ok": true,
+      "result": {
+        "deps": true,
+        "model": true,
+        "name": "bge-small-zh-v1.5",
+        "dim": 512,
+        "missing": [],
+        "loaded": false
+      },
+      "error": null
+    },
+    "embedTexts": {
+      "ok": true,
+      "ms": 372,
+      "dim": 512,
+      "error": null
+    }
+  },
+  "startMs": 1211,
+  "ready": {
+    "service": "gsd-ocr",
+    "version": "0.3.0",
+    "python": "3.14.10"
+  },
+  "ok": true
+}

@@ -1,0 +1,4 @@
+# 识别服务打包用（15 号分支，只在 Windows 上装）：scripts/win/0-setup.bat 装进 .venv
+# pip install -r services/ocr/requirements.txt -r services/ocr/requirements-build.txt
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11

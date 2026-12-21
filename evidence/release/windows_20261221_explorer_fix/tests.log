@@ -1,0 +1,14 @@
+npm notice run gongshengdao@0.1.0 test
+npm notice run vitest run --maxWorkers=1
+
+ RUN  v5.1.2 D:/gsd-explorer-fix-20261221/gongshengdao
+
+
+ Test Files  57 passed | 1 skipped (58)
+      Tests  1108 passed | 10 skipped (1118)
+   Start at  09:22:54
+   Duration  37.44s (tests 76%, import 15%, transform 7%, worker 1%)
+
+    Isolate  58 workers spawned · ~163ms startup each (spawn + environment, per file)
+             at least ~9.27s faster with isolate: false — reuses workers across files instead of one per file
+

@@ -45,6 +45,18 @@
   --gold: light-dark(#dba545, #e8b34d);
   --avatar-ring: light-dark(#e3c598, #b29e82);
 
+  /* —— 向导里的 Q 版小魔女（components/ChibiGuide.vue）：人物本身的颜色，深色模式只略压暗 —— */
+  --chibi-line: light-dark(#3d302b, #1a1513);
+  --chibi-skin: light-dark(#fde8d8, #ecd0bd);
+  --chibi-blush: light-dark(#f5b5a3, #d38f80);
+  --chibi-hair: light-dark(#eeebe5, #d8d4cc);
+  --chibi-hair-shade: light-dark(#d2ccc2, #b3ada3);
+  --chibi-hat: light-dark(#3e3547, #2d2635);
+  --chibi-hat-hi: light-dark(#5a4e66, #463b51);
+  --chibi-shirt: light-dark(#fffdf8, #ebe7de);
+  --chibi-eye: light-dark(#4f7d3a, #6f9c55);
+  --chibi-mouth: light-dark(#c4655a, #a9544a);
+
   /* —— 聊天气泡 —— */
   --bubble: light-dark(#f8f3ea, #2a332c);
 

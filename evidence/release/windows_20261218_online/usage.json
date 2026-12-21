@@ -1,0 +1,55 @@
+[
+  {
+    "purpose": "reminder",
+    "model": "deepseek-flash",
+    "provider": "deepseek",
+    "totalMs": 1179,
+    "switched": false,
+    "offline": null,
+    "promptTokens": 800,
+    "completionTokens": 43,
+    "outcomes": [
+      "ok"
+    ]
+  },
+  {
+    "purpose": "chat",
+    "model": "deepseek-flash",
+    "provider": "deepseek",
+    "totalMs": 615,
+    "switched": false,
+    "offline": null,
+    "promptTokens": 2251,
+    "completionTokens": 45,
+    "outcomes": [
+      "ok"
+    ]
+  },
+  {
+    "purpose": "chat",
+    "model": "qwen-plus",
+    "provider": "qwen",
+    "totalMs": 834,
+    "switched": true,
+    "offline": null,
+    "promptTokens": 2297,
+    "completionTokens": 10,
+    "outcomes": [
+      "http_401",
+      "ok"
+    ]
+  },
+  {
+    "purpose": "vlm",
+    "model": "qwen3-vl-plus",
+    "provider": "qwen",
+    "totalMs": 3107,
+    "switched": false,
+    "offline": null,
+    "promptTokens": 2263,
+    "completionTokens": 134,
+    "outcomes": [
+      "ok"
+    ]
+  }
+]

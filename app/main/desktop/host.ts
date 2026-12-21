@@ -11,7 +11,7 @@ import { BaseWindow, BrowserWindow, screen, type Display } from 'electron'
 import { workAreaInsets, type DesktopMode, type EmbedProblem, type Layout } from '@shared/desktop'
 import type { Logger } from '../log/logger'
 import { checkEmbed, embedWallpaper, place, type EmbedReport, type EmbedVariant } from './embed'
-import { hwndOf, type Win32 } from './win32'
+import { guardWallpaperDestroy, hwndOf, type Win32 } from './win32'
 
 /** 自检间隔（ADR-008：每隔几秒） */
 const CHECK_MS = 5_000
@@ -158,6 +158,7 @@ export class DesktopHost {
       backgroundColor: '#1d2a24',
       webPreferences: {
         preload: this.o.preload,
+        spellcheck: false,
         contextIsolation: true,
         sandbox: true,
         nodeIntegration: false,
@@ -183,6 +184,11 @@ export class DesktopHost {
         hasShadow: false,
         title: '共生岛桌面',
       })
+      const w32 = this.o.w32
+      if (w32) {
+        const hwnd = hwndOf(win.getNativeWindowHandle())
+        guardWallpaperDestroy(win, () => w32.notifyDestroy(hwnd))
+      }
     } else if (this.mode === 'mac-desktop') {
       win = new BrowserWindow({
         ...common,
@@ -207,6 +213,7 @@ export class DesktopHost {
       this.win = null
       if (this.stopped) return
       // 被系统销毁（Explorer 重启时壁纸层跟着没了）：重建
+      this.layout = null
       this.stats.recreated++
       this.o.log.warn('desktop', '桌面窗口被关掉了，重建')
       setTimeout(() => void (this.stopped ? undefined : this.create()), 500)
@@ -226,17 +233,24 @@ export class DesktopHost {
   private async embed(why: string): Promise<EmbedReport | null> {
     const w32 = this.o.w32
     const self = this.hwnd()
-    if (!w32 || !self) return null
+    const win = this.window
+    if (!w32 || !self || !win) return null
+    // 旧窗口的异步重试不得修改新窗口的布局，也不得把新窗口降级为普通窗口。
+    const expired = () => this.stopped || this.window !== win
     let report = await embedWallpaper(w32, self, this.o.variant ?? 'layered')
+    if (expired()) return null
     // 资源管理器还没起来（开机、或者它重启时我们被看门狗拉起来）：等它建好桌面再嵌，最多等 EXPLORER_WAIT_MS
     for (let waited = 0; why === 'start' && explorerNotReady(report.layout) && waited < EXPLORER_WAIT_MS && !this.stopped; waited += 1_000) {
       await sleep(1_000)
+      if (expired()) return null
       report = await embedWallpaper(w32, self, this.o.variant ?? 'layered')
+      if (expired()) return null
     }
     // ADR-008 清单第 1 项「不通过怎么办」：新版布局换一种样式组合再试（没有壁纸层时换样式也没用）
     if (!report.ok && report.layout.kind === 'raised' && report.variant === 'layered' && why === 'start' && !report.problems.includes('no_wallpaper_layer')) {
       this.o.log.warn('desktop', '分层子窗口没嵌好，换不分层的再试', { problems: report.problems.join(',') })
       report = await embedWallpaper(w32, self, 'plain')
+      if (expired()) return null
       if (report.ok) this.o.variant = 'plain'
     }
     this.lastEmbed = report

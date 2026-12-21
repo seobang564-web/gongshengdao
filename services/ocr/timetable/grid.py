@@ -109,6 +109,9 @@ def close_frame(mask, horiz, vert, margin=12):
         m[h - margin:, :] = 0
         m[:, :margin] = 0
         m[:, w - margin:] = 0
+    # 只认表格的线：和至少两条另一方向的线相交。标题、表外的字里够长的一笔不算
+    # （15 号 Windows 复测：微软雅黑的标题有一笔横画 83 px，外框被扩到标题上，多切出一行）
+    hz, vt = _crossing(hz, vt), _crossing(vt, hz)
     ys = np.where(hz.any(axis=1))[0]
     xs = np.where(vt.any(axis=0))[0]
     if len(ys) < 2 or len(xs) < 2:
@@ -118,6 +121,22 @@ def close_frame(mask, horiz, vert, margin=12):
     x0, x1 = int(min(xs[0], hx[0])), int(max(xs[-1], hx[-1]))
     y0, y1 = int(min(ys[0], vy[0])), int(max(ys[-1], vy[-1]))
     cv2.rectangle(mask, (x0, y0), (x1, y1), 255, 3)
+
+
+def _crossing(lines, other, need=2):
+    """lines 里和 other 的至少 need 段线相交（差 4 像素以内也算）的那些连通块"""
+    n, labels, _, _ = cv2.connectedComponentsWithStats(lines, connectivity=8)
+    if n <= 1:
+        return lines
+    m, olab = cv2.connectedComponents(cv2.dilate(other, np.ones((9, 9), np.uint8)), connectivity=8)
+    keep = np.zeros(n, bool)
+    hit = (labels > 0) & (olab > 0)
+    pairs = np.unique(np.stack([labels[hit], olab[hit]], axis=1), axis=0) if hit.any() else np.zeros((0, 2), int)
+    if len(pairs):
+        ids, counts = np.unique(pairs[:, 0], return_counts=True)
+        keep[ids[counts >= need]] = True
+    keep[0] = False
+    return np.where(keep[labels], lines, 0).astype(lines.dtype)
 
 
 def _merge_edges(vals):

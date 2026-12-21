@@ -1,0 +1,40 @@
+# Windows 安装包（15 号分支 feat/release）。在 Windows 上跑：scripts/win/2-build.bat → npx electron-builder --win --x64
+# Mac 上打 Windows 包要装 Wine（rcedit 靠它），所以安装包只在 Windows 上打（用户 12-16 定）。
+# 不签名（没有证书）：SmartScreen 会提示「未知发布者」。
+appId: cn.gongshengdao.app          # 也是 Windows 系统通知的 AppUserModelID（index.ts 里 setAppUserModelId 用同一个）
+productName: 共生岛
+copyright: 课程项目，仅用于非商业课程演示
+directories:
+  output: dist/installer
+  buildResources: build
+files:
+  - out/**
+  - package.json
+asarUnpack:
+  - "**/*.node"                     # koffi 的原生模块（ADR-008 清单第 7 项）
+# 识别服务（PyInstaller 出的文件夹）和记忆的向量模型；路径和 index.ts 的 ocrCommand / embedModelDir 对应
+# 视频不进安装包：首次启动向导里选资源目录
+extraResources:
+  - from: build/ocr-dist/gsd-ocr
+    to: ocr
+  - from: .models/bge-small-zh-v1.5
+    to: models/bge-small-zh-v1.5
+npmRebuild: false                   # 没有要重新编译的原生模块（node:sqlite 是 Electron 自带的，koffi 是预编译的）
+publish: null
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  executableName: gongshengdao
+  icon: build/icon.png
+  artifactName: gongshengdao-setup-${version}-x64.${ext}
+nsis:
+  oneClick: false
+  perMachine: false                 # 按用户安装，不要管理员
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 共生岛
+  installerLanguages: [zh_CN]
+  language: "2052"
+  deleteAppDataOnUninstall: false   # 卸载不删数据库和密钥（重装后还在）

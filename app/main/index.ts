@@ -10,13 +10,15 @@
  *   GSD_PLAYER_ACCEPTANCE=<目录>   播放器自动验收（13 号）：只开桌面窗口，等第一段播起来后按原速跑一遍 acceptance.ts，结果写到这个目录后退出
  *                   （npm run evidence:player -- --real）
  *   GSD_WATCHDOG=0|1   关掉 / 在非壁纸模式下也打开看门狗（desktop/relaunch.ts）；GSD_RELAUNCH_HISTORY 是看门狗自己传的
+ *   GSD_RECORD_DIR  「导出验收记录」写到哪（15 号）；不设：打包版写桌面「共生岛验收记录」，开发版写 userData/records
+ *   --log-net-log=<文件>  Chromium 自带的网络日志（15 号 Windows 抓包，scripts/win/5-netcapture.bat 用；默认模式不含请求体和认证头）
  *
  * 两类窗口：主窗口（我的岛屿、今日待办、课程表、设置，右边带聊天面板），和桌面窗口（12 号：岛屿画面 + 今日待办卡，
  * Windows 嵌进壁纸层、Mac 在桌面层级、开发时是普通窗口）。有托盘，关掉主窗口不退出。
  */
-import { app, BrowserWindow, dialog, nativeTheme, net, Notification, powerMonitor, safeStorage, shell } from 'electron'
+import { app, BrowserWindow, dialog, nativeTheme, net, Notification, powerMonitor, safeStorage, session, shell } from 'electron'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { homedir, release as osRelease, version as osVersion } from 'node:os'
 import { dirname, join } from 'node:path'
 import { APPEARANCE_KEY, normalizeAppearance } from '@shared/appearance'
 import { CHAT_STREAM_CHANNEL, EVENT_CHANNEL, NAVIGATE_CHANNEL } from '@shared/ipc'
@@ -54,6 +56,8 @@ import { clockMin } from '@shared/schedule/free'
 import { getScheduleConfig } from './db/schedule'
 import { DesktopProbe } from './desktop/probe'
 import { relaunchHistory, startWatchdog, type WatchdogHandle } from './desktop/relaunch'
+import { ReleaseService } from './release'
+import { APP_ID } from '@shared/release'
 import { desktopModeFor, type PopupAnchor, type PopupClosed, type PopupRequest } from '@shared/desktop'
 
 const SMOKE = process.env.GSD_SMOKE === '1'
@@ -67,6 +71,8 @@ const DEV_URL = process.env.ELECTRON_RENDERER_URL
 const PRELOAD = join(__dirname, '../preload/index.js')
 
 if (process.env.GSD_USER_DATA) app.setPath('userData', process.env.GSD_USER_DATA)
+// Windows 系统通知认 AppUserModelID：和安装包（electron-builder.yml 的 appId）、开始菜单快捷方式是同一个，通知才显示「共生岛」（15 号）
+if (process.platform === 'win32') app.setAppUserModelId(APP_ID)
 // 启动验证时窗口常常在别的窗口后面，Chromium 会停掉被挡住的窗口的重绘，截图就停在第一帧
 if (SMOKE) {
   app.commandLine.appendSwitch('disable-backgrounding-occluded-windows')
@@ -152,6 +158,7 @@ function createMainWindow(route = '/'): BrowserWindow {
     show: false,
     webPreferences: {
       preload: PRELOAD,
+      spellcheck: false,
       // 页面里不开 Node：只能通过 preload 暴露的 window.gsd 调主进程
       contextIsolation: true,
       sandbox: true,
@@ -167,6 +174,9 @@ function createMainWindow(route = '/'): BrowserWindow {
 }
 
 function boot() {
+  // 关掉拼写检查：开着时 Chromium 第一次启动会去 redirector.gvt1.com 下载英文字典（Windows 1754 抓包看到的），
+  // 我们不需要它，而且承诺过除了两家模型接口不连别的地方（SPEC-0-3）；各窗口的 webPreferences 也都写了 spellcheck: false
+  session.defaultSession.setSpellCheckerEnabled(false)
   const userData = app.getPath('userData')
   const logDir = join(userData, 'logs')
   const dbPath = join(userData, 'gongshengdao.db')
@@ -483,6 +493,72 @@ function boot() {
     },
   }
 
+  // 交付（15 号）：首次启动向导、导出验收记录（只有计数和状态，见 release.ts）
+  const release = new ReleaseService({
+    db,
+    log: mainLog,
+    logDir,
+    home: homedir(),
+    automated: SMOKE || PROBE || !!ACCEPTANCE_DIR,
+    hasKey: () => keys.status(),
+    media: () => library.statusList(),
+    env: () => ({
+      app: app.getVersion(),
+      electron: process.versions.electron,
+      chrome: process.versions.chrome,
+      node: process.versions.node,
+      platform: process.platform,
+      arch: process.arch,
+      os: `${osVersion()} ${osRelease()}`,
+      packaged: app.isPackaged,
+      appUserModelId: process.platform === 'win32' ? APP_ID : null,
+      encryption: safeStorage.isEncryptionAvailable(),
+      notifications: Notification.isSupported(),
+      relaunches: relaunchHistory(process.env).length,
+    }),
+    ocr: async () => {
+      const ask = async (method: string, params: unknown) => {
+        try {
+          await bridge.start()
+          return await bridge.request(method, params, 15_000)
+        } catch (e) {
+          return { error: e instanceof Error ? e.message.slice(0, 120) : String(e) }
+        }
+      }
+      return {
+        status: bridge.status(),
+        deps: await ask('timetable.deps', {}),
+        embed: await ask('embed.status', { modelDir: embedModelDir }),
+        modelDir: embedModelDir ? (embedModelDir.startsWith(process.resourcesPath) ? 'resources/models' : 'dev') : null,
+      }
+    },
+    runtime: () => {
+      const st = player.status()
+      return {
+        desktopMode: desktop?.mode ?? null,
+        day: { state: day.view().state, forced: day.view().forced ?? null },
+        player: {
+          scene: st.scene,
+          playing: st.playing,
+          stalls: st.stalls,
+          recent: st.history.slice(-30).map((h) => ({ at: new Date(h.at).toISOString(), layer: h.layer, scene: h.scene, variant: h.variant, clip: h.clip, why: h.why })),
+        },
+      }
+    },
+  })
+  bus.onAny((e) => release.noteEvent(e.type))
+  const recordDir = () =>
+    process.env.GSD_RECORD_DIR ?? (app.isPackaged ? join(app.getPath('desktop'), '共生岛验收记录') : join(userData, 'records'))
+  const releaseIpc = {
+    onboarding: () => release.onboarding(),
+    finish: (skipped: boolean) => release.finishOnboarding(skipped),
+    exportRecord: async (note: string | null) => {
+      const file = await release.exportRecord(recordDir(), process.platform, note)
+      if (app.isPackaged && !SMOKE) void shell.showItemInFolder(file)
+      return file
+    },
+  }
+
   const desktopIpc = {
     hello: () => {
       if (!desktop) throw new Error('桌面窗口没有启动')
@@ -498,7 +574,7 @@ function boot() {
     popupResize: (h: number) => desktop?.popup.resize(h),
     popupDone: (r: PopupClosed['result']) => desktop?.popup.done(r),
   }
-  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, chat, models, memory, memcheck, devUrl: DEV_URL, desktop: desktopIpc, player: playerIpc, dayflow: day })
+  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, chat, models, memory, memcheck, devUrl: DEV_URL, desktop: desktopIpc, player: playerIpc, dayflow: day, release: releaseIpc })
   // 自动验收时不开主窗口：别挡住桌面窗口（被挡住会暂停）
   if (!PROBE && !ACCEPTANCE_DIR) mainWindow = createMainWindow()
 

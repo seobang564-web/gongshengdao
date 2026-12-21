@@ -56,7 +56,7 @@ export class DesktopPopup {
       show: false,
       hasShadow: false,
       backgroundColor: '#00000000',
-      webPreferences: { preload: this.o.preload, sandbox: true, contextIsolation: true, nodeIntegration: false },
+      webPreferences: { preload: this.o.preload, spellcheck: false, sandbox: true, contextIsolation: true, nodeIntegration: false },
     })
     this.win = win
     win.once('ready-to-show', () => {

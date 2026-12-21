@@ -1,0 +1,14 @@
+{
+  "exit": 0,
+  "installed": "D:\\gsd-retest-20261216-1754\\installed\\gongshengdao.exe",
+  "displayName": "共生岛 0.1.0",
+  "hasInstallLocation": false,
+  "InstallLocation": null,
+  "DisplayIcon": "D:\\gsd-retest-20261216-1754\\installed\\gongshengdao.exe,0",
+  "UninstallString": "\"D:\\gsd-retest-20261216-1754\\installed\\Uninstall gongshengdao.exe\" /currentuser",
+  "desktopLink": true,
+  "startMenuLink": true,
+  "sha256": "7A15EE45B3785FC112780F569976454EDDE69E57632F6D5E48DF82DC3057E6DD",
+  "matchesBuild": true,
+  "asarMatches": true
+}

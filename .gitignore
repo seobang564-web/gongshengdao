@@ -32,3 +32,9 @@ dist/
 # 只放本机的素材（头像等有版权的图），不进仓库
 app/renderer/public/local/
 .models/
+# 15 号：Windows 上测试 / 打包的产物（scripts/win/），识别服务的 PyInstaller 输出
+results/
+build/ocr-dist/
+build/ocr-work/
+build/collect/
+!build/icon.png

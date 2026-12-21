@@ -195,7 +195,7 @@ export class DesktopProbe {
       alwaysOnTop: true,
       title: '共生岛 · 桌面层验证',
       show: false,
-      webPreferences: { preload: this.o.preload, contextIsolation: true, sandbox: true, nodeIntegration: false },
+      webPreferences: { preload: this.o.preload, spellcheck: false, contextIsolation: true, sandbox: true, nodeIntegration: false },
     })
     panel.once('ready-to-show', () => panel.show())
     panel.on('closed', () => {

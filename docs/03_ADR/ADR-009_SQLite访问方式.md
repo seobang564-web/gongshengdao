@@ -1,5 +1,5 @@
 # ADR-009 SQLite 访问方式：用 Node 自带的 node:sqlite
-- 状态：已接受（Mac 上已验证；Windows 待 1 号分支的 `npm run smoke` 验证）
+- 状态：已接受（Mac 上已验证；2026-12-16 Windows 11 安装版的启动检查里数据库 10 个迁移都通过，`evidence/release/windows_20261216_install/`）
 - 日期：2026-11-30
 
 ## 背景

@@ -1,0 +1,206 @@
+{
+  "spec": "SPEC-0-3",
+  "at": "2026-12-18T01:21:46.866Z",
+  "platform": "win32",
+  "modelHosts": [
+    "api.deepseek.com",
+    "dashscope.aliyuncs.com"
+  ],
+  "phases": [
+    {
+      "name": "idle",
+      "seconds": 17
+    },
+    {
+      "name": "import",
+      "seconds": 28
+    },
+    {
+      "name": "after-import",
+      "seconds": 105
+    },
+    {
+      "name": "chat",
+      "seconds": 3
+    },
+    {
+      "name": "switch",
+      "seconds": 2
+    },
+    {
+      "name": "after-chat",
+      "seconds": 63
+    },
+    {
+      "name": "sample-local",
+      "seconds": 8
+    },
+    {
+      "name": "cloud",
+      "seconds": 41
+    }
+  ],
+  "byPhase": {
+    "idle": {
+      "requests": 2,
+      "hosts": {
+        "https://redirector.gvt1.com": {
+          "requests": 1,
+          "methods": {
+            "GET": 1
+          },
+          "paths": {
+            "/edgedl/chrome/dict/en-us-10-2.bdic": 1
+          },
+          "uploadBytes": 0,
+          "maxUploadBytes": 0
+        },
+        "https://api.deepseek.com": {
+          "requests": 1,
+          "methods": {
+            "POST": 1
+          },
+          "paths": {
+            "/chat/completions": 1
+          },
+          "uploadBytes": 3538,
+          "maxUploadBytes": 3538
+        }
+      },
+      "uploadBytes": 3538,
+      "tcp": {
+        "main": {},
+        "ocr": {}
+      }
+    },
+    "import": {
+      "requests": 0,
+      "hosts": {},
+      "uploadBytes": 0,
+      "tcp": {
+        "main": {},
+        "ocr": {}
+      }
+    },
+    "after-import": {
+      "requests": 0,
+      "hosts": {},
+      "uploadBytes": 0,
+      "tcp": {
+        "main": {},
+        "ocr": {}
+      }
+    },
+    "chat": {
+      "requests": 1,
+      "hosts": {
+        "https://api.deepseek.com": {
+          "requests": 1,
+          "methods": {
+            "POST": 1
+          },
+          "paths": {
+            "/chat/completions": 1
+          },
+          "uploadBytes": 8032,
+          "maxUploadBytes": 8032
+        }
+      },
+      "uploadBytes": 8032,
+      "tcp": {
+        "main": {},
+        "ocr": {}
+      }
+    },
+    "switch": {
+      "requests": 2,
+      "hosts": {
+        "https://api.deepseek.com": {
+          "requests": 1,
+          "methods": {
+            "POST": 1
+          },
+          "paths": {
+            "/chat/completions": 1
+          },
+          "uploadBytes": 8263,
+          "maxUploadBytes": 8263
+        },
+        "https://dashscope.aliyuncs.com": {
+          "requests": 1,
+          "methods": {
+            "POST": 1
+          },
+          "paths": {
+            "/compatible-mode/v1/chat/completions": 1
+          },
+          "uploadBytes": 8258,
+          "maxUploadBytes": 8258
+        }
+      },
+      "uploadBytes": 16521,
+      "tcp": {
+        "main": {},
+        "ocr": {}
+      }
+    },
+    "after-chat": {
+      "requests": 0,
+      "hosts": {},
+      "uploadBytes": 0,
+      "tcp": {
+        "main": {},
+        "ocr": {}
+      }
+    },
+    "sample-local": {
+      "requests": 0,
+      "hosts": {},
+      "uploadBytes": 0,
+      "tcp": {
+        "main": {},
+        "ocr": {}
+      }
+    },
+    "cloud": {
+      "requests": 1,
+      "hosts": {
+        "https://dashscope.aliyuncs.com": {
+          "requests": 1,
+          "methods": {
+            "POST": 1
+          },
+          "paths": {
+            "/compatible-mode/v1/chat/completions": 1
+          },
+          "uploadBytes": 131589,
+          "maxUploadBytes": 131589
+        }
+      },
+      "uploadBytes": 131589,
+      "tcp": {
+        "main": {},
+        "ocr": {}
+      }
+    },
+    "outside": {
+      "requests": 0,
+      "hosts": {},
+      "uploadBytes": 0,
+      "tcp": {
+        "main": {},
+        "ocr": {}
+      }
+    }
+  },
+  "verdict": {
+    "importNoRequests": true,
+    "importNoImage": true,
+    "chatOnlyModelHosts": true,
+    "ocrNoConnections": true,
+    "unexpectedHosts": [
+      "redirector.gvt1.com"
+    ],
+    "ok": false
+  }
+}

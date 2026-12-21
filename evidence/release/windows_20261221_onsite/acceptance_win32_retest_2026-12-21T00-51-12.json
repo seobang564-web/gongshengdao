@@ -1,0 +1,363 @@
+{
+ "kind": "gsd-acceptance-record",
+ "note": "retest",
+ "generatedAt": "2026-12-21T00:51:12.801Z",
+ "env": {
+  "app": "0.1.0",
+  "electron": "45.5.0",
+  "chrome": "156.0.8078.109",
+  "node": "24.22.3",
+  "platform": "win32",
+  "arch": "x64",
+  "os": "Windows 11 Pro 10.0.26100",
+  "packaged": true,
+  "appUserModelId": "cn.gongshengdao.app",
+  "encryption": true,
+  "notifications": true,
+  "relaunches": 0
+ },
+ "db": {
+  "sqlite": "3.54.1",
+  "migration": 10,
+  "term": true,
+  "periods": 10,
+  "courses": 26,
+  "courseSlots": 26,
+  "overrides": 0,
+  "tasks": {
+   "active": 0,
+   "done": 1
+  },
+  "blocks": {
+   "planned": 0,
+   "done": 1
+  },
+  "events": 0,
+  "routines": 4,
+  "reminders": {
+   "total": 0,
+   "quiet": 0
+  },
+  "chatMessages": 1,
+  "chatCards": 0,
+  "memories": 0
+ },
+ "onboarding": {
+  "state": {
+   "doneAt": 1797814110391,
+   "skipped": true
+  },
+  "checks": {
+   "mediaOk": 3,
+   "term": true,
+   "periods": 10,
+   "routine": false,
+   "keys": {
+    "deepseek": false,
+    "qwen": false
+   },
+   "courses": 26
+  }
+ },
+ "keys": {
+  "deepseek": false,
+  "qwen": false
+ },
+ "ocr": {
+  "status": {
+   "state": "ready",
+   "version": "0.3.0",
+   "python": "3.14.10",
+   "restarts": 0,
+   "lastError": null
+  },
+  "deps": {
+   "ok": true,
+   "missing": [],
+   "versions": {
+    "opencv": "4.14.0",
+    "numpy": "2.5.5",
+    "onnxruntime": "1.32.0",
+    "rapidocr": "3.10.0"
+   }
+  },
+  "embed": {
+   "deps": true,
+   "model": true,
+   "name": "bge-small-zh-v1.5",
+   "dim": 512,
+   "missing": [],
+   "loaded": false
+  },
+  "modelDir": "resources/models"
+ },
+ "media": [
+  {
+   "scene": "island",
+   "ok": true,
+   "source": "default",
+   "dir": "D:\\gsd_island\\output\\video",
+   "variants": [
+    "morning",
+    "noon",
+    "night"
+   ],
+   "missing": 0,
+   "problems": 0
+  },
+  {
+   "scene": "classroom",
+   "ok": true,
+   "source": "default",
+   "dir": "D:\\gsd_classroom_v2\\output\\video",
+   "variants": [
+    "classroom"
+   ],
+   "missing": 0,
+   "problems": 0
+  },
+  {
+   "scene": "cabin",
+   "ok": true,
+   "source": "default",
+   "dir": "D:\\gsd_cabin\\output\\video",
+   "variants": [
+    "cabin"
+   ],
+   "missing": 0,
+   "problems": 0
+  }
+ ],
+ "events": {
+  "schedule_state": {
+   "count": 1,
+   "last": 1797814097038
+  },
+  "task_done": {
+   "count": 1,
+   "last": 1797814154826
+  }
+ },
+ "llm": {
+  "calls": 1,
+  "ok": 0,
+  "switched": 0,
+  "offline": 0,
+  "byPurpose": {
+   "reminder": 1
+  },
+  "byProvider": {},
+  "outcomes": {
+   "deepseek": {
+    "no_key": 1
+   },
+   "qwen": {
+    "no_key": 1
+   }
+  },
+  "chatFirstTokenMedianMs": null,
+  "recent": [
+   {
+    "at": "2026-12-21T08:48:17",
+    "purpose": "reminder",
+    "provider": null,
+    "switched": false,
+    "offline": false,
+    "attempts": [
+     "deepseek:no_key",
+     "qwen:no_key"
+    ]
+   }
+  ]
+ },
+ "runtime": {
+  "desktopMode": "wallpaper",
+  "day": {
+   "state": "idle",
+   "forced": null
+  },
+  "player": {
+   "scene": "island",
+   "playing": true,
+   "stalls": 0,
+   "recent": [
+    {
+     "at": "2026-12-21T00:48:18.153Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A1_idle",
+     "why": "进入岛屿"
+    },
+    {
+     "at": "2026-12-21T00:48:26.018Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A1_idle",
+     "why": "空闲：站着待机"
+    },
+    {
+     "at": "2026-12-21T00:48:34.012Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A1_idle",
+     "why": "空闲：站着待机"
+    },
+    {
+     "at": "2026-12-21T00:48:42.022Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "C1a_yawn",
+     "why": "空闲：C1a_yawn"
+    },
+    {
+     "at": "2026-12-21T00:48:50.384Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A1_idle",
+     "why": "空闲：站着待机"
+    },
+    {
+     "at": "2026-12-21T00:48:58.384Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A1_idle",
+     "why": "空闲：站着待机"
+    },
+    {
+     "at": "2026-12-21T00:49:06.378Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A1_idle",
+     "why": "空闲：站着待机"
+    },
+    {
+     "at": "2026-12-21T00:49:14.380Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "W_stand_planter",
+     "why": "空闲：C1b_water：先走过去（W_stand_planter）"
+    },
+    {
+     "at": "2026-12-21T00:49:17.333Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "W_planter_stand",
+     "why": "完成一项：欢呼：先走过去（W_planter_stand）"
+    },
+    {
+     "at": "2026-12-21T00:49:20.285Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "B3_cheer",
+     "why": "完成一项：欢呼"
+    },
+    {
+     "at": "2026-12-21T00:49:23.573Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A1_idle",
+     "why": "空闲：站着待机"
+    },
+    {
+     "at": "2026-12-21T00:49:31.593Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A1_idle",
+     "why": "空闲：站着待机"
+    },
+    {
+     "at": "2026-12-21T00:49:39.556Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A1_idle",
+     "why": "空闲：站着待机"
+    },
+    {
+     "at": "2026-12-21T00:49:47.557Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A3_stretch",
+     "why": "空闲：A3_stretch"
+    },
+    {
+     "at": "2026-12-21T00:49:56.468Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A1_idle",
+     "why": "空闲：站着待机"
+    },
+    {
+     "at": "2026-12-21T00:50:04.630Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A1_idle",
+     "why": "空闲：站着待机"
+    },
+    {
+     "at": "2026-12-21T00:50:12.479Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A1_idle",
+     "why": "空闲：站着待机"
+    },
+    {
+     "at": "2026-12-21T00:50:20.509Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A1_idle",
+     "why": "空闲：站着待机"
+    },
+    {
+     "at": "2026-12-21T00:50:28.463Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A1_idle",
+     "why": "空闲：站着待机"
+    },
+    {
+     "at": "2026-12-21T00:50:36.528Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "C1a_yawn",
+     "why": "空闲：C1a_yawn"
+    },
+    {
+     "at": "2026-12-21T00:50:59.800Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A1_idle",
+     "why": "空闲：站着待机"
+    },
+    {
+     "at": "2026-12-21T00:51:07.755Z",
+     "layer": "elaina",
+     "scene": "island",
+     "variant": "morning",
+     "clip": "A1_idle",
+     "why": "空闲：站着待机"
+    }
+   ]
+  }
+ }
+}

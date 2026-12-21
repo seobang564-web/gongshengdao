@@ -223,7 +223,7 @@ async function removeRow(r: RoutineItem & { key: number }) {
       <p v-if="cfgMessage" class="msg" :class="cfgMessage.ok ? 'ok' : 'bad'" role="status">{{ cfgMessage.text }}</p>
     </form>
 
-    <div v-if="saved" class="card rise">
+    <div v-if="saved" class="card rise routine-card">
       <h3>作息固定项</h3>
       <p class="hint">每天固定占用的时间，比如早饭、午休、晚饭。「结束后缓冲」空着就用上面的「其他占用之后」。</p>
       <table class="routine">
@@ -239,10 +239,10 @@ async function removeRow(r: RoutineItem & { key: number }) {
         </thead>
         <tbody>
           <tr v-for="r in routine" :key="r.key" :class="{ dirty: r.dirty }" data-smoke="routine-row">
-            <td><input v-model="r.name" type="text" maxlength="30" aria-label="名称" placeholder="如 午饭午休" @input="r.dirty = true" /></td>
-            <td><input v-model="r.start" type="time" aria-label="开始" @input="r.dirty = true" /></td>
-            <td><input v-model="r.end" type="time" aria-label="结束" @input="r.dirty = true" /></td>
-            <td>
+            <td class="c-name" data-label="名称"><input v-model="r.name" type="text" maxlength="30" aria-label="名称" placeholder="如 午饭午休" @input="r.dirty = true" /></td>
+            <td class="c-start" data-label="开始"><input v-model="r.start" type="time" aria-label="开始" @input="r.dirty = true" /></td>
+            <td class="c-end" data-label="结束"><input v-model="r.end" type="time" aria-label="结束" @input="r.dirty = true" /></td>
+            <td class="c-days" data-label="哪几天">
               <div class="days" role="group" :aria-label="`${r.name || '这一项'}在哪几天`">
                 <button
                   v-for="i in 7"
@@ -257,7 +257,7 @@ async function removeRow(r: RoutineItem & { key: number }) {
                 </button>
               </div>
             </td>
-            <td>
+            <td class="c-buf" data-label="结束后缓冲">
               <input
                 v-model.number="r.bufferAfter"
                 class="buf"
@@ -270,7 +270,7 @@ async function removeRow(r: RoutineItem & { key: number }) {
                 @input="r.dirty = true"
               />
             </td>
-            <td class="row-actions">
+            <td class="c-act row-actions">
               <button
                 v-if="r.dirty"
                 type="button"
@@ -400,6 +400,65 @@ ul.msg {
 }
 .routine .buf {
   width: 92px;
+}
+/* 窄的时候（向导里、窗口 1100 以下，Windows 1201 复测右边操作列出了可见区）：每一项排成两行，格子上面写小标题 */
+.routine-card {
+  container-type: inline-size;
+}
+@container (max-width: 720px) {
+  .routine,
+  .routine tbody {
+    display: block;
+  }
+  .routine thead {
+    display: none;
+  }
+  .routine tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'name start end'
+      'days buf act';
+    gap: 2px 8px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+  }
+  .routine td {
+    display: block;
+    border-top: 0;
+    padding: 0;
+  }
+  .routine td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .c-name {
+    grid-area: name;
+  }
+  .c-start {
+    grid-area: start;
+  }
+  .c-end {
+    grid-area: end;
+  }
+  .c-days {
+    grid-area: days;
+  }
+  .c-buf {
+    grid-area: buf;
+  }
+  .routine td.c-act {
+    grid-area: act;
+    align-self: end;
+    display: flex;
+    gap: 4px;
+  }
+  .routine tr.dirty {
+    background: light-dark(rgb(211 219 176 / 0.25), rgb(61 85 52 / 0.25));
+  }
 }
 tr.dirty td {
   background: light-dark(rgb(211 219 176 / 0.25), rgb(61 85 52 / 0.25));

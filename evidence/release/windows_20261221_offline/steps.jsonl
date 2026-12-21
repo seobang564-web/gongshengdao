@@ -1,0 +1,9 @@
+{"at":"2026-12-21T01:03:21.069Z","action":"courses","count":26}
+{"at":"2026-12-21T01:03:21.104Z","action":"timetable","pass":true}
+{"at":"2026-12-21T01:03:22.800Z","action":"todo","pass":true}
+{"at":"2026-12-21T01:03:27.662Z","action":"completion","tasks":[["复习本周笔记","done"],["整理练习题","done"]]}
+{"at":"2026-12-21T01:03:27.674Z","action":"desktop","pass":true}
+{"at":"2026-12-21T01:03:48.544Z","action":"reason","hint":"两个模型都没连上（网络或服务出错），这是离线回复；课表和待办不受影响"}
+{"at":"2026-12-21T01:03:49.117Z","action":"offline-chat","pass":true}
+{"at":"2026-12-21T01:03:50.193Z","action":"record","file":"acceptance_win32_offline_2026-12-21T01-03-50.json"}
+{"at":"2026-12-21T01:03:50.221Z","action":"export","pass":true}

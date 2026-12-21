@@ -27,8 +27,19 @@ const showChat = computed(() => section.value !== '/settings' && route.path !== 
 const router = useRouter()
 let offNavigate: (() => void) | undefined
 onMounted(() => {
-  void reloadReminders()
   offNavigate = window.gsd.onNavigate((path) => void router.push(path))
+  void (async () => {
+    await router.isReady()
+    // 桌面窗口、浮层、验证面板也是这个 App，只有主窗口要提醒个数和首次启动向导
+    if (route.meta.bare) return
+    void reloadReminders()
+    // 第一次打开（15 号）：先走首次启动向导
+    try {
+      if ((await window.gsd.invoke('onboarding:get')).show) await router.replace('/welcome')
+    } catch {
+      // 问不到就不弹，照常用
+    }
+  })()
 })
 onBeforeUnmount(() => offNavigate?.())
 </script>

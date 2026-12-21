@@ -1,0 +1,5 @@
+{
+  "title": "整理课程讲义",
+  "desktop": "收起\n今日课程\n第 12 周 · 双周 · 星期一\n14:00–15:35\n<课程名>\n<教室> · 5-6节\n19:00–19:45\n<课程名>\n<教室> · 第9节\n今天的安排\n1 段全部完成\n08:50–09:20\n整理课程讲义\n壁纸层 · 播放 · 背景 24 fps · 人物 24 fps · 丢帧 18 · 鼠标 native",
+  "event": " {\"id\":1,\"kind\":\"homework\"}\n08:49:14.824 [信息] [todo] 重排了 {\"reason\":\"check\",\"blocks\":1,\"unplaced\":0,\"risks\":0,\"suggestions\":0}\n08:49:14.825 [信息] [todo] 勾了一段 {\"block\":1,\"task\":1}\n08:49:14.825 [信息] [event] 事件 {\"type\":\"task_done\"}\n08:49:14.826 [信息] [player] 事件 {\"kind\":\"task_done\",\"scene\":\"island\",\"reacts\":true}\n08:49:14.886 [信息] [desktop] 浮层 {\"kind\":\"finish\"}\n08:49:16.528 [信息] [todo] 重排了 {\"reason\":\"finish\",\"blocks\":1,\"unplaced\":0,\"risks\":0,\"suggestions\":0}\n08:49:16.530 [信息] [todo] 任务写完了 {\"task\":1,\"early\":false}\n08:49:16.561 [信息] [desktop] 浮层关了 {\"kind\":\"finish\",\"result\":\"closed\"}\n08:49:20.285 [信息] [player] 为事件播 {\"clip\":\"B3_cheer\"}\n"
+}

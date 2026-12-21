@@ -7,6 +7,7 @@ import type { MemcheckReport, PersonaView } from './memory'
 import type { CardCorner, DesktopEvent, DesktopLayout, DesktopStats, PlayState, PopupAnchor, PopupClosed, PopupRequest, ProbeAnswer, ProbeView } from './desktop'
 import type { DayFlowView } from './dayflow'
 import type { Appearance } from './appearance'
+import type { OnboardingView } from './release'
 import type { HomeMedia, MediaDirStatus, PlayerCommand, PlayerDebugAction, PlayerStatus, SceneId, StartedReport } from './player'
 import type { AppEvent } from './events'
 import type {
@@ -238,6 +239,12 @@ export interface IpcInvokeMap {
   'media:choose': { args: [scene: SceneId]; result: MediaDirStatus[] }
   /** 这个场景回到默认位置 */
   'media:reset': { args: [scene: SceneId]; result: MediaDirStatus[] }
+  /** 首次启动向导（15 号）：要不要弹、每一步现在的情况 */
+  'onboarding:get': { args: []; result: OnboardingView }
+  /** 向导走完 / 跳过：以后不再自动弹 */
+  'onboarding:finish': { args: [skipped: boolean]; result: OnboardingView }
+  /** 导出验收记录（只有计数和状态）；note 是演示项目的代号；返回写好的文件路径 */
+  'release:exportRecord': { args: [note: string | null]; result: string }
 }
 
 export type IpcChannel = keyof IpcInvokeMap
@@ -309,6 +316,9 @@ export const IPC_CHANNELS = [
   'popup:resize',
   'popup:done',
   'dayflow:get',
+  'onboarding:get',
+  'onboarding:finish',
+  'release:exportRecord',
   'probe:get',
   'probe:answer',
   'player:hello',

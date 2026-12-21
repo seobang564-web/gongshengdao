@@ -37,6 +37,8 @@
  *   player        播放器（13 号分支）：有岛屿视频时，再开一个桌面窗口 → 页面报 started（冷启动的待机片段）→ 2 倍速、强制早上 →
  *                 假 task_done → 依次播 B3_cheer、A1_idle → 窗口改成 1000×800（不是 16:9）→ 人物层矩形 = 清单里的 x / y / w / h
  *                 按 cover 换算（误差 ≤ 1 px）→ 背景每秒有帧。没有视频时跳过
+ *   release       首次启动向导（15 号分支）：自动跑的模式下不自动弹 → 手动打开 #/welcome 一步步点「下一步」走完 6 步 → 点「完成」→
+ *                 库里记下走完；诊断页「导出验收记录」（选「断网」）→ 文件里只有计数，没有前面录的课程名、任务名、密钥
  *   event         主进程发的事件，页面收到了（走 preload 的 onEvent）
  *   log           日志文件写出来了
  *
@@ -47,7 +49,7 @@
  *                           看界面改动用；不设就不截。文件名里 / 换成 _，首页叫 home
  * 全部通过退出码 0，否则 1。
  */
-import { app, type BrowserWindow } from 'electron'
+import { app, session, type BrowserWindow } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ScheduleStateEvent } from '@shared/events'
@@ -79,6 +81,7 @@ import type { DesktopService } from './desktop'
 import type { DayFlowService } from './dayflow'
 import { CHAT_STREAM_CHANNEL } from '@shared/ipc'
 import type { ChatStreamEvent } from '@shared/chat'
+import { WIZARD_STEPS } from '@shared/release'
 
 const TOTAL_TIMEOUT_MS = 180_000
 
@@ -187,7 +190,9 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
       })
     }
     await waitInPage(win, `!!document.querySelector('[data-smoke="app"]')`, 10_000)
-    return { title: win.getTitle(), url: win.webContents.getURL().replace(/^.*\/out\//, 'out/') }
+    // 拼写检查开着会去下载 Chromium 的字典（SPEC-0-3 只许连两家模型接口；Windows 1754 抓包看到的）
+    if (session.defaultSession.isSpellCheckerEnabled()) throw new Error('拼写检查没关，会去下载字典')
+    return { title: win.getTitle(), url: win.webContents.getURL().replace(/^.*\/out\//, 'out/'), spellcheck: false }
   })
 
   await check('db', async () => {
@@ -505,7 +510,19 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
     const original = await js<{ config: Record<string, unknown> }>(`window.gsd.invoke('schedule:get')`)
     await js(`window.gsd.invoke('schedule:setConfig', { dayStart: '00:00', dayEnd: '24:00', minFreeSlot: 5, shortSlot: 5 })`)
     let taskId: number | null = null
+    let blockerId: number | null = null
     try {
+      // 半夜跑（15 号 Windows 补测时发现）：没有课，作业第一段正好从「现在」开始，算「进行中」——已开始的段不参与重排，测不了。
+      // 先放一个占住接下来 30 分钟的活动，让第一段落在以后
+      {
+        const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+        const n = toNow(new Date())
+        const end = Math.min(1439, n.minute + 30)
+        if (end > n.minute + 1) {
+          await js(`window.__smokeApply({ kind: 'add_event', event: { title: '冒烟·占位', date: '${n.date}', start: '${hm(n.minute)}', end: '${hm(end)}' } })`)
+          blockerId = (await js<{ id: number; title: string }[]>(`window.gsd.invoke('event:list', {})`)).find((x) => x.title === '冒烟·占位')?.id ?? null
+        }
+      }
       // 一个明天 23:00 截止的作业，排出第一段
       const tomorrow = addDays(todayOf(new Date()), 1)
       taskId = (
@@ -557,6 +574,7 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
       return { card: String(after).split('\n'), first, moved, event: `${ev.date} ${ev.start}–${ev.end}` }
     } finally {
       if (taskId !== null) await js(`window.gsd.invoke('todo:deleteTask', ${taskId})`)
+      if (blockerId !== null) await js(`window.__smokeApply({ kind: 'remove_event', id: ${blockerId} })`)
       await js(`window.gsd.invoke('schedule:setConfig', ${JSON.stringify(original.config)})`)
       // 截图用的演示：给示例任务里今天的第一段压一个活动，选「暂不调整」→ 待办卡上标红（临时库，跑完就删）
       if (shoot) {
@@ -681,7 +699,8 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
       mkdirSync(outDir, { recursive: true })
       writeFileSync(join(outDir, `smoke_${tag}_${name}.png`), (await win.webContents.capturePage()).toPNG())
     }
-    const fixture = join(app.getAppPath(), 'tests', 'fixtures', 'timetable-import', 'borderless.png')
+    // 15 号：装好的安装版里没有 tests/，Windows 批处理用 GSD_SMOKE_FIXTURES 指到源码里的测试夹具
+    const fixture = join(process.env.GSD_SMOKE_FIXTURES ?? join(app.getAppPath(), 'tests', 'fixtures'), 'timetable-import', 'borderless.png')
     const b64 = readFileSync(fixture).toString('base64')
     await js(`location.hash = '#/timetable/import'`)
     await waitInPage(win, `!!document.querySelector('[data-smoke="import-drop"]')`, 5_000)
@@ -1224,7 +1243,9 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
       dayflow.force('sleep')
       await waitInPage(w, `!!document.querySelector('[data-smoke="goodnight-card"]') && !document.querySelector('[data-smoke="todo-card"]')`, 3_000)
       dayflow.force(null)
-      await waitInPage(w, `!!document.querySelector('[data-smoke="todo-card"]')`, 3_000)
+      // 放开以后回到真实的日程状态：半夜跑的时候本来就是睡觉，还是晚安卡（15 号 Windows 补测时发现）
+      const real = dayflow.view().state
+      await waitInPage(w, real === 'sleep' ? `!!document.querySelector('[data-smoke="goodnight-card"]')` : `!!document.querySelector('[data-smoke="todo-card"]')`, 3_000)
       // 卡片换到左下角：贴着工作区左下（普通窗口模式工作区边距是 0，离边 24 px）
       await svc.setCards({ corner: 'bl' })
       const bl = await waitInPage(
@@ -1323,6 +1344,86 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
       await svc?.setCards({ corner: 'tr', collapsed: false }).catch(() => {})
       ctx.desktop.stop()
     }
+  })
+
+  // 15 号：首次启动向导（自动跑的模式不弹，这里手动打开走一遍）、导出验收记录（只有计数，不含课程名）
+  await check('release', async () => {
+    const before = (await win.webContents.executeJavaScript(`window.gsd.invoke('onboarding:get')`, true)) as { show: boolean; state: { doneAt: number | null } }
+    if (before.show) throw new Error('启动验证模式下向导不该自动弹')
+    await win.webContents.executeJavaScript(`location.hash = '#/welcome'`, true)
+    const steps: string[] = []
+    const narrowOverflow: Record<number, number> = {}
+    const shotWelcome = (process.env.GSD_SMOKE_SHOTS ?? '').split(',').includes('/welcome')
+    for (const step of WIZARD_STEPS) {
+      await waitInPage(win, `!!document.querySelector('[data-smoke="welcome-step-${step}"]')`, 8_000)
+      // 旁边的小魔女在，气泡里有话
+      await waitInPage(win, `!!document.querySelector('[data-smoke="chibi"]') && (document.querySelector('[data-smoke="chibi-say"]')?.textContent ?? '').trim().length > 0`, 8_000)
+      if (step === 'import') await waitInPage(win, `!!document.querySelector('[data-smoke="welcome-import"]')`, 3_000)
+      if (step === 'routine') {
+        // 窄窗口下作息固定项不能横着溢出（Windows 1201 复测：内容区 1080 时右边操作列出了可见区）
+        await waitInPage(win, `!!document.querySelector('[data-smoke="routine-row"]')`, 5_000)
+        const [w0, h0] = win.getContentSize()
+        for (const width of [1100, 1080, 960]) {
+          win.setContentSize(width, 660)
+          await sleep(300)
+          const over = Number(await win.webContents.executeJavaScript(`(() => { const p = document.querySelector('.pane'); return p.scrollWidth - p.clientWidth })()`, true))
+          narrowOverflow[width] = over
+          if (shotWelcome && width === 960) {
+            await win.webContents.executeJavaScript(`document.querySelector('[data-smoke="routine-row"]').scrollIntoView({ block: 'center' })`, true)
+            await sleep(200)
+            mkdirSync(outDir, { recursive: true })
+            writeFileSync(join(outDir, `smoke_${tag}_welcome_routine_narrow.png`), (await win.webContents.capturePage()).toPNG())
+          }
+          if (over > 0) throw new Error(`向导作息页在 ${width} 宽时横向溢出 ${over} px`)
+        }
+        win.setContentSize(w0, h0)
+        await sleep(300)
+      }
+      steps.push(step)
+      if (shotWelcome) {
+        // 看界面改动用：每一步等小魔女说完再截，浅色、深色各一张（GSD_SMOKE_SHOTS 里有 /welcome 时）
+        await sleep(step === 'welcome' || step === 'done' ? 6_000 : 4_500)
+        mkdirSync(outDir, { recursive: true })
+        for (const theme of ['light', 'dark'] as const) {
+          await win.webContents.executeJavaScript(`document.querySelector('meta[name="color-scheme"]').content = '${theme}'`, true)
+          await sleep(250)
+          writeFileSync(join(outDir, `smoke_${tag}_welcome_${step}_${theme}.png`), (await win.webContents.capturePage()).toPNG())
+        }
+        await win.webContents.executeJavaScript(`document.querySelector('meta[name="color-scheme"]').content = 'light dark'`, true)
+      }
+      if (step !== 'done') await win.webContents.executeJavaScript(`document.querySelector('[data-smoke="welcome-next"]').click()`, true)
+    }
+    // 换页后小魔女先挥手 / 欢呼再开口；这段时间里点她不能把开口吃掉（Windows 1201 复测：点了以后气泡一直空着）
+    const pokeEarly: Record<string, number> = {}
+    for (const step of ['welcome', 'done'] as const) {
+      await win.webContents.executeJavaScript(`document.querySelector('[data-smoke="welcome-goto-${step}"]').click()`, true)
+      await waitInPage(win, `!!document.querySelector('[data-smoke="welcome-step-${step}"]')`, 3_000)
+      await sleep(180)
+      await win.webContents.executeJavaScript(`document.querySelector('[data-smoke="chibi-poke"]').click()`, true)
+      pokeEarly[step] = Number(
+        await waitInPage(win, `(document.querySelector('[data-smoke="chibi-say"]')?.textContent ?? '').trim().length`, 5_000),
+      )
+    }
+    await win.webContents.executeJavaScript(`document.querySelector('[data-smoke="welcome-finish"]').click()`, true)
+    await waitInPage(win, `!!document.querySelector('[data-smoke="app"]') && !document.querySelector('[data-smoke="welcome"]')`, 5_000)
+    const after = (await win.webContents.executeJavaScript(`window.gsd.invoke('onboarding:get')`, true)) as { state: { doneAt: number | null; skipped: boolean }; checks: Record<string, unknown> }
+    if (after.state.doneAt === null || after.state.skipped) throw new Error(`向导走完了却没记下：${JSON.stringify(after.state)}`)
+    // 在诊断页点「导出验收记录」：写出来的文件里只能有计数，不能有前面录的课程名、任务名
+    await win.webContents.executeJavaScript(`location.hash = '#/settings/diag'`, true)
+    await waitInPage(win, `!!document.querySelector('[data-smoke="record-export"]')`, 5_000)
+    await win.webContents.executeJavaScript(
+      `(() => { const s = document.querySelector('[data-smoke="record-note"]'); s.value = 'offline'; s.dispatchEvent(new Event('change')); document.querySelector('[data-smoke="record-export"]').click() })()`,
+      true,
+    )
+    const shown = String(await waitInPage(win, `document.querySelector('[data-smoke="record-done"].ok')?.textContent ?? ''`, 20_000))
+    const file = shown.replace(/^已写到\s*/, '').trim()
+    const text = readFileSync(file, 'utf8')
+    const rec = JSON.parse(text) as { kind: string; note: string; db: { courses: number; migration: number; sqlite: string }; keys: Record<string, boolean>; ocr: Record<string, unknown> }
+    if (rec.kind !== 'gsd-acceptance-record' || rec.note !== 'offline') throw new Error(`记录的种类不对：${rec.kind} ${rec.note}`)
+    if (rec.db.migration !== MIGRATIONS.length || !(rec.db.courses > 0)) throw new Error(`记录里的库状态不对：${JSON.stringify(rec.db)}`)
+    const leaked = ['高等数学', '计算机网络', '冒烟测试', 'sk-'].filter((w) => text.includes(w))
+    if (leaked.length) throw new Error(`验收记录里出现了不该有的文字：${leaked.join('、')}`)
+    return { steps, pokeEarly, narrowOverflow, checks: after.checks, record: { file: file.replace(app.getPath('userData'), '<数据目录>'), bytes: text.length, sqlite: rec.db.sqlite, courses: rec.db.courses, ocrDeps: (rec.ocr.deps as { ok?: boolean } | undefined)?.ok ?? null } }
   })
 
   await check('event', async () => {

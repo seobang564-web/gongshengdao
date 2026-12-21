@@ -153,3 +153,12 @@ describe('看门狗', () => {
     expect(relaunchHistory({})).toEqual([])
   })
 })
+
+it('等待 WorkerW 时壁纸窗口已关闭，放弃操作过期的窗口句柄', async () => {
+  const d = fakeDesktop('raised-unspawned')
+  const pending = embedWallpaper(d.w32, SELF)
+  d.top.splice(d.top.findIndex((n) => n.hwnd === SELF), 1)
+  const result = await pending
+  expect(result.problems).toEqual(['missing'])
+  expect(d.calls).toEqual(['spawn'])
+})

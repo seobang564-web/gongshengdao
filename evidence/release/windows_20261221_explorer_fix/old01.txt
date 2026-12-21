@@ -1,0 +1,16 @@
+Shell 34652 2100420
+App 18564
+top] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":18}
+09:13:02.198 [信息] [chat] 先开口 {"kind":"greeting","refId":null,"templated":true,"stopped":false,"switched":false,"chars":8}
+09:13:02.199 [信息] [desktop] 播放状态 {"state":"pause","reason":"fullscreen","visible":false,"coveredBy":null}
+09:13:02.200 [信息] [desktop] 桌面窗口 {"mode":"wallpaper","forward":"native","fallback":null}
+09:13:02.638 [信息] [player] 开始播放 {"scene":"island","layers":["A1_idle"]}
+
+Loss 1
+Shell 34316 4786804
+Elapsed 5.77 status 0xc000041d 
+Traceback (most recent call last):
+  File "D:\gsd-explorer-fix-20261221\qa\rig.py", line 60, in <module>
+    assert alive(app) and elapsed<15 and '"ok":true,"layout":"raised"' in log()[l:] and '退回普通窗口' not in log()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
