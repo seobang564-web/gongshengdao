@@ -1,7 +1,7 @@
 # 共生岛 · 功能开发说明
 
 > 给做**功能开发**（课表、排程、聊天、桌面播放器）的对话看。美术（建模、动画、渲染）另有交接文档 `docs/04_Harness/交接文档_claude.md`，两边讲的不一样时，**功能开发以本文为准**。
-> 更新：2026-12-14（14 号分支 `feat/day-flow`：一天的场景串联、桌面卡片换角与晚安卡、桌面图标上面的浮层、点人物聊天与头顶气泡）。
+> 更新：2026-12-21（15 号分支 `feat/release`：Windows 安装包、首次启动向导、导出验收记录、Windows 实机验收、资源管理器重启的崩溃修复；1–15 号全部完成）。
 
 ## 1. 先读什么
 | 要做的事 | 读 |
@@ -46,6 +46,9 @@ node scripts/pack-win.mjs   # 在 Mac 上打 Windows x64 免安装测试包 dist
                             # 加 --asar 只重打 app.asar，另出 dist/gsd-desktop-update.zip（约 1 MB，解压到旧包上覆盖）
 .venv/bin/python services/ocr/tools/fetch_embed_model.py  # 下载 bge-small-zh-v1.5（ONNX fp32，约 95 MB）到主目录 .models/，对 sha256（要联网，先问用户）
 node scripts/reminder-demo.mjs  # 手动演示：临时数据启动应用，马上弹截止风险系统通知（先 npm run build）
+node scripts/pack-src.mjs       # 打源码包给 Windows：dist/gsd-src-<日期>.zip（带 bge 模型和头像，约 100 MB）；--update 不带模型，几 MB，覆盖到旧的源码文件夹上
+node scripts/ocr-selftest.mjs <gsd-ocr.exe> <bge 目录> <输出.json>   # 识别服务自检（打包版或 --python 源码），和 Mac 录好的结果比格数、行数
+node scripts/netlog-analyze.mjs <netlog> <tcp.jsonl> <phases> <dns> <输出>   # Windows 抓包分析（SPEC-0-3）：按阶段数域名、请求、上传字节
 ```
 - `npm run smoke` 默认把结果写进 `evidence/app_scaffold/`；设 `GSD_SMOKE_OUT=evidence/<目录>` 改地方，`GSD_SMOKE_SHOTS=/,/timetable,/settings/term` 另外截这些页。
 - Node 24；Python 3.9 以上。识别服务的骨架只用标准库；**课表识别要仓库主目录的 `.venv`**（`python3 -m venv .venv && .venv/bin/pip install -r services/ocr/requirements.txt`，约 300 MB，worktree 共用主目录这一份）。没装时服务照样起来，只有导入报「缺依赖」，`npm test` 里真识别的那组测试跳过。
@@ -255,6 +258,15 @@ blender/         美术流水线（功能开发不动）
 - 「回到桌面」（11 号的问候）12 号已经接了 `DesktopService.onArrive`，没改。
 - 日志只记状态代号、场景、浮层种类和结果，不记任务名、课程名、聊天内容。
 
+### 安装包、首次启动与验收（15 号分支定的）
+- **安装包只在 Windows 上打**（Mac 上要 Wine，用户 12-16 定）：`node scripts/pack-src.mjs` 打源码包 → 用户传到 Windows 解压 → `0-setup.bat`（装 Node 依赖、Python 打包环境）→ `1-verify.bat`（typecheck、npm test、Python 测试、smoke、各 evidence）→ `2-build.bat`（PyInstaller 打识别服务 `services/ocr/gsd-ocr.spec` → electron-builder）→ `3-collect.bat` 收结果；`5-netcapture.bat` 抓包，`6-debug-start.bat` 带调试启动已装好的版本。脚本在 `scripts/win/`，说明 `README-windows.txt`、`README-round3.txt`。
+- `electron-builder.yml`：NSIS、x64、**不签名**（SmartScreen 会提示未知发布者）、按用户安装、可选目录，卸载不删数据；`appId` `cn.gongshengdao.app` 同时是系统通知的 AppUserModelID（`@shared/release` 的 `APP_ID`，`index.ts` 里 `setAppUserModelId`）。识别服务（PyInstaller 文件夹）和 bge 模型走 `extraResources`（`resources/ocr`、`resources/models`）；koffi 的 `.node` 在 `asarUnpack`。**视频、人物模型不进安装包**，首次启动选视频目录。
+- **首次启动向导**（`#/welcome`，`pages/WelcomePage.vue`，Q 版小魔女 `components/ChibiGuide.vue` 是原创 SVG，颜色用 `--chibi-*` 变量）：`WIZARD_STEPS` = 欢迎 → 视频目录 → 学期 → 作息 → 模型密钥 → 导入课表 → 完成；每一步都能跳过、以后在设置里改。状态在 settings `onboarding`（`doneAt`、`skipped`），`ReleaseService`（`app/main/release.ts`）判断要不要弹；IPC `onboarding:get / finish`。
+- **导出验收记录**（设置 → 诊断，`release:exportRecord`）：一份 JSON，只有版本、平台、各项计数和状态、模型调用统计（次数、耗时、切换）、事件计数；路径换成占位，不带课程名、任务名、聊天内容和密钥。
+- 关掉了 Chromium 的拼写检查（`setSpellCheckerEnabled(false)`、各窗口 `spellcheck: false`）：否则会去 Google 下载字典，抓包时多出一个域名（12-16 Windows 抓包发现）；smoke 查它是关的。
+- 抓包（SPEC-0-3）：Windows 上 Chromium NetLog + 每秒采样进程 TCP 连接，`scripts/netlog-analyze.mjs` 按空闲 / 导入 / 聊天分阶段统计；只允许连两家模型的域名，识别服务进程 0 连接。
+- Windows 测试那边把结果传到 GitHub 的**草稿发布**（带人物画面、安装包，必须一直是草稿）；仓库里只登记 JSON、日志和文字说明（`evidence/release/`），路径换占位，录像和截图不进仓库。逐条的验收状态在 `evidence/release/验收总表.md`。
+
 ### 识别服务
 - 协议是标准输入输出上的 JSON Lines，见 `services/ocr/rpc.py` 开头。加方法：在 Python 里 `@method("名字")`，主进程用 `ocr.request('名字', 参数)`。
 - 标准输出只走协议，Python 里的 `print` 和第三方库的输出都会进日志，不会搞乱协议。
@@ -276,6 +288,8 @@ blender/         美术流水线（功能开发不动）
 - 动画都要在系统开了「减弱动态效果」时停掉（`styles.css` 末尾统一处理了，新加的动画用 `animation` / `transition` 写就会被覆盖到）。
 
 ## 6. 现在的状态
+> 2026-12-02 把原来的 8–26 号合并成 8 个分支（共 15 个），代码注释里的旧编号按 `功能分支.md` 第 7 节换算。
+
 | 分支 | 状态 |
 |---|---|
 | 1 `feat/app-scaffold` | Mac 上完成：65 个测试通过，`npm run smoke` 5 项全过（`evidence/app_scaffold/`）；主窗口界面按设计稿做好（今日安排、聊天是示例数据）。**Windows 上还没跑过** |
@@ -292,4 +306,4 @@ blender/         美术流水线（功能开发不动）
 | 12 `feat/desktop-window` | 完成（**Windows 11 24H2 build 26100.9711 实机**，12-04、12-09 两轮，ADR-008 已接受）：嵌进壁纸层（24H2 分层子窗口，图标在画面上面）、Win+D / 虚拟桌面 / 锁屏后都在、资源管理器重启时进程被带崩 → 看门狗约 9–11 秒拉起并补发 `0x052C` 重新嵌入、koffi 在 asar 里可用；视频约 24 fps、被挡住暂停、模拟电池静态；`sendInputEvent` 在壁纸窗口里悬停 / 点击生效、挡住时 0 漏转发；托盘、Ctrl+Alt+G、普通窗口兜底；Mac 用 `type: 'desktop'`（本机能显示）；11 号的「回到桌面」换成真的；`npm test` 全过，`npm run smoke` 16 项全过（`evidence/desktop_window/`）。12-09 最终验收：真实鼠标在桌面待办卡上勾掉一项、全屏 / 最大化暂停、性能计数器采样（SPEC-DS-10 ✅）；验收发现主窗口新建的任务桌面卡要等 30–60 秒，已改成 `TodoService.onChange` 通知所有窗口重读（12-13 复测 101–140 ms 出现）。12-13 补测显示缩放：发现画面左右各露 7 px 壁纸、125% 时鼠标坐标没换算，已修（`thickFrame: false`、按客户区 + 显示器缩放换算），同日复测通过。12-13 Mac 贴桌面模式实测：成品视频播放循环正常（解码 24 fps）、电池时静态，亲手在桌面待办卡上悬停、勾选、答「写完了」都生效。**缺测：Win10 / 23H2 经典布局（没有机器）** |
 | 13 `feat/player` | 完成（Mac + **Windows 11 24H2 实机**，12-13）：三个场景的清单读取与视频目录设置（设置 → 资源目录）、页面分层播放器（每条轨道三个 `<video>`、按帧换段、cover 贴人物层、教室两层、木屋机位、播放器淡入淡出、窗口重建接着播）、岛屿 / 教室 / 木屋三个纯函数状态机、首页按时段播视频、调试面板与自动验收；状态机 1 万步长跑 0 错误；Mac 真视频原速自动验收 15/15（背景中位 24 fps、292 秒丢 12 帧、60 次换段 0 次等待）；`npm test` 全过，`npm run smoke` 17 项全过（`evidence/player/`）。12-13 **Windows 11 24H2 壁纸层原速复测**：自动验收 15/15、60 次换段 0 次等待、背景 / 人物中位 24 fps、CPU 中位 3.8%、用上了 GPU 视频解码（`evidence/player/windows_20261213/`）；同轮发现**桌面待办卡被视频盖住**（看不见但点得到），已修（视频层 `isolation: isolate`，smoke 加检查），更新包 5 复查通过（三档缩放都看得见、能勾选，换时段不闪，`windows_20261213_update5/`）；125% 时桌面图标会挡住「整个写完了吗」确认框的一部分（壁纸层在图标下面，14 号做卡片时处理） |
 | 14 `feat/day-flow` | Mac 上完成（12-14）：日程状态纯函数 + `DayFlowService` 发 `schedule_state`；岛屿 ↔ 教室 ↔ 木屋按日程淡出 / 空场 / 淡入串起来（白天学习也进木屋、白天截止风险挥手后进木屋、夜里 B4 直接进木屋、起床流程走完再回岛）；桌面今日课程 + 待办卡四个角可选、可收起，睡觉时晚安卡；「整个写完了吗」、重排确认卡、点人物的输入条放在桌面图标上面的浮层窗口；点人物（像素透明度）聊天、头顶气泡流式显示；人物没法反应的事件卡片下提示；顺带修了 13 号 D2 每圈闪、B6 连着播。场景串联 1 万步长跑 0 错误，Mac 真视频原速自动验收 23/23（98 次换段 0 次等待）；`npm test` 全过，`npm run smoke` 18 项全过（`evidence/day_flow/`）。12-14 **Windows 11 壁纸层复测**（更新包 7）：自动验收 23/23（98 次换段 0 次等待、中位 24 fps、GPU 解码），100% / 125% 真实鼠标勾选、浮层在图标上面能打字、四个角、点伊蕾娜 / Alice 聊天、晚安模式都通过；发现的三个问题已修（「还有剩余」`step=5` 填不了 20、晚安卡用旧课表、输入条盖住回复——回复改在输入条里显示；课表类重排顺带推 `changed: ['timetable']`）；12-15 更新包 8 复查这三项都通过（`evidence/day_flow/windows_20261214/`、`windows_20261215/`），同轮又发现三个小问题已修：系统开了「减弱动态效果」时说完的头顶气泡马上透明、桌面窄卡片上课名 / 任务名被挤成一个字、减弱动态效果时每次换场景多算 12 帧丢帧（旧背景被新背景整个盖住还在播，屏幕上并没少帧），已修；12-15 更新包 9 复查这三项都通过，自动验收 23/23、丢帧 105 → 2（`windows_20261215_update9/`）。缺测：Windows 锁屏恢复、资源管理器重启、全屏暂停在 14 号的包上没再跑（12 号测过，14 号没改这部分） |
-| 15 | 未开始（2026-12-02 把原来的 8–15 号合并成 8 个分支，见 `功能分支.md`；代码注释里的旧编号按该文第 7 节换算） |
+| 15 `feat/release` | 完成（Mac + **Windows 11 实机**，12-16 ～ 12-21）：Windows 安装包（electron-builder NSIS 未签名，PyInstaller 识别服务带 RapidOCR 和 bge 模型，不带视频）、首次启动向导（Q 版小魔女陪着走 7 步）、设置 → 诊断的导出验收记录、AppUserModelID 系统通知、Windows 测试 / 打包 / 抓包脚本。Windows 实机：打包 → 安装 → 启动检查 19/19 → 卸载干净，打包的识别服务和 Mac 结果一致；联网验收（真密钥首字 615 ms、主模型密钥失效 834 ms 切到通义千问、AI 核验关着时导入 0 请求、「用 AI 识别」1 次请求字段全对）；抓包只连两家模型、识别服务 0 连接（拼写检查字典下载已关）；拔网线断网课表待办照常；真实鼠标的完整演示「导入课表 → 桌面卡勾选 → 人物欢呼」一次走通；锁屏、全屏暂停；**资源管理器重启的崩溃修好**（壁纸窗口缺 `WM_DESTROY` 时补发，进程不崩、约 4 秒恢复）。验收规约 39 条：36 ✅、3 🟡（DS-1 缺 Windows 10、DS-7 美术侧待复核、DL-3 项目报告等模板），见 `evidence/release/验收总表.md`；`npm test` 1117 通过，`npm run smoke` 19 项全过。另一台电脑安装据用户转述正常、没有记录 |

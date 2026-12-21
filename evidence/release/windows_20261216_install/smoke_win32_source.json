@@ -1,0 +1,426 @@
+{
+  "ok": true,
+  "timedOut": false,
+  "at": "2026-12-16T08:57:03.590Z",
+  "app": "0.1.0",
+  "electron": "45.5.0",
+  "chrome": "156.0.8078.109",
+  "node": "24.22.3",
+  "platform": "win32 x64",
+  "checks": [
+    {
+      "name": "window",
+      "ok": true,
+      "ms": 846,
+      "detail": {
+        "title": "共生岛",
+        "url": "out/renderer/index.html#/"
+      }
+    },
+    {
+      "name": "db",
+      "ok": true,
+      "ms": 3,
+      "detail": {
+        "version": 10,
+        "migrations": [
+          "001_init",
+          "002_timetable",
+          "003_course_override",
+          "004_scheduler",
+          "005_block_ids",
+          "006_reschedule",
+          "007_reminders",
+          "008_chat",
+          "009_chat_card",
+          "010_memory"
+        ]
+      }
+    },
+    {
+      "name": "ocr_ping",
+      "ok": true,
+      "ms": 27,
+      "detail": {
+        "roundTripMs": 26.8,
+        "service": "0.3.0",
+        "python": "3.14.10",
+        "restarts": 0
+      }
+    },
+    {
+      "name": "timetable",
+      "ok": true,
+      "ms": 446,
+      "detail": {
+        "today": "2026-12-16",
+        "week1Monday": "2026-10-26",
+        "courses": 6,
+        "todayCourses": [
+          "08:30-10:10 高等数学",
+          "10:30-12:10 计算机网络",
+          "14:00-15:40 大学物理实验"
+        ],
+        "blocks": 7,
+        "todayCard": 3
+      }
+    },
+    {
+      "name": "override",
+      "ok": true,
+      "ms": 697,
+      "detail": {
+        "after": [
+          "10:30-12:10 计算机网络 C305",
+          "16:00-17:40 高等数学 B201",
+          "19:00-20:40 线性代数 C101"
+        ],
+        "removed": [
+          "08:30-10:10 高等数学 A203",
+          "14:00-15:40 大学物理实验 实验楼402"
+        ],
+        "listed": 4,
+        "marked": {
+          "blocks": 5,
+          "gone": 2
+        },
+        "undo": [
+          {
+            "undo": 3,
+            "courses": 3,
+            "removed": 2
+          },
+          {
+            "undo": 1,
+            "courses": 4,
+            "removed": 1
+          },
+          {
+            "undo": 4,
+            "courses": 3,
+            "removed": 1
+          },
+          {
+            "undo": 2,
+            "courses": 3,
+            "removed": 0
+          }
+        ],
+        "restored": true
+      }
+    },
+    {
+      "name": "schedule",
+      "ok": true,
+      "ms": 15,
+      "detail": {
+        "free": [
+          "07:10–07:35",
+          "16:15–17:30",
+          "19:30–23:00"
+        ],
+        "today": [
+          "07:10–07:35 背单词",
+          "16:15–17:15 实验报告",
+          "19:30–20:30 实验报告"
+        ],
+        "blocks": 4,
+        "risks": 0,
+        "violations": 0
+      }
+    },
+    {
+      "name": "todo",
+      "ok": true,
+      "ms": 712,
+      "detail": {
+        "row": "17:00–17:20 冒烟·整理笔记",
+        "event": {
+          "type": "task_done",
+          "source": "card"
+        },
+        "finished": "done"
+      }
+    },
+    {
+      "name": "reschedule",
+      "ok": true,
+      "ms": 195,
+      "detail": {
+        "card": [
+          "冒烟·复习 → 20:00–20:40"
+        ],
+        "first": {
+          "date": "2026-12-16",
+          "startMin": 1170,
+          "endMin": 1210
+        },
+        "moved": {
+          "date": "2026-12-16",
+          "startMin": 1200,
+          "endMin": 1240
+        },
+        "event": "2026-12-16 19:30–19:50"
+      }
+    },
+    {
+      "name": "reminders",
+      "ok": true,
+      "ms": 328,
+      "detail": {
+        "fired": [
+          "block_start",
+          "progress_check",
+          "deadline_risk"
+        ],
+        "events": [
+          {
+            "type": "reminder",
+            "kind": "block_start",
+            "title": "冒烟·赶报告",
+            "level": null
+          },
+          {
+            "type": "reminder",
+            "kind": "progress_check",
+            "title": "冒烟·读论文",
+            "level": null
+          },
+          {
+            "type": "deadline_risk",
+            "kind": null,
+            "title": "冒烟·赶报告",
+            "level": 3
+          }
+        ],
+        "progressRow": "进度\n16:56\n\n「冒烟·读论文」16:21–16:41 这一段结束了，做得怎么样？做完了就勾掉，没做也告诉我一声。\n\n做完了\n没做\n知道了",
+        "riskRow": "截止风险\n16:56\n\n「冒烟·赶报告」12 月 16 日 17:56 截止，按现在的安排截止前还差 9 小时 30 分钟排不进去，今天能推进多少就推进多少。\n\n暂停到今晚\n暂停到明早\n知道了",
+        "badge": "3",
+        "acked": 1,
+        "snoozedUntil": "2026-12-16T16:00:00.000Z"
+      }
+    },
+    {
+      "name": "import",
+      "ok": true,
+      "ms": 11544,
+      "detail": {
+        "recognized": 22,
+        "pendingAtFirst": 4,
+        "warnings": true,
+        "savedDisabledAtFirst": true,
+        "handled": 4,
+        "saved": 18,
+        "courses": 18
+      }
+    },
+    {
+      "name": "chat",
+      "ok": true,
+      "ms": 2079,
+      "detail": {
+        "streamedPartial": 2,
+        "reply": 26,
+        "request": {
+          "provider": "deepseek",
+          "messages": 4,
+          "hasPersona": true,
+          "hasSnapshot": true,
+          "lastIsUser": true,
+          "hasImage": false,
+          "chars": 4851
+        },
+        "switchedHint": "主模型没响应，这句是通义千问回的",
+        "offlineHint": "两个模型都没连上（网络或服务出错），这是离线回复；课表和待办不受影响",
+        "todoReadableWhileOffline": true,
+        "stored": 6,
+        "requests": [
+          "deepseek",
+          "deepseek",
+          "qwen",
+          "deepseek",
+          "qwen"
+        ]
+      }
+    },
+    {
+      "name": "chat_tools",
+      "ok": true,
+      "ms": 453,
+      "detail": {
+        "addTask": {
+          "card": true,
+          "written": true,
+          "undone": true
+        },
+        "addEvent": {
+          "pendingThenApplied": true,
+          "eventWritten": true,
+          "blockMoved": true
+        },
+        "requests": 4
+      }
+    },
+    {
+      "name": "memory",
+      "ok": true,
+      "ms": 997,
+      "detail": {
+        "teacher": {
+          "shownBefore": 0,
+          "prompt": true,
+          "stored": 2
+        },
+        "elainaKept": 12,
+        "greeting": {
+          "shown": true,
+          "once": true
+        },
+        "memory": {
+          "extracted": 1,
+          "embed": "ready",
+          "cleared": {
+            "memories": 0,
+            "messages": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "desktop",
+      "ok": true,
+      "ms": 790,
+      "detail": {
+        "appearedMs": 126,
+        "hoverClass": true,
+        "taskDone": true,
+        "checkedRows": 1
+      }
+    },
+    {
+      "name": "player",
+      "ok": true,
+      "ms": 10980,
+      "detail": {
+        "first": "A1_idle",
+        "sequence": [
+          "B3_cheer",
+          "A1_idle"
+        ],
+        "window": "1000×800",
+        "rectErrPx": 0.01,
+        "cardOnTop": "HEADER.",
+        "gapsMs": [
+          16.6,
+          14.8
+        ],
+        "stalls": 0,
+        "bgLoops": 2
+      }
+    },
+    {
+      "name": "dayflow",
+      "ok": true,
+      "ms": 2535,
+      "detail": {
+        "states": [
+          "sleep",
+          "idle"
+        ],
+        "cornerBl": {
+          "left": 24,
+          "bottomGap": 24
+        },
+        "finishPopup": {
+          "x": 488,
+          "y": 40,
+          "width": 400,
+          "height": 191
+        },
+        "finishMinutes": {
+          "valid": [
+            1,
+            15,
+            20,
+            30,
+            6000
+          ],
+          "invalid": [
+            0,
+            6001,
+            2.5
+          ]
+        },
+        "chatPopup": {
+          "x": 410,
+          "y": 158,
+          "width": 460,
+          "height": 130
+        },
+        "bubble": "head-bubble",
+        "reducedOpacity": 1,
+        "cardsOk": true
+      }
+    },
+    {
+      "name": "release",
+      "ok": true,
+      "ms": 6509,
+      "detail": {
+        "steps": [
+          "welcome",
+          "media",
+          "term",
+          "routine",
+          "model",
+          "import",
+          "done"
+        ],
+        "pokeEarly": {
+          "welcome": 4,
+          "done": 1
+        },
+        "narrowOverflow": {
+          "960": 0,
+          "1080": 0,
+          "1100": 0
+        },
+        "checks": {
+          "mediaOk": 3,
+          "term": true,
+          "periods": 11,
+          "routine": true,
+          "keys": {
+            "deepseek": false,
+            "qwen": false
+          },
+          "courses": 18
+        },
+        "record": {
+          "file": "D:\\gsd-retest-20261216-1754\\qa\\records-source\\acceptance_win32_offline_2026-12-16T08-57-02.json",
+          "bytes": 6268,
+          "sqlite": "3.54.1",
+          "courses": 18,
+          "ocrDeps": true
+        }
+      }
+    },
+    {
+      "name": "event",
+      "ok": true,
+      "ms": 2,
+      "detail": {
+        "sent": "schedule_state",
+        "pageShows": "schedule_state（16:57:02，共 4 条）"
+      }
+    },
+    {
+      "name": "log",
+      "ok": true,
+      "ms": 0,
+      "detail": {
+        "file": "<数据目录>\\logs\\main-2026-12-16.log"
+      }
+    }
+  ]
+}

@@ -41,7 +41,7 @@
 | T-P2-02 | 预处理 + 表格线检测切单元格 | 10 张切格成功率 | 8 timetable-import | ✅ Mac 上通过：`services/ocr/timetable/preprocess.py`（透视校正、缩放、二值化）、`grid.py`（横竖线、补外框、合并单元格行跨度）；合成的有线截图、拍照 12 张都切格成功，Python 单元测试 7 个（`services/ocr/tests/`）。真实课表待测；**Windows 上还没跑过** |
 | T-P2-03 | PaddleOCR 子进程 + JSON 通信 | 单元格文字输出 | 8 timetable-import | ✅ RapidOCR（PaddleOCR 的 PP-OCRv6 模型，ADR-010）：`timetable.recognize / deps / warmup`，输出带置信度和坐标的 JSON（`docs/04_Harness/课表导入说明.md`）；同一张图两次结果逐字节一致；依赖在 `.venv`，没装时服务照样起来。**Windows 上还没跑过（PyInstaller 打包在 15 号）** |
 | T-P2-04 | 字段解析（课程名 / 教师 / 周次 / 教室） | SPEC-TT-2 | 8 timetable-import | ✅ `app/shared/timetable-import/`（表头、字段、O/l 纠正、一格两门拆分、去掉教学班号、格子里的「1-2节」定节次）；合成课表字段级准确率 96.9%、真实课表 1 张 100%，61 个字段规则测试 |
-| T-P2-05 | 兜底：坐标聚类、多模态模型 | SPEC-TT-4 | 8 timetable-import（坐标聚类）、9 chat（多模态） | ✅（8 号）坐标聚类；🟡（9 号）多模态：`ImportService.setVlm(makeVlm(llm))` 接上通义千问 VL，「没认出来」时同意后「用 AI 识别」进核对页、AI 核验对比，本机假接口测试全过（`tests/import-vlm.test.ts`）。真实课表 + 真密钥的 AI 核验做过（TT-7 ✅）；「没认出来 → 用 AI 识别」的真实调用没走到（那张本地就认出来了），待补 |
+| T-P2-05 | 兜底：坐标聚类、多模态模型 | SPEC-TT-4 | 8 timetable-import（坐标聚类）、9 chat（多模态） | ✅（8 号）坐标聚类；✅（9 号）多模态：`ImportService.setVlm(makeVlm(llm))` 接上通义千问 VL，「没认出来」时同意后「用 AI 识别」进核对页、AI 核验对比，本机假接口测试全过（`tests/import-vlm.test.ts`）。真实课表 + 真密钥的 AI 核验做过（TT-7 ✅）；「没认出来 → 用 AI 识别」的真实调用 12-18 在 Windows 安装版上补了：1 次请求，qwen3-vl-plus 3.1 秒，字段全对（`evidence/release/windows_20261218_online/`） |
 | T-P2-06 | 核对页（标黄规则） | SPEC-TT-5/6 | 8 timetable-import | ✅ Mac 上通过：`/timetable/import`（左原图 + 框、右网格、编辑、AI 核验不一致并排采用）、设置 → 课表导入（AI 核验开关 + 同意）；替换 / 追加两种保存（保留时段 id 和调课记录）；SPEC-TT-5、TT-6 ✅；smoke 12 项全过（`evidence/timetable_import/`）。**Windows 上还没跑过** |
 | T-P2-07 | 课表数据表、教学周与节次换算、按天查课 | SPEC-TM-1/2 | 2 timetable-core | ✅ 迁移 002、`app/shared/timetable/`、`app/main/db/timetable.ts`；调课由 3 号接上（`evidence/timetable_core/`） |
 | T-P2-08 | 周次位图解析（从 T-P2-04 拆出） | SPEC-TT-3 | 2 timetable-core | ✅ `app/shared/timetable/weeks.ts`，45/45 |
@@ -73,6 +73,6 @@
 ## 6. P5 交付
 | 编号 | 任务 | 验证 | 分支 | 状态 |
 |---|---|---|---|---|
-| T-P5-01 | Windows 安装包（electron-builder + PyInstaller）、首次启动向导 | SPEC-DL-1 | 15 release | ⬜ |
-| T-P5-02 | 按验收规约逐条测试并补齐证据（含断网、抓包、断主模型） | SPEC-0-1～0-4 | 15 release | ⬜ |
-| T-P5-03 | 演示流程与项目报告 | SPEC-DL-2/3 | 15 release | ⬜ |
+| T-P5-01 | Windows 安装包（electron-builder + PyInstaller）、首次启动向导 | SPEC-DL-1 | 15 release | ✅ 未签名 NSIS 安装包（`cn.gongshengdao.app`，可选安装目录，不带视频）、PyInstaller 识别服务带 RapidOCR 和 bge 模型；首次启动向导（欢迎 → 视频目录 → 学期 → 作息 → 模型密钥 → 导入课表 → 完成，Q 版小魔女陪着讲）；Windows 11 测试机安装 / 启动检查 19/19 / 卸载都通过（`evidence/release/windows_20261216_install/`）；另一台电脑据用户转述正常，没有记录 |
+| T-P5-02 | 按验收规约逐条测试并补齐证据（含断网、抓包、断主模型） | SPEC-0-1～0-4 | 15 release | ✅ 39 条：36 ✅、3 🟡（DS-1 缺 Win10、DS-7 美术侧待复核、DL-3 报告等模板），汇总在 `evidence/release/验收总表.md`；Windows 抓包（12-18，NetLog + 进程连接采样）、主模型密钥失效切换、拔网线断网（12-21）都通过；顺带修了资源管理器重启的崩溃 |
+| T-P5-03 | 演示流程与项目报告 | SPEC-DL-2/3 | 15 release | 🟡 完整演示 12-21 Windows 实机一次走通（导入课表 → 桌面卡勾选 → 人物欢呼，`evidence/release/windows_20261221_onsite/`）；项目报告等用户给模板 |
