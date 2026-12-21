@@ -10,6 +10,8 @@ import type Koffi from 'koffi'
 import { loadKoffi } from './koffi'
 import { fromLtrb, type Point, type Rect, type ShellTree, type VisibleWindow, type WinNode } from '@shared/desktop'
 
+const WM_DESTROY = 0x0002
+const WM_NCDESTROY = 0x0082
 const GWL_STYLE = -16
 const GWL_EXSTYLE = -20
 const GW_HWNDNEXT = 2
@@ -59,6 +61,8 @@ export interface Win32 {
   /** 客户区在屏幕上的范围（物理像素）：页面就画在这里 */
   clientRect(hwnd: number): Rect
   windowRect(hwnd: number): Rect
+  /** 同步补发本进程壁纸窗口缺失的 WM_DESTROY。 */
+  notifyDestroy(hwnd: number): void
   isWindow(hwnd: number): boolean
   styles(hwnd: number): { style: number; exStyle: number }
   dpi(hwnd: number): number
@@ -110,6 +114,7 @@ function bind(koffi: typeof Koffi): Win32 {
   const IsWindow = user32.func('bool __stdcall IsWindow(intptr_t hWnd)')
   const IsWindowVisible = user32.func('bool __stdcall IsWindowVisible(intptr_t hWnd)')
   const IsIconic = user32.func('bool __stdcall IsIconic(intptr_t hWnd)')
+  const SendMessageW = user32.func('intptr_t __stdcall SendMessageW(intptr_t hWnd, uint32_t msg, uintptr_t wParam, intptr_t lParam)')
   const SendMessageTimeoutW = user32.func(
     'intptr_t __stdcall SendMessageTimeoutW(intptr_t hWnd, uint32_t msg, uintptr_t wParam, intptr_t lParam, uint32_t flags, uint32_t timeout, _Out_ uintptr_t *result)',
   )
@@ -234,6 +239,9 @@ function bind(koffi: typeof Koffi): Win32 {
       return { x: p.x, y: p.y, width: r.right - r.left, height: r.bottom - r.top }
     },
     windowRect,
+    notifyDestroy(h) {
+      SendMessageW(h, WM_DESTROY, 0, 0)
+    },
     isWindow: (h) => !!IsWindow(h),
     styles,
     dpi: (h) => (GetDpiForWindow(h) as number) || 96,
@@ -275,3 +283,24 @@ export function hwndOf(handle: Buffer): number {
   return handle.length >= 8 ? Number(handle.readBigUInt64LE(0)) : handle.readUInt32LE(0)
 }
 
+
+/**
+ * Explorer 被强制结束时，跨进程挂载的子窗口可能只收到 WM_NCDESTROY。
+ * Electron 45 的窗口清理依赖先收到 WM_DESTROY。必须在最后一条消息交给
+ * Electron 之前同步补齐，不能延后到 closed（届时 HWND 已失效）。
+ * 每个壁纸窗口单独记录，正常关闭不补发。
+ */
+export function guardWallpaperDestroy(
+  win: { hookWindowMessage(msg: number, listener: () => void): void },
+  notifyDestroy: () => void,
+): void {
+  let notified = false
+  win.hookWindowMessage(WM_DESTROY, () => {
+    notified = true
+  })
+  win.hookWindowMessage(WM_NCDESTROY, () => {
+    if (notified) return
+    notified = true
+    notifyDestroy()
+  })
+}

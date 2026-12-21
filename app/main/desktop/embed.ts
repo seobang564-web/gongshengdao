@@ -57,7 +57,7 @@ export async function embedWallpaper(w32: Win32, self: number, variant: EmbedVar
   }
   const target = w32.primaryMonitor().rect
   const base = { spawned, variant, target, before }
-  if (layout.kind !== 'classic' && layout.kind !== 'raised') {
+  if ((layout.kind !== 'classic' && layout.kind !== 'raised') || !w32.isWindow(self)) {
     return { ...base, ok: false, layout, problems: ['missing'], after: null, inset: null, ms: now() - t0 }
   }
   place(w32, self, layout, variant, target)
