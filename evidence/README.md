@@ -18,10 +18,10 @@
 | classroom_anim/build_log.txt、pack_log.txt | 教室人物片段构建、裁剪框与打包日志 | SPEC-DS-3/8 |
 | classroom_anim/clips_classroom_final.json | 教室成品片段清单（含 layer：elaina / teacher） | SPEC-DL-4 |
 | classroom_anim/render_log_classroom.txt、compose_log_classroom.txt | Windows 正式渲染（55 分钟）与合成（12 分钟）日志，0 错误 | SPEC-DS-6 |
-| classroom_anim/成品检查报告.md、video_validation.json | Windows 成品检查：帧数、透明通道、预览逐段抽帧 | SPEC-DS-7、SPEC-DL-4 |
+| classroom_anim/成品检查报告.md、video_validation.json | Windows 成品检查：帧数、透明通道、预览逐段抽帧 | SPEC-DL-4 |
 | classroom_anim/mask_before_after.jpg | 遮罩修复前后：光尘打出的黑孔（左）→ 排除光尘后（右） | SPEC-DS-6 |
-| classroom_anim/final_T*_together_sheet.jpg、eevee_*.jpg、compose_check.jpg | 师生同框成品抽帧、EEVEE 静帧、合成检查 | SPEC-DS-7 |
-| classroom_anim/staff2_sheet.jpg | 教鞭朝向修复后的白模抽帧（走路斜向前下，不穿模） | SPEC-DS-7 |
+| classroom_anim/final_T*_together_sheet.jpg、eevee_*.jpg、compose_check.jpg | 师生同框成品抽帧、EEVEE 静帧、合成检查 | 美术检查（原 SPEC-DS-7 已删除） |
+| classroom_anim/staff2_sheet.jpg | 教鞭朝向修复后的白模抽帧（走路斜向前下，不穿模） | 美术检查（原 SPEC-DS-7 已删除） |
 | app_scaffold/smoke_darwin.json、smoke_darwin.png | 应用骨架启动验证（`npm run smoke`，Mac）：窗口、数据库迁移、主进程与 Python 互通、事件到页面、日志 5 项全过；诊断页截图 | T-P1-00 |
 | app_scaffold/vitest_darwin.txt | 应用骨架的 Vitest 结果（Mac）：事件、数据库迁移、日志脱敏与滚动、识别服务的桥、外观设置，共 65 个测试通过 | T-P1-00、SPEC-0-1 |
 | timetable_core/weeks_cases.json、weeks_roundtrip.json | 周次写法 → 20 位位图：开题 3.3 的 7 条 + 38 条边界写法逐条的期望与实际（45/45）；1000 个随机位图的规范写法往返（0 失败） | SPEC-TT-3 |
