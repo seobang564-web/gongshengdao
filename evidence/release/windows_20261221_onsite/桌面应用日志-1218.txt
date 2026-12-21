@@ -1,0 +1,21 @@
+09:41:42.704 [信息] [desktop] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":39}
+09:41:42.715 [信息] [desktop] 播放状态 {"state":"play","reason":null,"visible":true,"coveredBy":null}
+09:41:42.716 [信息] [desktop] 桌面窗口 {"mode":"wallpaper","forward":"native","fallback":null}
+09:41:42.740 [信息] [app] 看门狗 {"pid":15364}
+09:41:43.305 [信息] [player] 开始播放 {"scene":"island","layers":["A1_idle"]}
+09:44:05.972 [警告] [desktop] 桌面窗口被关掉了，重建
+09:44:06.014 [信息] [desktop] 播放状态 {"state":"pause","reason":"fullscreen","visible":false,"coveredBy":null}
+09:44:07.962 [信息] [desktop] 嵌入壁纸层 {"why":"check:wrong_parent,wrong_rect","ok":false,"layout":"none","spawned":false,"variant":"layered","problems":"missing","inset":null,"ms":1}
+09:44:16.206 [信息] [desktop] 嵌入壁纸层 {"why":"check:wrong_parent,wrong_rect","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":45}
+09:44:16.297 [信息] [desktop] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":true,"variant":"layered","problems":"","inset":"0,0,0,0","ms":215}
+09:45:41.993 [信息] [desktop] 播放状态 {"state":"play","reason":null,"visible":true,"coveredBy":null}
+09:45:43.029 [信息] [desktop] 资源管理器重启了，重新嵌入
+09:45:44.111 [信息] [desktop] 嵌入壁纸层 {"why":"taskbar_created","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":27}
+09:46:24.561 [信息] [desktop] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":true,"variant":"layered","problems":"","inset":"0,0,0,0","ms":252}
+09:46:24.565 [信息] [desktop] 播放状态 {"state":"play","reason":null,"visible":true,"coveredBy":null}
+09:46:24.566 [信息] [desktop] 桌面窗口 {"mode":"wallpaper","forward":"native","fallback":null}
+09:46:24.567 [警告] [app] 上次没有正常退出，看门狗重新启动了应用 {"relaunches":1}
+09:46:24.591 [信息] [app] 看门狗 {"pid":7860}
+09:46:24.808 [信息] [player] 开始播放 {"scene":"island","layers":["A1_idle"]}
+09:47:09.977 [信息] [desktop] 播放状态 {"state":"pause","reason":"covered","visible":false,"coveredBy":"TkTopLevel"}
+09:47:42.515 [信息] [desktop] 播放状态 {"state":"play","reason":null,"visible":true,"coveredBy":null}

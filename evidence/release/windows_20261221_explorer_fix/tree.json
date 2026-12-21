@@ -1,0 +1,59 @@
+{
+  "parent": {
+    "cls": "Progman",
+    "pid": 31212,
+    "visible": true,
+    "rect": [
+      0,
+      0,
+      1920,
+      1080
+    ]
+  },
+  "children": [
+    {
+      "cls": "SHELLDLL_DefView",
+      "pid": 31212,
+      "visible": true,
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    },
+    {
+      "cls": "Chrome_WidgetWin_1",
+      "pid": 5932,
+      "visible": true,
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    },
+    {
+      "cls": "WorkerW",
+      "pid": 31212,
+      "visible": true,
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    }
+  ],
+  "taskbar": {
+    "cls": "Shell_TrayWnd",
+    "pid": 31212,
+    "visible": true,
+    "rect": [
+      0,
+      1032,
+      1920,
+      1080
+    ]
+  }
+}

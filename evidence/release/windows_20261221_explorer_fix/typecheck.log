@@ -1,0 +1,2 @@
+npm notice run gongshengdao@0.1.0 typecheck
+npm notice run tsc --noEmit --composite false -p tsconfig.node.json && vue-tsc --noEmit --composite false -p tsconfig.web.json

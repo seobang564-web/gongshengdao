@@ -1,0 +1,66 @@
+Shell 11276 393504
+App 2624
+top] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":33}
+09:24:07.933 [信息] [chat] 先开口 {"kind":"greeting","refId":null,"templated":true,"stopped":false,"switched":false,"chars":8}
+09:24:07.935 [信息] [desktop] 播放状态 {"state":"pause","reason":"fullscreen","visible":false,"coveredBy":null}
+09:24:07.936 [信息] [desktop] 桌面窗口 {"mode":"wallpaper","forward":"native","fallback":null}
+09:24:08.153 [信息] [player] 开始播放 {"scene":"island","layers":["A1_idle"]}
+
+Loss 1
+Shell 29072 590008
+Elapsed 2.59 status 0x103 09:24:10.272 [警告] [desktop] 桌面窗口被关掉了，重建
+09:24:10.921 [信息] [player] 窗口重建，接着播 {"scene":"island","layers":["A1_idle@0"],"bgFrame":0}
+09:24:12.235 [信息] [desktop] 资源管理器重启了，重新嵌入
+09:24:12.814 [信息] [desktop] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":10}
+09:24:13.243 [信息] [desktop] 嵌入壁纸层 {"why":"taskbar_created","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":6}
+
+z-order [('SHELLDLL_DefView', 29072, True), ('Chrome_WidgetWin_1', 2624, True), ('WorkerW', 29072, True)]
+Loss 2
+Shell 1464 1772198
+Elapsed 0.7 status 0x103 09:24:13.880 [警告] [desktop] 桌面窗口被关掉了，重建
+09:24:14.229 [信息] [desktop] 资源管理器重启了，重新嵌入
+09:24:14.456 [信息] [desktop] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":26}
+09:24:14.568 [信息] [player] 窗口重建，接着播 {"scene":"island","layers":["A1_idle@0"],"bgFrame":0}
+09:24:15.252 [信息] [desktop] 嵌入壁纸层 {"why":"taskbar_created","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":18}
+
+z-order [('SHELLDLL_DefView', 1464, True), ('Chrome_WidgetWin_1', 2624, True), ('WorkerW', 1464, True)]
+Loss 3
+Shell 9988 590436
+Elapsed 4.75 status 0x103 missing","inset":null,"ms":0}
+09:24:16.262 [信息] [player] 窗口重建，接着播 {"scene":"island","layers":["A1_idle@0"],"bgFrame":0}
+09:24:17.955 [信息] [desktop] 嵌入壁纸层 {"why":"check:wrong_parent,wrong_rect","ok":false,"layout":"none","spawned":false,"variant":"layered","problems":"missing","inset":null,"ms":0}
+09:24:18.235 [信息] [desktop] 嵌入壁纸层 {"why":"taskbar_created","ok":false,"layout":"none","spawned":false,"variant":"layered","problems":"missing","inset":null,"ms":0}
+09:24:19.207 [信息] [desktop] 资源管理器重启了，重新嵌入
+09:24:20.170 [信息] [desktop] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":6}
+09:24:20.215 [信息] [desktop] 嵌入壁纸层 {"why":"taskbar_created","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":4}
+
+z-order [('SHELLDLL_DefView', 9988, True), ('Chrome_WidgetWin_1', 2624, True), ('WorkerW', 9988, True)]
+Loss 4
+Shell 31416 68480
+Elapsed 1.77 status 0x103 09:24:21.352 [警告] [desktop] 桌面窗口被关掉了，重建
+09:24:22.094 [信息] [player] 窗口重建，接着播 {"scene":"island","layers":["A1_idle@0"],"bgFrame":0}
+09:24:22.408 [信息] [desktop] 资源管理器重启了，重新嵌入
+09:24:22.948 [信息] [desktop] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":14}
+09:24:23.431 [信息] [desktop] 嵌入壁纸层 {"why":"taskbar_created","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":9}
+
+z-order [('SHELLDLL_DefView', 31416, True), ('Chrome_WidgetWin_1', 2624, True), ('WorkerW', 31416, True)]
+Loss 5
+Shell 1876 527216
+Elapsed 1.78 status 0x103 09:24:24.446 [警告] [desktop] 桌面窗口被关掉了，重建
+09:24:25.218 [信息] [player] 窗口重建，接着播 {"scene":"island","layers":["A1_idle@0"],"bgFrame":0}
+09:24:25.742 [信息] [desktop] 资源管理器重启了，重新嵌入
+09:24:26.035 [信息] [desktop] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":13}
+09:24:26.757 [信息] [desktop] 嵌入壁纸层 {"why":"taskbar_created","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":11}
+
+z-order [('SHELLDLL_DefView', 1876, True), ('Chrome_WidgetWin_1', 2624, True), ('WorkerW', 1876, True)]
+Loss 6
+orderly close
+Shell 23668 461798
+Elapsed 2.59 status 0x103 09:24:27.249 [警告] [desktop] 桌面窗口被关掉了，重建
+09:24:27.916 [信息] [player] 窗口重建，接着播 {"scene":"island","layers":["A1_idle@0"],"bgFrame":0}
+09:24:28.055 [信息] [desktop] 资源管理器重启了，重新嵌入
+09:24:28.812 [信息] [desktop] 嵌入壁纸层 {"why":"start","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":17}
+09:24:29.091 [信息] [desktop] 嵌入壁纸层 {"why":"taskbar_created","ok":true,"layout":"raised","spawned":false,"variant":"layered","problems":"","inset":"0,0,0,0","ms":10}
+
+z-order [('SHELLDLL_DefView', 23668, True), ('Chrome_WidgetWin_1', 2624, True), ('WorkerW', 23668, True)]
+PASS 2624

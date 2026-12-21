@@ -1,0 +1,30 @@
+[
+  {
+    "Time": "2026-12-18T09:46:19.9864554+08:00",
+    "EventID": 1001,
+    "Provider": "Windows Error Reporting",
+    "Fields": [
+      "P1: gongshengdao.exe",
+      "P2: 0.1.0.0",
+      "P3: 6b05b9fb",
+      "P4: gongshengdao.exe",
+      "P5: 0.1.0.0",
+      "P6: 6b05b9fb",
+      "P7: c000041d",
+      "P8: 00000000012592e4",
+      "P9:"
+    ]
+  },
+  {
+    "Time": "2026-12-18T09:46:09.5248270+08:00",
+    "EventID": 1000,
+    "Provider": "Application Error",
+    "Fields": [
+      "出错应用程序名称： gongshengdao.exe，版本： 0.1.0.0，时间戳： 0x6b05b9fb",
+      "出错模块名称： gongshengdao.exe， 版本： 0.1.0.0，时间戳： 0x6b05b9fb",
+      "异常代码： 0xc000041d",
+      "错误偏移： 0x00000000012592e4",
+      "出错进程 ID： 0x1FA0"
+    ]
+  }
+]

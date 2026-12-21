@@ -1,0 +1,24 @@
+2026-12-21T09:02:49.9071079+08:00 training pid=33000 start=2026-12-21T07:43:24.6776924+08:00 CPU=4441.46875
+2026-12-21T09:02:49.9324468+08:00 Ready Ethernet=Up, waiting up to 15 min
+2026-12-21T09:03:18.2991138+08:00 Ethernet=Down, non-loopback adapters up=0
+2026-12-21T09:03:18.3146033+08:00 training pid=33000 start=2026-12-21T07:43:24.6776924+08:00 CPU=4466.234375
+2026-12-21T09:03:19.7024710+08:00 Ethernet=Down, no alternate link
+2026-12-21T09:03:21.7517576+08:00 Ethernet=Down, no alternate link
+2026-12-21T09:03:23.7971026+08:00 Ethernet=Down, no alternate link
+2026-12-21T09:03:25.9495103+08:00 Ethernet=Down, no alternate link
+2026-12-21T09:03:28.1548130+08:00 Ethernet=Down, no alternate link
+2026-12-21T09:03:30.2824609+08:00 Ethernet=Down, no alternate link
+2026-12-21T09:03:32.4871330+08:00 Ethernet=Down, no alternate link
+2026-12-21T09:03:34.6290646+08:00 Ethernet=Down, no alternate link
+2026-12-21T09:03:36.8338326+08:00 Ethernet=Down, no alternate link
+2026-12-21T09:03:38.9803685+08:00 Ethernet=Down, no alternate link
+2026-12-21T09:03:41.0417688+08:00 Ethernet=Down, no alternate link
+2026-12-21T09:03:43.2792673+08:00 Ethernet=Down, no alternate link
+2026-12-21T09:03:45.4791616+08:00 Ethernet=Down, no alternate link
+2026-12-21T09:03:47.5488613+08:00 Ethernet=Down, no alternate link
+2026-12-21T09:03:49.5985606+08:00 Ethernet=Down, no alternate link
+2026-12-21T09:03:50.5778663+08:00 QA exit=0 link=Down
+2026-12-21T09:03:50.5789293+08:00 training pid=33000 start=2026-12-21T07:43:24.6776924+08:00 CPU=4492.9375
+2026-12-21T09:03:50.6041238+08:00 Replug prompt
+2026-12-21T09:04:09.9115650+08:00 Ethernet=Up
+2026-12-21T09:04:09.9171128+08:00 training pid=33000 start=2026-12-21T07:43:24.6776924+08:00 CPU=4509.71875
