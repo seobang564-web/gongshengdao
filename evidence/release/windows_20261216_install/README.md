@@ -1,6 +1,6 @@
 # Windows 安装包：打包、安装、卸载（更新包 1754，2026-12-16）
 
-Windows 11 x64 测试机上从源码打包（electron-builder NSIS，未签名；识别服务 PyInstaller 带 RapidOCR 和 bge 模型；安装包不带视频），
+Windows 11 x64 测试机上从源码打包（electron-builder NSIS，未签名；识别服务 PyInstaller 带 RapidOCR 模型，bge 模型由 electron-builder 另带；安装包不带视频），
 装到自选目录再卸载。安装包本身（约 263 MB）和带人物的截图、演示录像在 GitHub 的草稿发布里，不进仓库。
 
 | 文件 | 内容 |

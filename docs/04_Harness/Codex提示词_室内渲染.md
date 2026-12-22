@@ -1,5 +1,6 @@
 # 给 Windows Codex 的提示词 · 木屋室内正式渲染与合成（2026-11-26）
 
+> **已执行完（11-27 全量渲染与合成完成，`feat/cabin-interior` 已并入 `main`），留作记录。**
 > 取代 `Codex提示词_室内.md`（那份是 11-25 的灯光调色任务，夜里的灯光规则已经变了，以本文件为准）。
 >
 > **用法**
@@ -42,7 +43,7 @@ blender -b <island_noon.blend>    -P blender/cabin_interior/render_window_bg.py 
 blender -b --factory-startup -P blender/cabin_interior/cabin_whitebox.py -- --b1 --wb-only --morning-wb --walk-wb --a4-wb --b1-wb
 ```
 - 输出在 `blender/cabin_interior/whitebox/v1/`：`build_log.txt`、`clips_cabin.json`（片段清单）、各片段白模 mp4、`cabin_whitebox.blend`。
-- 对照 `build_log.txt` 检查：没有 Traceback；`G5 戴帽 v5（魔法）… 手的 IK 误差` 在 1 cm 内；`B6 v2（…）` 两个机位都有；14 段片段帧数和清单一致。
+- 对照 `build_log.txt` 检查：没有 Traceback；`G5 戴帽 v5（魔法）… 手的 IK 误差` 在 1 cm 内；`B6 v2（…）` 两个机位都有；12 段片段（14 个片段 × 机位）帧数和清单一致。
 - 把白模 mp4 抽几帧和 Mac 版对比（仓库 `evidence/cabin_interior/` 里有检查图），确认动作一致再往下做。
 
 ### 3. 写渲染脚本 `blender/cabin_interior/scripts/render_cabin.py`

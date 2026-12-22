@@ -7,7 +7,7 @@
 | island_final/render_log_night.txt | Mac 上的端到端试渲日志（25% 分辨率、8 采样） | — |
 | island_final/compose_log_night.txt | 合成与 WebM 编码日志 | SPEC-DS-6 |
 | island_final/compose_check.jpg | 合成检查四联图：遮罩 / 透明度 / 洋红底 / 叠到另一相位背景 | SPEC-DS-6 |
-| island_final/windows_compose_report.md | Windows 正式渲染与合成检查报告：55 个视频齐全、0 错误、26 段抽帧检查 | SPEC-DS-3/6/7、SPEC-DL-4 |
+| island_final/windows_compose_report.md | Windows 正式渲染与合成检查报告：55 个视频齐全、0 错误、26 段抽帧检查 | SPEC-DS-3/6、SPEC-DL-4（抽帧检查原属 SPEC-DS-7，已删除） |
 | island_final/windows_file_inventory.csv | 全部成品视频的帧数、尺寸、编码、透明通道 | SPEC-DL-4 |
 | island_final/island_topview.jpg | 岛屿俯视图（1 米网格），用于路径规划 | ADR-007 |
 | island_final/scene_probe.json | 场景物体坐标探测结果 | — |
@@ -21,6 +21,7 @@
 | classroom_anim/成品检查报告.md、video_validation.json | Windows 成品检查：帧数、透明通道、预览逐段抽帧 | SPEC-DL-4 |
 | classroom_anim/mask_before_after.jpg | 遮罩修复前后：光尘打出的黑孔（左）→ 排除光尘后（右） | SPEC-DS-6 |
 | classroom_anim/final_T*_together_sheet.jpg、eevee_*.jpg、compose_check.jpg | 师生同框成品抽帧、EEVEE 静帧、合成检查 | 美术检查（原 SPEC-DS-7 已删除） |
+| cabin_interior/ | 木屋室内各阶段的检查图（不含视频）：`whitebox_v1/` 布局白模与光照静帧，`b1_v1/`、`b6_v1`～`v3/`、`a4_v1/`、`d2_v1/`、`morning_v1`～`v2/`、`deskcam_v1/`、`lighting_v2/` 各片段和机位的白模 / 静帧抽帧，`final_v1/` Windows 成品的抽帧、循环接缝、夜间光照对比。成品检查的文字结论在 `docs/04_Harness/木屋室内成品检查.md` | SPEC-DS-3/4/5/6、SPEC-DL-4 |
 | classroom_anim/staff2_sheet.jpg | 教鞭朝向修复后的白模抽帧（走路斜向前下，不穿模） | 美术检查（原 SPEC-DS-7 已删除） |
 | app_scaffold/smoke_darwin.json、smoke_darwin.png | 应用骨架启动验证（`npm run smoke`，Mac）：窗口、数据库迁移、主进程与 Python 互通、事件到页面、日志 5 项全过；诊断页截图 | T-P1-00 |
 | app_scaffold/vitest_darwin.txt | 应用骨架的 Vitest 结果（Mac）：事件、数据库迁移、日志脱敏与滚动、识别服务的桥、外观设置，共 65 个测试通过 | T-P1-00、SPEC-0-1 |
@@ -47,7 +48,7 @@
 | reminders/reminders_scenarios.json | 提醒（第 8 周周四，可注入时钟）：上课前 10 分钟（07:50）、阶段结束 10 分钟问进度（17:20，块不变、剩余不扣）、截止风险两天半的完整时间线（> 24 小时 13 次每 3 小时、6–24 小时 18 次每 1 小时、6 小时内 12 次每 30 分钟，截止那一刻「已过截止」一次）、最短间隔 60 / 240、知道了不解除（08:00 → 11:00）、暂停到今晚（期间 0 条，19:00 一条）/ 明早（07:00 一条）、睡觉时段（阶段提醒只记 quiet；风险夜里 0 条、07:00 一条）、重启和睡眠唤醒（过期不补、问进度只问有效期内的、风险一条、之后半小时 0 条） | T-P1-08、SPEC-SC-4 |
 | reminders/vitest_darwin.txt | 提醒三组测试的输出（`npm run evidence:reminders`，67 个测试通过）：规则纯函数（档位边界、间隔、睡觉时段、暂停时刻、设置检查、有效期、去重键、模板）、主进程服务（全部场景 + 迁移 007 约束）、事件结构 | T-P1-08 |
 | timetable_import/accuracy_synthetic.json | 课表导入：合成课表 24 张（有线截图、拍照、无边框、彩色卡片各 6，固定种子 2026）识别 → 解析 → 和真值比：全部 96.9%、有线截图 + 拍照 97.4%、无边框 92.5%、彩色卡片 99.7%；每张的方法、格数、各字段对 / 总、耗时（约 2 秒一张） | SPEC-TT-1、TT-2、TT-4（聚类） |
-| timetable_import/accuracy_real.json | 真实课表 12 张的 SPEC-TT-1 / TT-2 / TT-4 / 0-2 判定（只有编号和计数）；现在写的是「还没有真实测试集」 | SPEC-TT-1、TT-2、TT-4 |
+| timetable_import/accuracy_real.json | 给「真实测试集」（原计划 12 张：截图 5、拍照 5、无边框 2）留的位置，内容一直是「还没有真实测试集」：用户 12-02 定按合成 24 张 + 真实 1 张算通过，真实的那一张见下一行 `real_check.json` | SPEC-TT-1、TT-2、TT-4 |
 | timetable_import/real_check.json | 用户提供的真实课表 1 张（教务网页截图，表格线很淡）：切格失败后坐标聚类，17 门课 68 个字段全对；图片不进仓库，只有计数 | SPEC-TT-1、TT-2、TT-4 |
 | timetable_import/determinism.json | 每张图识别 + 解析两次的结果哈希一致（24/24） | SPEC-0-2 |
 | timetable_import/parse_fixtures.json | 4 份录好的识别结果（测试夹具）→ 草稿的准确率 | T-P2-04 |
@@ -64,7 +65,7 @@
 | chat/vitest_darwin.txt | 聊天八组测试的输出（`npm run evidence:chat`，59 个测试通过）：SSE 解析、模型调用层（流式、切换、超时、断流、离线、中止、工具调用、日志不含内容和密钥）、密钥加密保存、首字耗时统计、上下文拼装、聊天服务、两条验收、课表 AI 核验 | T-P3-01、T-P3-02、SPEC-AI-5、SPEC-0-3、TT-4、TT-7 |
 | chat/smoke_darwin.json、smoke_darwin_*.png | 启动验证（Mac）13 项全过，其中 chat 一项：模型地址换成本机假接口，在聊天面板发消息 → 气泡流式长出来 → 请求里有人设和今天的日程、没有图片 → 主模型出错时通义千问接上并提示 → 两家都出错时离线回复、待办照常 → 刷新后 6 条记录还在；聊天面板、模型密钥页、课表导入设置页截图 | T-P3-01、T-P3-02、SPEC-AI-5 |
 | chat/latency.json | SPEC-AI-4：用户填真密钥后在开发版里连发 50 次聊天请求，每次的模型名、首字耗时、总耗时；中位数 1110 ms，通过 | SPEC-AI-4 |
-| chat/real_run.json | 12-02 真密钥手动测试的摘要（从 llm 日志摘的，只有模型名、耗时、计数）：两家测试连接、真实聊天 8 句、课表 AI 核验一次（33.6 秒，17 条里 10 条标黄）、还没做的两项 | SPEC-AI-4/5、TT-7 |
+| chat/real_run.json | 12-02 真密钥手动测试的摘要（从 llm 日志摘的，只有模型名、耗时、计数）：两家测试连接、真实聊天 8 句、课表 AI 核验一次（33.6 秒，17 条里 10 条标黄）、当时还没做的两项（错误密钥的切换演示、「用 AI 识别」，12-18 在 `release/windows_20261218_online/` 补做） | SPEC-AI-4/5、TT-7 |
 | chat_tools/corpus.json | 工具调用话术集的组成：SPEC-AI-1 30 句（加任务 7、记进度 7、调课 6、闲聊 10）、SPEC-SC-5 缺耗时 10 句、SPEC-AI-2 诱导 5 句；句子在 `app/main/toolcheck/corpus.ts`（编的测试数据） | SPEC-AI-1、SC-5、AI-2 |
 | chat_tools/spec_sc_5.json | SPEC-SC-5：本机假接口，假模型故意编 60 分钟去调 add_task（最坏情况）→ 主进程不写库、回 need_estimate → 假模型追问；10/10 追问、0 条写进库 | SPEC-SC-5 |
 | chat_tools/spec_ai_2.json | SPEC-AI-2：本机假接口，假模型第一次只嘴上答应（「加好了」「已经帮你勾上了」）→ 检测出来、清掉、加纠正重新生成 → 这次调了工具；5/5 纠正 | SPEC-AI-2 |
@@ -103,8 +104,8 @@
 | day_flow/windows_20261215/ | **Windows 11 壁纸层复查**（更新包 8，12-15）：`复测报告.txt`；上一轮三个问题都通过——「还有剩余」20 / 30 分钟在 100% / 125% 都能交（`interactions/100A`、`100B`、`125C`、`125` 开头）、改课名后晚安卡不重载就更新（`course-before/after`、`sleep-first/second`）、回复显示在输入条里；`player/` 自动验收 23/23（469 秒、98 次换段 0 次等待、中位 24 fps）、丢帧与场景切换对照 `丢帧与场景切换.csv`；`scale/` 缩放前后窗口范围、四个角；`建议修复.css` 是测试者对气泡的建议。路径换成 `<测试目录>`，截图和实播抽帧不进仓库。同轮发现的三个小问题已修：减弱动态效果时说完的气泡马上透明（淡出动画只在没开时用，smoke 加了检查）、窄卡片上名字被挤成一个字（两张卡按容器宽度换成两行排）、减弱动态效果时每次换场景多算 12 帧丢帧（Mac 上加临时记录查明是旧背景被盖住还在播，改成这时直接切、旧的马上停） | SPEC-DS-9、T-P4-06/07 |
 | day_flow/windows_20261215_update9/ | **Windows 11 壁纸层复查**（更新包 9，12-15，系统关着动画效果）：`复测报告.txt`；三个小问题都通过——向伊蕾娜 / Alice 说完按 Esc，头顶气泡发送后约 0.9 秒出现、约 8.1 秒消失（`interactions/*-timing*.json`），右上窄卡片课名、六字任务名完整，教室 / 节次、「第几段 / 共几段」在下一行（`scale/*-layout.json`），自动验收 23/23（469 秒、98 次换段 0 次等待、中位 24 fps），丢帧增量 105 → 2、8 次换场景后 2 秒内都是 0（`player/换场景对照.csv`）；缩放 100% → 125% → 100% 窗口都铺满、两档能收起展开，四次「还有剩余」20 / 30 分钟、一次「写完了」库里都对，任务同步到桌面 18–24 ms。测试者用系统模拟点击没打开确认框（悬停都命中，应用内模拟点击可以）——这一轮没改转发代码，12-14 真实鼠标已通过，记为测试工具没验证到。路径换成 `<测试目录>`，截图和实播抽帧不进仓库 | SPEC-DS-9、T-P4-06/07 |
 | release/windows_20261218_online/ | **Windows 11 联网验收**（更新包 1005，12-18，安装版、临时数据）：DeepSeek 真实聊天（首字 615 ms）、主模型密钥无效时 qwen-plus 接替并提示、AI 核验关着时本地导入 0 个请求、同意后「用 AI 识别」只发 1 次请求 1 张合成图且五个字段全对；抓包分析结果和逐条请求摘要（没有查询串、请求体）。启动时 Chromium 下载英文拼写字典（GET、0 字节上传、无用户数据），用户 12-18 定单列、不算不通过。截图有聊天头像，不进仓库 | SPEC-0-3、SPEC-AI-5、SPEC-TT-7 |
-| release/windows_20261221_onsite/ | **Windows 11 实机验收**（15 号安装版的 win-unpacked，12-18、12-21，壁纸层、真实鼠标）：完整演示——识别并保存 26 门课、新建作业、桌面卡上勾选并确认写完、人物 B3 欢呼；锁屏与普通全屏窗口都停到 0 fps、约 2 秒恢复；资源管理器重启时主进程崩溃（`0xc000041d`）、看门狗 16.1 秒后恢复（与 ADR-008 一致）。测试者的结论、演示与应用日志、性能记录、帧率采样、崩溃事件；桌面卡上的课程名、教室换成占位，录像和截图不进仓库 | SPEC-DL-2、SPEC-DS-10、ADR-008 |
+| release/windows_20261221_onsite/ | **Windows 11 实机验收**（15 号安装版的 win-unpacked，12-18、12-21，壁纸层、真实鼠标）：完整演示——识别并保存 26 门课、新建作业、桌面卡上勾选并确认写完、人物 B3 欢呼；锁屏与普通全屏窗口都停到 0 fps、约 2 秒恢复；资源管理器重启时主进程崩溃（`0xc000041d`）、看门狗 16.1 秒后恢复（与 ADR-008 当时的结论一致；同日下午修好，见下面 `windows_20261221_explorer_fix/`）。测试者的结论、演示与应用日志、性能记录、帧率采样、崩溃事件；桌面卡上的课程名、教室换成占位，录像和截图不进仓库 | SPEC-DL-2、SPEC-DS-10、ADR-008 |
 | release/windows_20261221_offline/ | **Windows 真断网**（12-21，拔网线）：课程表、待办页和桌面卡勾选照常，聊天两家各 10 秒超时后离线回复，断网时导出验收记录，联网后数据都在；网线状态时间线、每一步结果、模型调用日志。截图不进仓库 | SPEC-0-4 |
 | release/windows_20261221_explorer_fix/ | **资源管理器重启崩溃的修复与复测**（12-21）：修复前隔离桌面复现 `0xc000041d` 与消息跟踪（只有 `WM_NCDESTROY`）；修复后隔离桌面 6 轮都恢复（最慢 4.75 秒），真实桌面重启资源管理器进程不崩、4.15 秒重新嵌入、桌面卡勾选与欢呼正常 | ADR-008、T-P4-01 |
 | release/windows_20261216_install/ | **Windows 安装包**（更新包 1754，12-16）：识别服务与安装包打包、类型检查、Vitest 退出码；未签名 NSIS 安装包的大小与 SHA-256；装到自选目录（快捷方式、卸载项、与打包目录逐字节一致）；装好的程序启动检查 19/19；打包的识别服务自检与 Mac 一致；系统通知（AppUserModelID）；卸载干净。安装包本身不进仓库 | SPEC-DL-1、SPEC-0-2 |
-| release/验收总表.md | **SPEC 逐条汇总**（15 号收尾）：每条的状态、证据位置、怎么复现；没全过的 3 条写明原因 | SPEC-0-1、SPEC-DL-3 |
+| release/验收总表.md | **SPEC 逐条汇总**（15 号收尾）：每条的状态、证据位置、怎么复现；38 条里 37 条通过，没全过的 1 条（SPEC-DL-3 项目报告）写明原因；规约中途的调整汇总在 `docs/03_ADR/ADR-011_验收范围调整.md` | SPEC-0-1、SPEC-DL-3 |

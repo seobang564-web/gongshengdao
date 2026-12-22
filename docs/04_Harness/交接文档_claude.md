@@ -1,6 +1,6 @@
-# 共生岛 · 建模 / 动画 / 渲染 交接文档（2026-11-11，11-27 更新）
+# 共生岛 · 建模 / 动画 / 渲染 交接文档（2026-11-11，12-21 更新）
 
-> 这份文档给接手**建模、动画、渲染**的新对话。功能开发（课表识别、排程、AI 聊天、桌面播放器）在另外的对话里做，不在这里。
+> 这份文档给接手**建模、动画、渲染**的新对话。功能开发（课表识别、排程、AI 聊天、桌面播放器）在另外的对话里做，不在这里——那边 1–15 号分支 12-21 已全部完成，说明在仓库根目录 `CLAUDE.md`。
 > 读完本文就能接着干。更细的规范在仓库 `gongshengdao/docs/`（见第 9 节）。
 
 ---
@@ -47,7 +47,7 @@
 ├─ 动作预览/、动作预览_衣摆/          白模预览、衣摆 v1/v2 对比视频与抽帧
 ├─ gongshengdao/                     ★ Git 仓库（文档 + 脚本 + 评测证据，见第 9 节）
 ├─ 备份_20261103/                    旧版脚本备份（改脚本前先备份到这里）
-├─ _to_delete/                       待用户手动删除的文件
+├─ 视频/                             三个场景的成品视频（island / classroom / cabin，从 Windows 拷回来的；应用在 Mac 上的默认资源目录，不进 Git）
 └─ blender/
    ├─ gongshengdao_scene_v3.py / _v4.py      场景（v4 exec v3 后重排；GSD_ATTACH=True 时只重新绑定不重建）
    ├─ import_character.py                    人物导入（分卷 FBX 合并，md5 2397966c4927de44101da895633e3113）
@@ -66,7 +66,7 @@
    │   render_window_bg.py 窗外背景板、scripts/render_cabin.py Windows 三层渲染与合成；详见 木屋室内交接.md）
    ├─ characters/elaina/                     人物模型与贴图（有版权，不进 Git）
    ├─ characters/teacher/Untitled.fbx        老师 MMD 模型（用户提供，版权素材，不进 Git）
-   ├─ farm_*.blend、gongshengdao_v45.blend   旧方案产物（已废弃，可清理）
+   ├─ （旧方案的 farm_*.blend、gongshengdao_v45.blend 已清理，只剩脚本 prepare_farm*.py）
    └─ island_final/                          ★ 岛屿最终版
       ├─ build_clips.py                      构建 15 个片段 → island_{morning,noon,night}.blend + clips_*.json + closure_report.json
       ├─ island_{morning,noon,night}.blend   三个时段的渲染文件（各 28MB，贴图已打包，含全部片段动作）
@@ -163,14 +163,14 @@ cd ~/Desktop/共生岛/blender
 - 用户说过：打开浏览器用 SunBrowser。
 
 两种方式都适用：
-- Mac 上 EEVEE 很慢：夜景 25% 分辨率 8 采样约 110–140 秒一帧（换反转外壳描边后约 6.5 秒）。**Mac 只做构建和 Workbench 白模（约 1 秒一帧），EEVEE 正式渲染交给 Windows**（RTX 5060，用户自己运行 winpkg 批处理，成品在 `D:\gsd_island\`、`D:\gsd_classroom_v2\`）。
+- Mac 上 EEVEE 很慢：夜景 25% 分辨率 8 采样约 110–140 秒一帧（换反转外壳描边后约 6.5 秒）。**Mac 只做构建和 Workbench 白模（约 1 秒一帧），EEVEE 正式渲染交给 Windows**（RTX 5060，用户自己运行 winpkg 批处理，成品在 `D:\gsd_island\`、`D:\gsd_classroom_v2\`、`D:\gsd_cabin\`）。
 
 ## 7. 下一步（按优先级）
 1. ~~看岛屿 preview 视频逐段审核~~（用户 12-21 定不做，规约 SPEC-DS-7 已删除；有问题再改 `build_clips.py` → 只重渲出问题的片段 → 重新合成）。
-2. **木屋室内接入播放器**（交给功能开发对话）：`clips_cabin.json` 比岛屿清单多 `views`（每个机位的背景文件和人物层位置）、`trigger`（B6 = `task_done`）、`next`、`fade_in / fade_out` 与 `fade_mode`（`baked` = 已做进视频；`player` = D2 睡觉循环，由播放器在进出场时淡入淡出）、书桌两个机位的切换。
+2. ~~木屋室内接入播放器~~（功能开发 13、14 号分支 12-15 已做完，见 `播放器接入说明.md` 第 9、10 节）。清单的要点留着备查：`clips_cabin.json` 比岛屿清单多 `views`（每个机位的背景文件和人物层位置）、`trigger`（B6 = `task_done`）、`next`、`fade_in / fade_out` 与 `fade_mode`（`baked` = 已做进视频；`player` = D2 睡觉循环，由播放器在进出场时淡入淡出）、书桌两个机位的切换。
 3. 木屋室内精修（可选）：B6 改成十指交扣（现在是手指伸直的合掌）、W_desk_bed 斗篷毫米级穿插（真正的布料碰撞）、A4_up 换成真正的 Sit To Stand（现在是 A4_sit 倒放）。改完只重渲对应片段。
 4. 魔法教室补充（可选）：老师头发 / 裙带 / 蝶翼摆动，做完只重渲老师 T1、T2 两段。
-5. 其他：岛屿深夜熄灯版、骑扫帚过渡、彩蛋动作（见动作清单）。
+5. 其他：岛屿深夜熄灯版、骑扫帚过渡、彩蛋动作（见动作清单）；播放器现在靠兜底的几段过渡（门口 ↔ stand 的走路、白天的 B4_rush、木屋白天光照、坐着挥手 / 欢呼，见 `播放器接入说明.md` 第 7 节）；岛屿 26 段和教室人物的描边外壳投影没有修（`木屋室内交接.md`）。
 6. ~~木屋室内~~（11-27 完成）；~~魔法教室放人物~~（11-18 完成，见 `魔法教室交接.md`）；~~Windows 正式渲染~~（11-16 完成）。
 
 ## 8. 已知问题与经验
@@ -194,11 +194,11 @@ cd ~/Desktop/共生岛/blender
   - 表情靠 Auto-Rig Pro 面部骨骼（没有形状键）：抬 `c_cheek_smile` 会把下眼皮顶上来、眼睛变小；`eyelid_top` 正转 = 闭眼。
 
 ## 9. Git 仓库 `共生岛/gongshengdao/`
-- 内容：`docs/`（需求、验收规约、前置调研 + ADR-001~007、Harness 六份规范 + 两份交接文档、Global / Plan / Tasks、项目目录）、`blender/`（全部脚本，含 `classroom_anim/`、`cabin_interior/`）、`evidence/`（闭合检查、合成检查、日志、预览、教室和木屋成品检查图）。
+- 内容：`docs/`（需求、验收规约、前置调研 + ADR-001~011、Harness 六份规范 + 三份美术交接 + 四份接入说明、Global / Plan / Tasks、项目目录）、`app/` `services/` `tests/` `scripts/`（应用代码，功能开发那边的，见根目录 `CLAUDE.md`）、`blender/`（全部脚本，含 `classroom_anim/`、`cabin_interior/`）、`evidence/`（闭合检查、合成检查、日志、预览、教室和木屋成品检查图）。
 - 远程仓库：GitHub `https://github.com/seobang564-web/gongshengdao`（公开，用户确认过原样公开）。
 - **改脚本后要同步进仓库**（把 `~/Desktop/共生岛/blender/` 里改好的脚本复制到 `gongshengdao/blender/` 对应位置）。
-- **在 Claude Code 里**：直接在 `gongshengdao/` 里 `git commit`；推送用 `git push`（本机 git 用 osxkeychain 存凭据；能否免输密码推送未验证，要输密码时让用户自己来）。提交、推送前先问用户。
-- **在 claude.ai 网页对话里**：claude.ai 已连接 GitHub，可用 add_repo 拿推送权限，从云端克隆推送。这个文件夹在 device_bash 里不能删除文件，直接在里面 `git commit` 会留下锁文件报错。做法是在虚拟机里 `git clone` 一份到 `$HOME`，复制改好的文件、提交，再用 `rsync -a --exclude .git/config ./ <仓库目录>/` 同步回去（排除 config 是为了保留用户的远程地址）。或者先向用户申请删除权限。推到 GitHub：在虚拟机仓库里 `git bundle create <共生岛>/_to_delete/x.bundle main`，暂存到云端后 fetch 进克隆再 push。
+- **在 Claude Code 里**：直接在 `gongshengdao/` 里 `git commit`；推送用 `git push`（本机 git 用 osxkeychain 存凭据，实测不用输密码；`main` 没设上游，要写全 `git push origin main`）。提交、推送前先问用户。
+- **在 claude.ai 网页对话里**：claude.ai 已连接 GitHub，可用 add_repo 拿推送权限，从云端克隆推送。这个文件夹在 device_bash 里不能删除文件，直接在里面 `git commit` 会留下锁文件报错。做法是在虚拟机里 `git clone` 一份到 `$HOME`，复制改好的文件、提交，再用 `rsync -a --exclude .git/config ./ <仓库目录>/` 同步回去（排除 config 是为了保留用户的远程地址）。或者先向用户申请删除权限。推到 GitHub：在虚拟机仓库里 `git bundle create <共生岛>/x.bundle main`（用完请用户删掉），暂存到云端后 fetch 进克隆再 push。
 - 提交信息格式：`<类型>(<范围>): <说明>`，作者「方舒煜 <seobang564@gmail.com>」。
 - `.gitignore` 已排除 .blend、渲染帧、视频、zip、人物模型、Mixamo FBX。
 
@@ -215,6 +215,6 @@ cd ~/Desktop/共生岛/blender
 ```
 x / y 是人物层在 2560×1440 画面里的左上角坐标。新增片段时保持这个格式和命名（`<编号>_<动作>`，走路用 `W_<起点>_<终点>`），功能那边就不用改代码。
 
-木屋室内的 `clips_cabin.json`（`D:\gsd_cabin\output\video\`）也是同一格式的扩展：多 `views`（每个机位的背景文件和 x / y / w / h）、`trigger`、`next`、`fade_in`、`fade_out`、`fade_mode`、`cams`，见第 7 节第 2 条。
+木屋室内的 `clips_cabin.json`（`D:\gsd_cabin\output\video\`）也是同一格式的扩展：多 `views`（每个机位的背景文件和 x / y / w / h）、`trigger`、`next`、`fade_in`、`fade_out`、`fade_mode`、`cams`，见 `木屋室内接入说明.md`。
 
 魔法教室的 `clips_classroom.json` 是同一格式的扩展：`"time": "classroom"`，顶层多一个 `"layers": ["elaina", "teacher"]`，每个片段多一个 `"layer"` 字段，桌面端按层分别播放（伊蕾娜层 B5_listen 循环；老师层 T1_lecture 循环，播完一圈可切 T2_pace，T2 播完回 T1）。岛屿清单没有 `layer` 字段，按单层处理。
