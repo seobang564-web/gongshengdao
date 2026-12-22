@@ -67,7 +67,7 @@ blender -b -P scripts/compose_island.py -- night
 魔法教室、木屋室内见 `blender/classroom_anim/`、`blender/cabin_interior/` 和 `docs/04_Harness/` 里的交接文档。
 
 ## 不在仓库里的文件
-- 人物模型、头像、渲染视频、带人物的截图和录屏、安装包：伊蕾娜出自《魔女之旅》（白石定规 / SB Creative），本项目只用于非商业课程演示，这些都不随仓库分发、不公开发布。
+- 人物模型、头像、渲染视频、安装包、Windows 实机测试的截图和录屏：伊蕾娜出自《魔女之旅》（白石定规 / SB Creative），本项目只用于非商业课程演示，这些都不随仓库分发、不公开发布。仓库里带人物的只有美术检查图（`evidence/` 里的抽帧、联系表、对比图）、首页的夜景静帧和 Mac 上的应用截图，随仓库公开；怎么分见 `docs/04_Harness/AI操作约定.md` 第 5 节。
 - Mixamo 动作 FBX：从 mixamo.com 下载，文件名见 `docs/04_Harness/开发规范.md`。
 - 记忆向量模型 bge-small-zh-v1.5：`services/ocr/tools/fetch_embed_model.py` 下载到 `.models/`。
 - .blend、渲染帧、压缩包：体积大，由脚本生成。

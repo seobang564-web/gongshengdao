@@ -270,7 +270,7 @@ blender/         美术流水线（功能开发不动）
 - **导出验收记录**（设置 → 诊断，`release:exportRecord`）：一份 JSON，只有版本、平台、各项计数和状态、模型调用统计（次数、耗时、切换）、事件计数；路径换成占位，不带课程名、任务名、聊天内容和密钥。
 - 关掉了 Chromium 的拼写检查（`setSpellCheckerEnabled(false)`、各窗口 `spellcheck: false`）：否则会去 Google 下载英文字典，抓包时多出一个域名（12-16 Windows 抓包发现，12-18 的 1005 版关掉）；smoke 查它是关的。12-18 用新数据目录抓包时，第一次启动仍然抓到一次字典下载（0 字节上传、不带用户数据）：用户 12-18 定单列、不算不通过，没有再重测（ADR-011）。
 - 抓包（SPEC-0-3）：Windows 上 Chromium NetLog + 每秒采样进程 TCP 连接，`scripts/netlog-analyze.mjs` 按空闲 / 导入 / 聊天分阶段统计；只允许连两家模型的域名（Chromium 的字典下载单列在 `verdict.chromiumDict`），识别服务进程 0 连接。
-- Windows 测试那边把结果传到 GitHub 的**草稿发布**（带人物画面、安装包，必须一直是草稿）；仓库里只登记 JSON、日志和文字说明（`evidence/release/`），路径换占位，录像和截图不进仓库。逐条的验收状态在 `evidence/release/验收总表.md`。
+- Windows 测试那边把结果传到 GitHub 的**草稿发布**（带人物画面、安装包，必须一直是草稿）；仓库里只登记 JSON、日志和文字说明（`evidence/release/`），路径换占位，录像和截图不进仓库。逐条的验收状态在 `evidence/release/验收总表.md`。带人物的东西哪些随仓库公开、哪些不公开，见 `docs/04_Harness/AI操作约定.md` 第 5 节。
 
 ### 识别服务
 - 协议是标准输入输出上的 JSON Lines，见 `services/ocr/rpc.py` 开头。加方法：在 Python 里 `@method("名字")`，主进程用 `ocr.request('名字', 参数)`。
