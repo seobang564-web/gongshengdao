@@ -104,8 +104,8 @@ export interface ChatResult {
 
 export interface LlmClientOptions {
   getConfig: () => ModelConfig
-  /** 解密好的密钥；没填是 null。只在发请求时取，用完不留 */
-  getKey: (p: ProviderId) => string | null
+  /** 解密好的、可以发给 baseUrl 这个地址的密钥；没填（或者是给别的服务器填的）是 null。只在发请求时取，用完不留 */
+  getKey: (p: ProviderId, baseUrl: string) => string | null
   fetch?: typeof fetch
   now?: () => number
   log?: Logger
@@ -193,7 +193,7 @@ export class LlmClient {
 
   /** 哪几家填了密钥（不解密以外不碰密钥） */
   hasKey(p: ProviderId): boolean {
-    return this.opts.getKey(p) !== null
+    return this.opts.getKey(p, this.opts.getConfig()[p].baseUrl) !== null
   }
 
   async chat(req: ChatRequest): Promise<ChatResult> {
@@ -212,7 +212,7 @@ export class LlmClient {
         break
       }
       const model = kind === 'vl' ? cfg.qwen.vlModel : cfg[provider].model
-      const key = this.opts.getKey(provider)
+      const key = this.opts.getKey(provider, cfg[provider].baseUrl)
       if (!key) {
         attempts.push({ provider, model, outcome: 'no_key', code: null, ms: 0, firstTokenMs: null })
         continue

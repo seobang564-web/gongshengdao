@@ -17,12 +17,13 @@
  * Windows 嵌进壁纸层、Mac 在桌面层级、开发时是普通窗口）。有托盘，关掉主窗口不退出。
  */
 import { app, BrowserWindow, dialog, nativeTheme, net, Notification, powerMonitor, safeStorage, session, shell } from 'electron'
+import type { MessageBoxOptions } from 'electron'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { homedir, release as osRelease, version as osVersion } from 'node:os'
 import { dirname, join } from 'node:path'
 import { APPEARANCE_KEY, normalizeAppearance } from '@shared/appearance'
 import { CHAT_STREAM_CHANNEL, EVENT_CHANNEL, NAVIGATE_CHANNEL } from '@shared/ipc'
-import type { ChatStreamEvent } from '@shared/chat'
+import { PROVIDER_NAMES, modelOrigins, originOf, type ChatStreamEvent } from '@shared/chat'
 import { openAndMigrate, type Db } from './db'
 import { getSetting, setSetting } from './db/settings'
 import { EventBus } from './events'
@@ -120,11 +121,12 @@ function ocrCommand(): { command: string; args: string[]; cwd: string } {
   return { command: devPython(app.getAppPath()), args: [join(dir, 'main.py')], cwd: dir }
 }
 
-/** 新窗口的共同设置：链接不在应用里打开、只许在自己的页面里跳，然后加载 route 这一页 */
+/** 新窗口的共同设置：不开新窗口、只许在自己的页面里跳，然后加载 route 这一页 */
 function prepareWindow(win: BrowserWindow, route: string) {
-  // 页面里的链接不在应用窗口里打开：http(s) 交给系统浏览器，其他一律不理
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//.test(url)) void shell.openExternal(url)
+  // 页面里没有网页链接，所以新窗口一律不开，地址也不交给系统浏览器：
+  // 地址里可以带数据，交出去就等于把数据送到外面（12-22；以后真要放链接，在主进程里按固定的名单放行）
+  win.webContents.setWindowOpenHandler(() => {
+    log?.warn('page', '拦下了页面打开新窗口的请求')
     return { action: 'deny' }
   })
   win.webContents.on('will-navigate', (event, url) => {
@@ -330,7 +332,8 @@ function boot() {
   const mainDb = db
   const llm = new LlmClient({
     getConfig: () => (SMOKE && llmOverride.config) || readModelConfig(mainDb),
-    getKey: (p) => (SMOKE && llmOverride.keys ? (llmOverride.keys[p] ?? null) : keys.get(p)),
+    // 密钥只发给保存它时的那个服务器（KeyStore 按源核对）
+    getKey: (p, baseUrl) => (SMOKE && llmOverride.keys ? (llmOverride.keys[p] ?? null) : keys.get(p, originOf(baseUrl))),
     // Electron 的 net.fetch 走 Chromium 的网络栈，跟着系统代理
     fetch: net.fetch.bind(net) as unknown as typeof fetch,
     log: llmLog,
@@ -399,6 +402,22 @@ function boot() {
     keys,
     llm,
     onKeysChanged: refreshVlm,
+    // 接口地址要换到别的服务器：用系统对话框问用户（页面里的脚本点不了）。自动跑的启动验证里没有人，当作没确认
+    confirmAddress: async ({ provider, to }) => {
+      if (SMOKE) return false
+      const options: MessageBoxOptions = {
+        type: 'warning',
+        buttons: ['取消', '改成这个地址'],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true,
+        message: `要把${PROVIDER_NAMES[provider]}的接口地址改成这个吗？`,
+        detail: `${new URL(to).href.slice(0, 200)}\n\n改了以后，聊天内容会发到这个地址。原来保存的密钥只发给原来的地址，新地址要重新填密钥。\n\n如果这不是你自己在设置里改的，请点“取消”。`,
+      }
+      const parent = mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() ? mainWindow : null
+      const { response } = parent ? await dialog.showMessageBox(parent, options) : await dialog.showMessageBox(options)
+      return response === 1
+    },
     // 开发版把首字耗时测试的结果直接写进仓库的 evidence/chat/
     latencyFile: app.isPackaged ? null : join(app.getAppPath(), 'evidence', 'chat', 'latency.json'),
     onLatencyProgress: (done, total, lastMs) => broadcastChat({ kind: 'latency', done, total, lastMs }),
@@ -509,7 +528,7 @@ function boot() {
     logDir,
     home: homedir(),
     automated: SMOKE || PROBE || !!ACCEPTANCE_DIR,
-    hasKey: () => keys.status(),
+    hasKey: () => keys.status(modelOrigins(readModelConfig(mainDb))),
     media: () => library.statusList(),
     env: () => ({
       app: app.getVersion(),

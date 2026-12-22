@@ -8,7 +8,7 @@
  *   专属地址，所以地址也能在设置页改。对话 qwen-plus，课表核验 qwen3-vl-plus。
  * 模型改名时用户在设置页改，或者改这里的默认值。
  */
-import type { ModelConfig } from './types'
+import type { ModelConfig, ProviderId } from './types'
 
 export const MODEL_CONFIG_KEY = 'model.config'
 
@@ -32,6 +32,24 @@ export function checkBaseUrl(url: string): string | null {
   if (u.username || u.password) return '接口地址里不能带用户名和密码'
   if (u.search || u.hash) return '接口地址里不能带 ? 或 #'
   return null
+}
+
+/**
+ * 接口地址的「源」：协议 + 主机 + 端口（https://api.deepseek.com/v1 → https://api.deepseek.com）。
+ * 密钥跟着它走：只发给填密钥时的那个源；源变了算换了服务器，要用户确认。地址不合法时是空串。
+ */
+export function originOf(baseUrl: string): string {
+  try {
+    const o = new URL(baseUrl).origin
+    return o === 'null' ? '' : o
+  } catch {
+    return ''
+  }
+}
+
+/** 两家现在的地址各是哪个源 */
+export function modelOrigins(c: ModelConfig): Record<ProviderId, string> {
+  return { deepseek: originOf(c.deepseek.baseUrl), qwen: originOf(c.qwen.baseUrl) }
 }
 
 export function checkModelName(name: string): string | null {

@@ -9,7 +9,10 @@ import {
   DEFAULT_MODEL_CONFIG,
   MODEL_CONFIG_KEY,
   PROVIDERS,
+  PROVIDER_NAMES,
+  modelOrigins,
   normalizeModelConfig,
+  originOf,
   validateModelConfig,
   type LatencyReport,
   type ModelConfig,
@@ -30,9 +33,21 @@ export function readModelConfig(db: Db): ModelConfig {
   return normalizeModelConfig(getSetting(db, MODEL_CONFIG_KEY))
 }
 
+/** 一家的接口地址要从 from 换到 to（换了服务器） */
+export interface AddressChange {
+  provider: ProviderId
+  from: string
+  to: string
+}
+
 export interface ModelServiceOptions {
   db: Db
   keys: Pick<KeyStore, 'set' | 'clear' | 'status' | 'encryptionAvailable'>
+  /**
+   * 接口地址要换到别的服务器时问用户，返回 true 才改。正式环境是系统对话框：页面里的脚本点不了。
+   * 不给这个函数就一律不许换（在同一个服务器上改路径、改回默认地址不用问）。
+   */
+  confirmAddress?: (change: AddressChange) => Promise<boolean>
   llm: Pick<LlmClient, 'chat' | 'firstTokenTimeoutMs'>
   /** 密钥变了（课表 AI 核验要重新接 / 断开） */
   onKeysChanged?: () => void
@@ -48,6 +63,7 @@ export interface ModelServiceOptions {
 export class ModelService {
   private latencyRunning = false
   private toolcheckRunning = false
+  private confirming = false
 
   constructor(private opts: ModelServiceOptions) {}
 
@@ -55,23 +71,50 @@ export class ModelService {
     return {
       config: readModelConfig(this.opts.db),
       defaults: DEFAULT_MODEL_CONFIG,
-      hasKey: this.opts.keys.status(),
+      hasKey: this.opts.keys.status(modelOrigins(readModelConfig(this.opts.db))),
       encryption: this.opts.keys.encryptionAvailable(),
       latencyTest: this.opts.latencyFile !== null,
       toolcheckTest: !!this.opts.toolcheckFile,
     }
   }
 
-  setConfig(config: ModelConfig): ModelConfigView {
+  /**
+   * 存模型名和地址。地址换到别的服务器（源变了，又不是默认地址）要用户确认：以后的聊天内容会发到那里（12-22）。
+   * 密钥不在这里动：它只发给保存时的那个源（KeyStore），地址换了就当作没填，要重新填。
+   */
+  async setConfig(config: ModelConfig): Promise<ModelConfigView> {
     const c = validateModelConfig(config)
+    const old = readModelConfig(this.opts.db)
+    const moved = PROVIDERS.filter((p) => {
+      const to = originOf(c[p].baseUrl)
+      return to !== originOf(old[p].baseUrl) && to !== originOf(DEFAULT_MODEL_CONFIG[p].baseUrl)
+    })
+    if (moved.length) {
+      // 一次只问一个，免得页面里的脚本连着弹一串对话框
+      if (this.confirming) throw new Error('上一次改接口地址还在等确认')
+      this.confirming = true
+      try {
+        for (const p of moved) {
+          const ok = (await this.opts.confirmAddress?.({ provider: p, from: old[p].baseUrl, to: c[p].baseUrl })) === true
+          if (!ok) {
+            this.opts.log?.warn('model', '接口地址没有改：换服务器没有得到确认', { provider: p })
+            throw new Error(`${PROVIDER_NAMES[p]}的接口地址没有改：换到别的服务器要在弹出的对话框里确认`)
+          }
+        }
+      } finally {
+        this.confirming = false
+      }
+    }
     setSetting(this.opts.db, MODEL_CONFIG_KEY, c)
-    this.opts.log?.info('model', '模型设置已保存', { deepseek: c.deepseek.model, qwen: c.qwen.model, vl: c.qwen.vlModel })
+    this.opts.log?.info('model', '模型设置已保存', { deepseek: c.deepseek.model, qwen: c.qwen.model, vl: c.qwen.vlModel, moved: moved.length })
+    // 地址换了，原来的密钥对新地址不算数：课表 AI 核验要跟着断开 / 接上
+    this.opts.onKeysChanged?.()
     return this.view()
   }
 
   setKey(p: ProviderId, key: unknown): ModelConfigView {
     if (!PROVIDERS.includes(p)) throw new Error('没有这个模型服务')
-    this.opts.keys.set(p, key)
+    this.opts.keys.set(p, key, originOf(readModelConfig(this.opts.db)[p].baseUrl))
     this.opts.onKeysChanged?.()
     return this.view()
   }

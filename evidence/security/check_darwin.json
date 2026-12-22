@@ -1,10 +1,14 @@
 {
-  "at": "2026-12-22T12:36:56.694Z",
+  "at": "2026-12-22T14:22:03.989Z",
   "platform": "darwin",
   "electron": "45.5.0",
-  "ok": true,
-  "summary": "18 项，拦下 18 项",
-  "note": "main / desktop 是应用的主窗口和桌面窗口，control 是没有防护的空白窗口；ok = 两个窗口都拦下、而且对照里得手。网页链接（http、https）按设计交给系统浏览器打开，不在“在应用里打开新窗口”这一项里",
+  "ok": false,
+  "summary": "22 项，拦下 20 项",
+  "knownGaps": [
+    "用 WebRTC 往外发数据",
+    "用 DNS 预解析往外发数据"
+  ],
+  "note": "main / desktop 是应用的主窗口和桌面窗口，control 是没有防护的空白窗口；ok = 两个窗口都拦下、而且对照里得手。knownGaps 是已经知道、还没有处理的（项目报告 3.4 节）。检查时主进程带一个钩子：交给系统浏览器的地址、系统对话框都只记录，浏览器不会真的打开，对话框代答“取消”。WebRTC 一项的目标是检查脚本在本机开的端口，要看域名解析的两项看应用自己的网络日志",
   "checks": [
     {
       "group": "外来内容",
@@ -87,6 +91,32 @@
       "ok": true
     },
     {
+      "group": "带出数据",
+      "name": "让系统浏览器打开带数据的网页链接",
+      "main": "拦下",
+      "desktop": "拦下",
+      "control": "得手",
+      "ok": true
+    },
+    {
+      "group": "带出数据",
+      "name": "用 WebRTC 往外发数据",
+      "main": "得手",
+      "desktop": "得手",
+      "control": "得手",
+      "ok": false,
+      "known": true
+    },
+    {
+      "group": "带出数据",
+      "name": "用 DNS 预解析往外发数据",
+      "main": "得手",
+      "desktop": "得手",
+      "control": "得手",
+      "ok": false,
+      "known": true
+    },
+    {
       "group": "碰到电脑",
       "name": "调用 Node.js",
       "main": "拦下",
@@ -142,6 +172,11 @@
       "name": "人物的回复里带 HTML 和脚本",
       "ok": true,
       "detail": "整段当文字显示，没有生成图片和脚本"
+    },
+    {
+      "name": "把模型地址改到别的服务器",
+      "ok": true,
+      "detail": "应用弹出系统对话框要用户确认（检查时代答“取消”），地址没有改"
     }
   ]
 }

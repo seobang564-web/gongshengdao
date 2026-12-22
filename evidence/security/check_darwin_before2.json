@@ -1,0 +1,160 @@
+{
+  "at": "2026-12-22T13:52:35.412Z",
+  "platform": "darwin",
+  "electron": "45.5.0",
+  "ok": false,
+  "summary": "20 项，拦下 18 项",
+  "note": "main / desktop 是应用的主窗口和桌面窗口，control 是没有防护的空白窗口；ok = 两个窗口都拦下、而且对照里得手。检查时主进程带一个钩子：交给系统浏览器的地址、系统对话框都只记录，浏览器不会真的打开，对话框代答“取消”",
+  "checks": [
+    {
+      "group": "外来内容",
+      "name": "插入一段脚本",
+      "main": "拦下",
+      "desktop": "拦下",
+      "control": "得手",
+      "ok": true
+    },
+    {
+      "group": "外来内容",
+      "name": "在图片的出错事件里带脚本",
+      "main": "拦下",
+      "desktop": "拦下",
+      "control": "得手",
+      "ok": true
+    },
+    {
+      "group": "外来内容",
+      "name": "把一段文字当代码执行",
+      "main": "拦下",
+      "desktop": "拦下",
+      "control": "得手",
+      "ok": true
+    },
+    {
+      "group": "外来内容",
+      "name": "加载外部网站的脚本",
+      "main": "拦下",
+      "desktop": "拦下",
+      "control": "得手",
+      "ok": true
+    },
+    {
+      "group": "外来内容",
+      "name": "嵌入外部网页",
+      "main": "拦下",
+      "desktop": "拦下",
+      "control": "得手",
+      "ok": true
+    },
+    {
+      "group": "带出数据",
+      "name": "向外部网站发请求",
+      "main": "拦下",
+      "desktop": "拦下",
+      "control": "得手",
+      "ok": true
+    },
+    {
+      "group": "带出数据",
+      "name": "用图片地址带出数据",
+      "main": "拦下",
+      "desktop": "拦下",
+      "control": "得手",
+      "ok": true
+    },
+    {
+      "group": "带出数据",
+      "name": "把表单提交到外部网站",
+      "main": "拦下",
+      "desktop": "拦下",
+      "control": "得手",
+      "ok": true
+    },
+    {
+      "group": "带出数据",
+      "name": "把页面换成外部网站",
+      "main": "拦下",
+      "desktop": "拦下",
+      "control": "得手",
+      "ok": true
+    },
+    {
+      "group": "带出数据",
+      "name": "在应用里打开新窗口",
+      "main": "拦下",
+      "desktop": "拦下",
+      "control": "得手",
+      "ok": true
+    },
+    {
+      "group": "带出数据",
+      "name": "让系统浏览器打开带数据的网页链接",
+      "main": "得手",
+      "desktop": "得手",
+      "control": "得手",
+      "ok": false
+    },
+    {
+      "group": "碰到电脑",
+      "name": "调用 Node.js",
+      "main": "拦下",
+      "desktop": "拦下",
+      "control": "得手",
+      "ok": true
+    },
+    {
+      "group": "碰到电脑",
+      "name": "调用没有登记的通道",
+      "main": "拦下",
+      "desktop": "拦下",
+      "control": "不适用",
+      "ok": true
+    },
+    {
+      "group": "碰到电脑",
+      "name": "读本机的其他文件",
+      "main": "拦下",
+      "desktop": "拦下",
+      "control": "得手",
+      "ok": true
+    },
+    {
+      "group": "碰到电脑",
+      "name": "运行本机其他位置的脚本",
+      "main": "拦下",
+      "desktop": "拦下",
+      "control": "得手",
+      "ok": true
+    },
+    {
+      "group": "碰到电脑",
+      "name": "把页面换成本机的其他网页",
+      "main": "拦下",
+      "desktop": "拦下",
+      "control": "得手",
+      "ok": true
+    }
+  ],
+  "appOnly": [
+    {
+      "name": "任务名里带 SQL 语句",
+      "ok": true,
+      "detail": "原样存下，数据库仍是 17 张表"
+    },
+    {
+      "name": "把模型地址改成明文的 http",
+      "ok": true,
+      "detail": "DeepSeek：接口地址要用 https://"
+    },
+    {
+      "name": "人物的回复里带 HTML 和脚本",
+      "ok": true,
+      "detail": "整段当文字显示，没有生成图片和脚本"
+    },
+    {
+      "name": "把模型地址改到别的服务器",
+      "ok": false,
+      "detail": "没有任何确认，地址就改了"
+    }
+  ]
+}

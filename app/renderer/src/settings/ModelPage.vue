@@ -78,10 +78,14 @@ async function test(p: ProviderId) {
 
 async function saveConfig() {
   if (!draft.value) return
+  const had = view.value?.hasKey
+  // 地址换到别的服务器时，主进程会先弹系统对话框问一遍，取消了这里收到的是错误
   const v = await run(() => window.gsd.invoke('model:setConfig', draft.value!))
   if (v) {
     set(v)
-    flash('模型设置已保存')
+    // 密钥只发给填它时的那个服务器：地址换了，那一家就变回「未设置」
+    const refill = PROVIDERS.filter((p) => had?.[p] && !v.hasKey[p]).map((p) => PROVIDER_NAMES[p])
+    flash(refill.length ? `模型设置已保存。${refill.join('、')}的地址换了，要重新填密钥` : '模型设置已保存')
   }
 }
 function resetConfig() {
@@ -174,6 +178,7 @@ async function runToolcheck() {
       <details v-if="draft" class="card advanced">
         <summary>高级：模型名和接口地址</summary>
         <p class="role">模型改名了、或者百炼控制台给的是专属地址时改这里。接口要兼容 OpenAI 格式，地址用 https。</p>
+        <p class="role">把地址换到别的服务器时，系统会弹出对话框让你再确认一次；已保存的密钥只发给原来的地址，新地址要重新填密钥。</p>
         <div class="grid">
           <label>DeepSeek 地址<input v-model="draft.deepseek.baseUrl" type="url" spellcheck="false" /></label>
           <label>DeepSeek 模型<input v-model="draft.deepseek.model" spellcheck="false" /></label>
