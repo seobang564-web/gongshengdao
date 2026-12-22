@@ -1,0 +1,58 @@
+{
+ "what": "首页两个视频（背景、站着待机的伊蕾娜）连着看一段。speed = 累计往前走的秒数 ÷ 实际秒数，1 = 原速（来回跳时也会累计，要和 furthestSecond 最远播到第几秒一起看）；seeks = 跳转次数，正常每圈 1 次；seamGapsMs = 每圈最后一帧到下一圈第一帧隔多久，一帧 42 毫秒；windowHidden = 量的途中窗口被藏过的时段；backgroundJumps 只留前 5 条",
+ "platform": "darwin arm64",
+ "at": "2026-12-22T12:09:36.749Z",
+ "playing": {
+  "seconds": 10,
+  "windowHidden": [],
+  "backgroundJumps": [
+   {
+    "atMs": 31,
+    "fromSecond": 0,
+    "toSecond": 0
+   },
+   {
+    "atMs": 63,
+    "fromSecond": 0,
+    "toSecond": 0
+   },
+   {
+    "atMs": 92,
+    "fromSecond": 0,
+    "toSecond": 0
+   },
+   {
+    "atMs": 118,
+    "fromSecond": 0,
+    "toSecond": 0
+   },
+   {
+    "atMs": 150,
+    "fromSecond": 0,
+    "toSecond": 0
+   }
+  ],
+  "videos": [
+   {
+    "file": "bg_night.mp4",
+    "speed": 0.001,
+    "framesPerSecond": 118.7,
+    "dropped": 0,
+    "seeks": 297,
+    "furthestSecond": 0.005,
+    "seamGapsMs": []
+   },
+   {
+    "file": "A1_idle_night.webm",
+    "speed": 0.167,
+    "framesPerSecond": 119.8,
+    "dropped": 0,
+    "seeks": 297,
+    "furthestSecond": 0.06,
+    "seamGapsMs": []
+   }
+  ],
+  "maxFramesApart": 1.44,
+  "framesApartAtEnd": 0.04
+ }
+}

@@ -57,6 +57,7 @@ import { getScheduleConfig } from './db/schedule'
 import { DesktopProbe } from './desktop/probe'
 import { relaunchHistory, startWatchdog, type WatchdogHandle } from './desktop/relaunch'
 import { ReleaseService } from './release'
+import { quitHandler } from './quit'
 import { APP_ID } from '@shared/release'
 import { desktopModeFor, type PopupAnchor, type PopupClosed, type PopupRequest } from '@shared/desktop'
 
@@ -681,26 +682,20 @@ if (!app.requestSingleInstanceLock()) {
     if (app.isReady() && db && !PROBE) openMain('/')
   })
 
-  let quitting = false
-  app.on('before-quit', (event) => {
-    if (quitting) return
-    quitting = true
-    event.preventDefault()
-    log?.info('app', '退出')
-    watchdog?.bye()
-    clearInterval(tickTimer)
-    desktop?.stop()
-    // 先停识别服务再关数据库；停服务最多等 2 秒
-    const stopped = ocr ? ocr.stop().catch(() => {}) : Promise.resolve()
-    void stopped.then(() => {
-      try {
-        db?.close()
-      } catch {
-        // 已经关过了
-      }
-      app.quit()
-    })
-  })
+  app.on(
+    'before-quit',
+    quitHandler({
+      begin: () => {
+        log?.info('app', '退出')
+        watchdog?.bye()
+        clearInterval(tickTimer)
+        desktop?.stop()
+      },
+      stopService: async () => ocr?.stop(),
+      closeDb: () => db?.close(),
+      quit: () => app.quit(),
+    }),
+  )
 }
 
 process.on('uncaughtException', (err) => {

@@ -1,0 +1,139 @@
+{
+ "what": "真的启动应用、只退一次。quitSeconds = 几秒退出，null = 5 秒还没退出（量完强制停掉）；dbClosed = 数据库关好了（没有剩下 -wal 文件）",
+ "service": {
+  "missing": "找不到 Python",
+  "crashed": "崩了正在等重启",
+  "running": "正常运行"
+ },
+ "how": {
+  "sigterm": "系统信号 SIGTERM",
+  "systemQuit": "系统发来的退出（和 Dock 里点退出一样，NSRunningApplication.terminate）",
+  "appQuit": "应用自己调 app.quit()（托盘菜单「退出共生岛」走这条）"
+ },
+ "platform": "darwin arm64",
+ "at": "2026-12-22T12:10:00.893Z",
+ "stuck": 5,
+ "total": 15,
+ "runs": [
+  {
+   "service": "missing",
+   "how": "sigterm",
+   "quitSeconds": null,
+   "exitCode": null,
+   "dbClosed": true,
+   "ocrProcessesLeft": 0
+  },
+  {
+   "service": "crashed",
+   "how": "sigterm",
+   "quitSeconds": null,
+   "exitCode": null,
+   "dbClosed": true,
+   "ocrProcessesLeft": 0
+  },
+  {
+   "service": "running",
+   "how": "sigterm",
+   "quitSeconds": 0.2,
+   "exitCode": 0,
+   "dbClosed": true,
+   "ocrProcessesLeft": 0
+  },
+  {
+   "service": "missing",
+   "how": "systemQuit",
+   "quitSeconds": 1,
+   "exitCode": 0,
+   "dbClosed": true,
+   "ocrProcessesLeft": 0
+  },
+  {
+   "service": "crashed",
+   "how": "systemQuit",
+   "quitSeconds": 0.7,
+   "exitCode": 0,
+   "dbClosed": true,
+   "ocrProcessesLeft": 0
+  },
+  {
+   "service": "running",
+   "how": "systemQuit",
+   "quitSeconds": 0.6,
+   "exitCode": 0,
+   "dbClosed": true,
+   "ocrProcessesLeft": 0
+  },
+  {
+   "service": "missing",
+   "how": "systemQuit",
+   "quitSeconds": null,
+   "exitCode": null,
+   "dbClosed": true,
+   "ocrProcessesLeft": 0
+  },
+  {
+   "service": "crashed",
+   "how": "systemQuit",
+   "quitSeconds": null,
+   "exitCode": null,
+   "dbClosed": true,
+   "ocrProcessesLeft": 0
+  },
+  {
+   "service": "running",
+   "how": "systemQuit",
+   "quitSeconds": 0.3,
+   "exitCode": 0,
+   "dbClosed": true,
+   "ocrProcessesLeft": 0
+  },
+  {
+   "service": "missing",
+   "how": "systemQuit",
+   "quitSeconds": 0.3,
+   "exitCode": 0,
+   "dbClosed": true,
+   "ocrProcessesLeft": 0
+  },
+  {
+   "service": "crashed",
+   "how": "systemQuit",
+   "quitSeconds": null,
+   "exitCode": null,
+   "dbClosed": true,
+   "ocrProcessesLeft": 0
+  },
+  {
+   "service": "running",
+   "how": "systemQuit",
+   "quitSeconds": 0.2,
+   "exitCode": 0,
+   "dbClosed": true,
+   "ocrProcessesLeft": 0
+  },
+  {
+   "service": "missing",
+   "how": "appQuit",
+   "quitSeconds": 0.2,
+   "exitCode": 0,
+   "dbClosed": true,
+   "ocrProcessesLeft": 0
+  },
+  {
+   "service": "crashed",
+   "how": "appQuit",
+   "quitSeconds": 0.1,
+   "exitCode": 0,
+   "dbClosed": true,
+   "ocrProcessesLeft": 0
+  },
+  {
+   "service": "running",
+   "how": "appQuit",
+   "quitSeconds": 0.2,
+   "exitCode": 0,
+   "dbClosed": true,
+   "ocrProcessesLeft": 0
+  }
+ ]
+}

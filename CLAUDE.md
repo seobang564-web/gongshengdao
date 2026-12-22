@@ -26,7 +26,7 @@
 npm run dev         # 开发：热更新
 npm test            # Vitest 全部测试
 npm run typecheck   # 主进程 + 渲染进程类型检查
-npm run smoke       # 构建后真的启动一遍，共 19 项：窗口 / 数据库 / Python 互通 / 课表 / 调课 / 排程 / 待办 / 重排 / 提醒 / 课表导入 / 聊天 / 工具调用 / 记忆 / 桌面窗口 / 播放器 / 一天的流程 / 首次启动向导与验收记录 / 事件 / 日志
+npm run smoke       # 构建后真的启动一遍，共 20 项：窗口 / 数据库 / Python 互通 / 课表 / 调课 / 排程 / 待办 / 重排 / 提醒 / 课表导入 / 聊天 / 工具调用 / 记忆 / 桌面窗口 / 播放器 / 首页视频 / 一天的流程 / 首次启动向导与验收记录 / 事件 / 日志
 npm run evidence:timetable   # 课表测试 + 逐条结果写进 evidence/timetable_core/
 npm run evidence:override    # 调课测试 + SPEC-TM-3 逐步结果写进 evidence/course_override/
 npm run evidence:scheduler   # 排程测试 + SPEC-SC-1 对拍、固定用例、200 组统计写进 evidence/scheduler/
@@ -73,14 +73,14 @@ app/main/        主进程。index.ts 入口；db/ 数据库与迁移；log/ 日
                  tray.ts 托盘；relaunch.ts + watchdog.ts 看门狗；probe.ts 实机验证工具；popup.ts 桌面图标上面的浮层窗口（14 号）
                  player/ 播放器（13 号）：service.ts PlayerService、media.ts 资源库 + gsd-media 协议、acceptance.ts 自动验收；
                  dayflow.ts 一天的日程状态（14 号，DayFlowService，变了发 schedule_state）；
-                 release.ts 首次启动向导的状态、导出验收记录（15 号，ReleaseService）
+                 release.ts 首次启动向导的状态、导出验收记录（15 号，ReleaseService）；quit.ts 退出流程（停识别服务 → 关数据库 → 退出）
 app/preload/     只暴露 window.gsd（invoke / onEvent / onNavigate / onChatStream / onDesktop / pathForFile）
 app/renderer/    Vue 3 页面，一个主窗口：左边栏（我的岛屿 / 今日待办 / 课程表 / 设置）｜中间的页面｜右边的聊天
                  src/pages.ts 页面表；src/pages/ 大栏目的页；src/settings/ 设置里的分页；
                  src/components/ 标志、图标、小枝、草丛、聊天面板、待办卡、任务表单、临时活动表单、重排确认卡片（三行内容在 ProposalRows）、聊天卡片 ChatCard、提醒条；settings/PersonaPage.vue 设置 → 人物（选人物、记忆个数、删除全部记忆、开发版记忆测试）
                  src/timetable.ts、src/todo.ts、src/reschedule.ts、src/reminders.ts、src/chat.ts 页面这头的课表 / 待办 / 重排确认 / 提醒 / 聊天状态
                  pages/DesktopPage.vue 桌面窗口的页（#/desktop：视频、卡片、头顶气泡、帧率叠层）；pages/PopupPage.vue 桌面浮层（#/popup，14 号）；
-                 pages/ImportPage.vue 课表核对页；pages/WelcomePage.vue 首次启动向导（#/welcome，15 号）+ components/ChibiGuide.vue；src/player/ClipPlayer.ts 页面播放器（13 号）；
+                 pages/ImportPage.vue 课表核对页；pages/WelcomePage.vue 首次启动向导（#/welcome，15 号）+ components/ChibiGuide.vue；src/player/ClipPlayer.ts 页面播放器（13 号）、SyncLoop.ts 首页两个视频一起循环；
                  components/GoodnightCard.vue 晚安卡；src/desktop-bubble.ts 头顶气泡；pages/ProbePanel.vue 验证面板（#/probe）；
                  src/desktop-input.ts 鼠标兜底的合成事件；路由 meta.bare 的页不带左边栏和聊天
                  public/local/ 只放本机的素材（头像），不进仓库
@@ -245,7 +245,7 @@ blender/         美术流水线（功能开发不动）
 - 教室：伊蕾娜 B5 循环，老师 T1 每 2–3 圈插一次 T2。木屋按 `flow` 走，B1 学习时 task_done → B6（最多排 5 次，一圈 B1 播一次，14 号改的），机位只在 B1 圈边界换，D2 睡觉由播放器淡入 / 淡出、和 `bg_cabin_late` 同相位。场景之间怎么串见下一节（14 号）。
 - 页面播放器 `app/renderer/src/player/ClipPlayer.ts`：每条轨道（背景、伊蕾娜、老师）三个 `<video>` 轮换，**不用 `loop` 属性**，按 `requestVideoFrameCallback` 的帧号判断播到最后一帧再换到预载好的那个；没准备好就停在最后一帧等（记 `stallMs`）。人物层按 12 号的 `coverFit` 贴到清单的 x / y / w / h。淡入淡出、交叉淡化都按帧号算。暂停 / 电池静态都是停在当前帧。
 - **窗口随时可能被重建**：页面每秒随 `desktop:stats.player` 报进度，新窗口 `player:hello` 时主进程按「最后一次进度 + 过去的时间」估帧接着播（离结尾不到 12 帧就从下一段开始）。主进程重启（看门狗）就是冷启动。
-- 首页（`HomePage.vue`）只是简化版：`player:home` 给当前时段的背景 + A1 两个循环视频，主窗口藏起来时暂停，不跑状态机。
+- 首页（`HomePage.vue`）只是简化版：`player:home` 给当前时段的背景 + A1 两个视频循环播，主窗口藏起来时暂停，不跑状态机。两个视频由 `src/player/SyncLoop.ts` 管：开头、每圈接缝、窗口回来时先跳到同一处，都能播了再一起播。别改成各自 `loop`（会越差越多），也别在 `canplay` / `canplaythrough` 里跳转（跳完又会触发，原来就这样一直停在第 0 秒，12-22 修）；smoke 的 home 一项查它。
 - 自动验收也能不开主窗口跑：`npm run evidence:player -- --real`（Mac）、测试包的 `4-player-acceptance.bat`（Windows）；这时**不管电池**（笔记本拔了电源会变静态，测不了播放），被挡住照样暂停；`GSD_PLAYER_ACCEPTANCE_RATE=2` 倍速跑只用来查问题。smoke 的桌面窗口也不管电池。
 - 调试：设置 →「桌面播放器」（只在开发版或 `GSD_DESKTOP_DEBUG=1` 时出现）可以触发事件、强制时段、切场景、播任意片段、倍速，「自动验收」按 SPEC-DS-9 / DS-2 / DS-3 走一遍写 JSON（`app/main/player/acceptance.ts`）；「导出播放记录」写最近的片段历史和背景每圈统计。
 - 页面里视频的 z-index 只在播放器的容器（`.layers`，`isolation: isolate`）里比；桌面上要盖在视频上面的东西（待办卡、帧率、头顶气泡）放容器外面。smoke 的 player 一项会查卡片是不是在视频上面。
@@ -276,6 +276,7 @@ blender/         美术流水线（功能开发不动）
 - 协议是标准输入输出上的 JSON Lines，见 `services/ocr/rpc.py` 开头。加方法：在 Python 里 `@method("名字")`，主进程用 `ocr.request('名字', 参数)`。
 - 标准输出只走协议，Python 里的 `print` 和第三方库的输出都会进日志，不会搞乱协议。
 - 识别服务起不来不能影响课表和待办（SPEC-0-4）。
+- 退出走 `app/main/quit.ts`（12-22）：停识别服务 → 关数据库 → 用 `setImmediate` 隔一轮事件循环再 `app.quit()`。在 `before-quit` 里收尾完直接调 `app.quit()`（写在 `then` 里也一样）可能跟着那一次一起被拦下：没有识别服务进程要等时，应用会卡在「窗口没了、数据库关了、进程还在」。退出时要多做一步，加在 `index.ts` 传给 `quitHandler` 的 `begin` 里。
 
 ### 测试
 - 逻辑写在**不引用 `electron`** 的模块里（像 `db/`、`log/`、`events.ts`、`ocr-bridge.ts` 那样，路径和依赖从参数传进来），这样 Vitest 能直接测。只有 `index.ts`、`ipc.ts`、`smoke.ts` 这类接线的文件，和 `desktop/` 里管窗口、托盘的那几个（`host` / `index` / `forwarder` / `monitor` / `popup` / `probe` / `tray`）引用 `electron`。

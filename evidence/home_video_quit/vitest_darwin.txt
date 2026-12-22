@@ -1,0 +1,25 @@
+
+ RUN  v5.1.2 <仓库>
+
+ ✓ tests/quit.test.ts > 退一次就退得掉，数据库先关好 > 找不到 Python / 服务程序 30ms
+ ✓ tests/sync-loop.test.ts > 开头 > 一个先好了要等另一个，都好了一起播，一次都不用跳 136ms
+ ✓ tests/sync-loop.test.ts > 开头 > 播起来以后再来多少次 canplay 都不跳回开头 138ms
+ ✓ tests/sync-loop.test.ts > 开头 > 换了时段（新的一对视频）重新对齐，旧的那一对再来事件也没有影响 0ms
+ ✓ tests/sync-loop.test.ts > 开头 > 只有背景（没有人物层）也照样播 1ms
+ ✓ tests/sync-loop.test.ts > 转圈 > 先播完的停在最后一帧等，都播完了一起从头播；每圈只跳一次 2ms
+ ✓ tests/sync-loop.test.ts > 窗口藏起来 > 藏起来就停，回来从停下的地方一起接着播，有差的也对齐 4ms
+ ✓ tests/sync-loop.test.ts > 窗口藏起来 > 藏着的时候加载好了、跳转完了都不播，回来才播 1ms
+ ✓ tests/sync-loop.test.ts > 窗口藏起来 > 刚好在接缝上藏起来（一个播完了、一个还差一点），回来一起从头播 3ms
+ ✓ tests/sync-loop.test.ts > 视频坏了 > 人物层加载失败：背景照样播、照样转圈 0ms
+ ✓ tests/sync-loop.test.ts > 视频坏了 > 两个都坏了：什么都不做，也不报错 8ms
+ ✓ tests/quit.test.ts > 退一次就退得掉，数据库先关好 > 崩了正在等重启 312ms
+ ✓ tests/quit.test.ts > 退一次就退得掉，数据库先关好 > 正常运行 497ms
+ ✓ tests/quit.test.ts > 退一次就退得掉，数据库先关好 > 停服务出错、数据库已经关过：照样退 6ms
+ ✓ tests/quit.test.ts > 退一次就退得掉，数据库先关好 > 等服务停的时候又点了一次退出：不再等，直接退 29ms
+ ✓ tests/quit.test.ts > 假 app 能重现原来的问题 > 停完服务直接调 quit()（原来的写法）：没有服务进程时这一次被吞掉，要退第二次 76ms
+
+ Test Files  2 passed (2)
+      Tests  16 passed (16)
+   Start at  21:14:57
+   Duration  1.93s (tests 64%, import 28%, transform 7%, worker 1%)
+

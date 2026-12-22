@@ -37,6 +37,8 @@
  *   player        播放器（13 号分支）：有岛屿视频时，再开一个桌面窗口 → 页面报 started（冷启动的待机片段）→ 2 倍速、强制早上 →
  *                 假 task_done → 依次播 B3_cheer、A1_idle → 窗口改成 1000×800（不是 16:9）→ 人物层矩形 = 清单里的 x / y / w / h
  *                 按 cover 换算（误差 ≤ 1 px）→ 背景每秒有帧。没有视频时跳过
+ *   home          首页的岛屿画面（12-22）：有岛屿视频时打开首页 → 两个视频按原速往前走、不往回跳、互相差不超过 2 帧 →
+ *                 藏起主窗口就停 → 显示回来从停下的地方接着播 → 转过一圈还同步。player 一项只看桌面窗口，管不到这里
  *   dayflow       一天的流程（14 号分支）：强制日程为「睡觉」→ 桌面卡片换成晚安卡；卡片换到左下角；「整个写完了吗」和点人物的
  *                 输入条弹在浮层窗口里；假的聊天流显示在人物头顶的气泡里
  *   release       首次启动向导（15 号分支）：自动跑的模式下不自动弹 → 手动打开 #/welcome 一步步点「下一步」走完 6 步 → 点「完成」→
@@ -1222,6 +1224,67 @@ export async function runSmoke(ctx: SmokeContext): Promise<void> {
       player.debug({ kind: 'flow', on: true })
       ctx.desktop.stop()
     }
+  })
+
+  // 首页的两个视频（SyncLoop）。原来一直跳回开头，画面停在第 0 秒，而 player 一项只看桌面窗口，没查出来（12-22）
+  await check('home', async () => {
+    const media = ctx.player.home()
+    if (!media) return { skipped: '这台电脑上没有岛屿视频（设置 → 资源目录），跳过' }
+    const count = media.overlay ? 2 : 1
+    const js = <T>(code: string) => win.webContents.executeJavaScript(code, true) as Promise<T>
+    /** 在页面里连着看 ms 毫秒：每个视频的速度、每秒帧数、跳转次数，两个之间最多差几帧 */
+    const watchVideos = (ms: number) =>
+      js<{ at: number[]; speed: number[]; fps: number[]; seeks: number[]; apart: number }>(`(async () => {
+        const vs = [...document.querySelectorAll('[data-smoke="home-video"]')]
+        const frames = () => vs.map((v) => v.getVideoPlaybackQuality().totalVideoFrames)
+        const seeks = vs.map(() => 0)
+        const onSeek = vs.map((v, i) => () => seeks[i]++)
+        vs.forEach((v, i) => v.addEventListener('seeking', onSeek[i]))
+        const t0 = performance.now(), from = vs.map((v) => v.currentTime), f0 = frames()
+        let apart = 0
+        while (performance.now() - t0 < ${ms}) {
+          await new Promise((r) => requestAnimationFrame(r))
+          apart = Math.max(apart, ...vs.map((v) => Math.abs(v.currentTime - vs[0].currentTime) * 24))
+        }
+        const s = (performance.now() - t0) / 1000, f1 = frames()
+        vs.forEach((v, i) => v.removeEventListener('seeking', onSeek[i]))
+        const r2 = (x) => Math.round(x * 100) / 100
+        return { at: vs.map((v) => r2(v.currentTime)), speed: vs.map((v, i) => r2((v.currentTime - from[i]) / s)), fps: f1.map((n, i) => r2((n - f0[i]) / s)), seeks, apart: r2(apart) }
+      })()`)
+    const smooth = (r: Awaited<ReturnType<typeof watchVideos>>, when: string) => {
+      const bad = r.speed.length !== count || r.speed.some((x) => x < 0.9 || x > 1.1) || r.fps.some((x) => x < 18) || r.seeks.some((x) => x > 0) || r.apart > 2
+      if (bad) throw new Error(`${when}首页视频播得不对（速度应约 1.0、约 24 帧/秒、不跳转、相差 ≤ 2 帧）：${JSON.stringify(r)}`)
+      return r
+    }
+    // 先离开再打开：每次打开都是新的 <video>
+    await js(`location.hash = '#/settings/diag'`)
+    await waitInPage(win, `!document.querySelector('.scene')`, 5_000)
+    await js(`location.hash = '#/'`)
+    // 等播起来；一直播不起来也往下量，报错里才有数字
+    await waitInPage(win, `(() => { const vs = [...document.querySelectorAll('[data-smoke="home-video"]')]; return vs.length === ${count} && vs.every((v) => v.currentTime > 0.2) })()`, 5_000).catch(() => {})
+    const playing = smooth(await watchVideos(2_000), '')
+    // 藏起来：停住不动；回来：从停下的地方接着播
+    win.hide()
+    let hidden: { visibility: string; paused: boolean[]; at: number[] }
+    try {
+      await sleep(500)
+      hidden = await js(
+        `(() => { const vs = [...document.querySelectorAll('[data-smoke="home-video"]')]; return { visibility: document.visibilityState, paused: vs.map((v) => v.paused), at: vs.map((v) => v.currentTime) } })()`,
+      )
+    } finally {
+      win.showInactive()
+    }
+    if (hidden.visibility !== 'hidden' || !hidden.paused.every(Boolean)) throw new Error(`主窗口藏起来了，首页视频没停：${JSON.stringify(hidden)}`)
+    await sleep(500)
+    const back = smooth(await watchVideos(500), '窗口回来以后')
+    if (back.at.some((t, i) => t < hidden.at[i] || t > hidden.at[i] + 1.5)) throw new Error(`窗口回来以后不是接着播：停在 ${hidden.at.join('、')} 秒，1 秒后在 ${back.at.join('、')} 秒`)
+    // 跳到快结尾的地方，看转过一圈
+    await js(`document.querySelectorAll('[data-smoke="home-video"]').forEach((v) => (v.currentTime = v.duration - 0.5))`)
+    await waitInPage(win, `[...document.querySelectorAll('[data-smoke="home-video"]')].every((v) => v.currentTime > 0.2 && v.currentTime < 4)`, 5_000)
+    const looped = smooth(await watchVideos(500), '转过一圈以后')
+    // 离开首页，别在后面几项检查时还放着两个视频
+    await js(`location.hash = '#/settings/diag'`)
+    return { time: media.time, playing, hiddenAt: hidden.at.map((t) => Math.round(t * 100) / 100), back, looped }
   })
 
   // 14 号：日程状态 → 晚安卡、卡片换角、浮层窗口（确认框、输入条）、头顶气泡（假的聊天流）

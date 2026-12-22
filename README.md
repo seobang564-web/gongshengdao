@@ -26,7 +26,7 @@
 - 识别服务：Python（OpenCV 切格 + RapidOCR / ONNX Runtime；记忆向量用本地 bge-small-zh-v1.5），标准输入输出上的 JSON Lines 通信，安装包里用 PyInstaller 打成独立程序
 - 模型：DeepSeek / 通义千问（OpenAI 兼容接口，流式）
 - 美术：Blender 5.2 全脚本化（无界面运行），EEVEE 预渲染，人物层透明 VP9 WebM
-- 测试：Vitest + Python unittest + 真的启动应用的 smoke（19 项）+ 各分支的证据脚本
+- 测试：Vitest + Python unittest + 真的启动应用的 smoke（20 项）+ 各分支的证据脚本
 
 ## 目录
 ```

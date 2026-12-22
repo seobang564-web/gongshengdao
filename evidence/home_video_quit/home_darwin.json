@@ -1,0 +1,173 @@
+{
+ "what": "首页两个视频（背景、站着待机的伊蕾娜）连着看一段。speed = 累计往前走的秒数 ÷ 实际秒数，1 = 原速（来回跳时也会累计，要和 furthestSecond 最远播到第几秒一起看）；seeks = 跳转次数，正常每圈 1 次；seamGapsMs = 每圈最后一帧到下一圈第一帧隔多久，一帧 42 毫秒；windowHidden = 量的途中窗口被藏过的时段；backgroundJumps 只留前 5 条",
+ "platform": "darwin arm64",
+ "at": "2026-12-22T12:07:53.746Z",
+ "playing": {
+  "seconds": 42,
+  "windowHidden": [],
+  "backgroundJumps": [
+   {
+    "atMs": 6581,
+    "fromSecond": 8,
+    "toSecond": 0
+   },
+   {
+    "atMs": 14613,
+    "fromSecond": 7.99,
+    "toSecond": 0
+   },
+   {
+    "atMs": 22648,
+    "fromSecond": 7.98,
+    "toSecond": 0
+   },
+   {
+    "atMs": 30679,
+    "fromSecond": 7.99,
+    "toSecond": 0
+   },
+   {
+    "atMs": 38712,
+    "fromSecond": 7.98,
+    "toSecond": 0
+   }
+  ],
+  "videos": [
+   {
+    "file": "bg_night.mp4",
+    "speed": 0.995,
+    "framesPerSecond": 23.9,
+    "dropped": 1,
+    "seeks": 5,
+    "furthestSecond": 7.996,
+    "seamGapsMs": [
+     58,
+     69,
+     75,
+     65,
+     100
+    ]
+   },
+   {
+    "file": "A1_idle_night.webm",
+    "speed": 0.995,
+    "framesPerSecond": 23.9,
+    "dropped": 1,
+    "seeks": 5,
+    "furthestSecond": 7.996,
+    "seamGapsMs": [
+     46,
+     55,
+     63,
+     54,
+     100
+    ]
+   }
+  ],
+  "maxFramesApart": 0,
+  "framesApartAtEnd": 0
+ },
+ "timeChange": [
+  {
+   "to": "morning",
+   "firstSeenAtSecond": [
+    0.01,
+    0.01
+   ],
+   "seconds": 2.5,
+   "windowHidden": [],
+   "backgroundJumps": [],
+   "videos": [
+    {
+     "file": "bg_morning.mp4",
+     "speed": 1,
+     "framesPerSecond": 24.2,
+     "dropped": 0,
+     "seeks": 0,
+     "furthestSecond": 2.539,
+     "seamGapsMs": []
+    },
+    {
+     "file": "A1_idle_morning.webm",
+     "speed": 1,
+     "framesPerSecond": 24.2,
+     "dropped": 0,
+     "seeks": 0,
+     "furthestSecond": 2.539,
+     "seamGapsMs": []
+    }
+   ],
+   "maxFramesApart": 0,
+   "framesApartAtEnd": 0
+  },
+  {
+   "to": "noon",
+   "firstSeenAtSecond": [
+    0.04,
+    0.04
+   ],
+   "seconds": 2.5,
+   "windowHidden": [],
+   "backgroundJumps": [],
+   "videos": [
+    {
+     "file": "bg_noon.mp4",
+     "speed": 1,
+     "framesPerSecond": 23.9,
+     "dropped": 0,
+     "seeks": 0,
+     "furthestSecond": 2.553,
+     "seamGapsMs": []
+    },
+    {
+     "file": "A1_idle_noon.webm",
+     "speed": 1,
+     "framesPerSecond": 24.3,
+     "dropped": 0,
+     "seeks": 0,
+     "furthestSecond": 2.553,
+     "seamGapsMs": []
+    }
+   ],
+   "maxFramesApart": 0,
+   "framesApartAtEnd": 0
+  }
+ ],
+ "hidden20s": {
+  "what": "主窗口藏 20 秒再显示：藏着时停在原地，回来从停下的地方一起接着播",
+  "whenHidden": {
+   "visible": false,
+   "at": [
+    1.022,
+    1.022
+   ],
+   "paused": [
+    true,
+    true
+   ]
+  },
+  "after20s": {
+   "visible": false,
+   "at": [
+    1.022,
+    1.022
+   ],
+   "paused": [
+    true,
+    true
+   ]
+  },
+  "back": {
+   "startedAfterMs": 204,
+   "at": [
+    3.058,
+    3.058
+   ],
+   "speed": [
+    1,
+    1
+   ],
+   "maxFramesApart": 0
+  }
+ }
+}

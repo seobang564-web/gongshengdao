@@ -5,7 +5,7 @@
  * 现在接上的：日期（跨天自动变）、岛屿画面全屏、两个按钮的跳转、今日安排里的课（课表，2 号分支）
  * 和今天排好的任务阶段（排程，4、5 号分支；勾选在「今日待办」里）。
  * 岛屿画面（13 号分支）：当前时段的背景 + 站着待机的伊蕾娜（player:home），简单循环播放，不跑状态机
- * （完整的在桌面上）；主窗口藏起来、最小化时暂停。没有视频时是夜景静帧。
+ * （完整的在桌面上）；两个视频怎么保持同步见 player/SyncLoop.ts；主窗口藏起来、最小化时暂停。没有视频时是夜景静帧。
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import islandNight from '../assets/island_night.jpg'
@@ -14,6 +14,7 @@ import LeafSprig from '../components/LeafSprig.vue'
 import ReminderBar from '../components/ReminderBar.vue'
 import { minClock } from '@shared/schedule'
 import type { HomeMedia, IslandTime } from '@shared/player'
+import { SyncLoop } from '../player/SyncLoop'
 import { timetableVersion, today as todayStr } from '../timetable'
 import { ensureTodo, reloadTodo, todayView } from '../todo'
 
@@ -103,30 +104,22 @@ async function loadHome() {
     home.value = null
   }
 }
-/** 两个视频一起从头开始，保持同相位（都是 192 帧） */
-function syncStart() {
-  const vs = [bgVideo.value, charVideo.value].filter((v): v is HTMLVideoElement => !!v)
-  if (vs.some((v) => v.readyState < 3)) return
-  for (const v of vs) v.currentTime = 0
-  applyVisible()
-}
-function applyVisible() {
-  for (const v of [bgVideo.value, charVideo.value]) {
-    if (!v) continue
-    if (document.visibilityState === 'visible') void v.play().catch(() => {})
-    else v.pause()
-  }
-}
+// 两个视频都是 192 帧，一直同步着播；换了时段两个 <video> 都重建（见模板的 :key），重新对齐
+const sync = new SyncLoop(() => document.visibilityState === 'visible')
+watch([bgVideo, charVideo], (els) => sync.use(els.filter((v) => v !== null)), { flush: 'post' })
+const step = () => sync.step()
+const videoEvents = { canplay: step, seeked: step, ended: step, error: step }
+const onVisibility = () => sync.visibilityChanged()
 let homeTimer: number | undefined
 onMounted(() => {
   void loadHome()
   // 时段变了（11 点、17 点）换视频；视频目录改了也跟着变
   homeTimer = window.setInterval(() => void loadHome(), 60_000)
-  document.addEventListener('visibilitychange', applyVisible)
+  document.addEventListener('visibilitychange', onVisibility)
 })
 onBeforeUnmount(() => {
   window.clearInterval(homeTimer)
-  document.removeEventListener('visibilitychange', applyVisible)
+  document.removeEventListener('visibilitychange', onVisibility)
 })
 </script>
 
@@ -144,9 +137,9 @@ onBeforeUnmount(() => {
     </header>
 
     <figure ref="scene" class="scene">
-      <div v-if="home" :key="home.bg" class="frame" role="img" :aria-label="`岛屿${HOME_TIME[home.time]}：木屋、石板小路、篝火和拱桥`">
-        <video ref="bgVideo" :src="home.bg" muted loop playsinline preload="auto" @canplaythrough="syncStart"></video>
-        <video v-if="home.overlay" ref="charVideo" class="char" :src="home.overlay.src" :style="overlayStyle" muted loop playsinline preload="auto" @canplaythrough="syncStart"></video>
+      <div v-if="home" :key="`${home.bg}|${home.overlay?.src}`" class="frame" role="img" :aria-label="`岛屿${HOME_TIME[home.time]}：木屋、石板小路、篝火和拱桥`">
+        <video ref="bgVideo" :src="home.bg" muted playsinline preload="auto" data-smoke="home-video" v-on="videoEvents"></video>
+        <video v-if="home.overlay" ref="charVideo" class="char" :src="home.overlay.src" :style="overlayStyle" muted playsinline preload="auto" data-smoke="home-video" v-on="videoEvents"></video>
       </div>
       <img v-else :src="islandNight" alt="岛屿夜景：亮着灯的木屋、石板小路、篝火和拱桥" />
       <figcaption><AppIcon name="image" />岛屿{{ home ? HOME_TIME[home.time] : '夜景' }}</figcaption>
