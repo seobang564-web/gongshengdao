@@ -2,7 +2,7 @@
  * 注册渲染进程能调的 IPC 通道（通道表在 app/shared/ipc.ts）。
  * 只接受自己窗口发来的调用：页面是本地文件（或开发时的本地开发服务器），别的来源一律拒绝。
  */
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, type IpcMainInvokeEvent } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme } from 'electron'
 import { APPEARANCE_KEY, normalizeAppearance } from '@shared/appearance'
 import type { IpcChannel, IpcInvokeMap } from '@shared/ipc'
 import type { Db } from './db'
@@ -69,8 +69,8 @@ export interface IpcContext {
   memory: MemoryService
   /** 记忆测试（开发版才有，结果写 evidence/memory/real_run.json） */
   memcheck?: (() => Promise<MemcheckReport>) | null
-  /** 开发时渲染进程的地址（electron-vite 的开发服务器）；打包后是 undefined */
-  devUrl: string | undefined
+  /** 这个地址是不是应用自己的页面（own-page.ts）；别的网页发来的调用一律不理 */
+  ownPage: (url: string) => boolean
   /** 桌面窗口（12 号）；启动验证模式下没有 */
   desktop: DesktopIpc | null
   /** 播放器与视频目录（13 号） */
@@ -83,19 +83,13 @@ export interface IpcContext {
 
 const MAX_KEY_LENGTH = 100
 
-function fromOurWindow(event: IpcMainInvokeEvent, devUrl: string | undefined): boolean {
-  const url = event.senderFrame?.url ?? ''
-  if (url.startsWith('file://')) return true
-  return devUrl !== undefined && url.startsWith(devUrl)
-}
-
 export function registerIpc(ctx: IpcContext): void {
   function handle<C extends IpcChannel>(
     channel: C,
     fn: (...args: IpcInvokeMap[C]['args']) => IpcInvokeMap[C]['result'] | Promise<IpcInvokeMap[C]['result']>,
   ) {
     ipcMain.handle(channel, (event, ...args) => {
-      if (!fromOurWindow(event, ctx.devUrl)) {
+      if (!ctx.ownPage(event.senderFrame?.url ?? '')) {
         ctx.log.warn('ipc', '拒绝了一个不是自己窗口发来的调用', { channel })
         throw new Error('不允许的调用来源')
       }

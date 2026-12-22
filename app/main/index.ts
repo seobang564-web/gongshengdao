@@ -27,6 +27,7 @@ import { openAndMigrate, type Db } from './db'
 import { getSetting, setSetting } from './db/settings'
 import { EventBus } from './events'
 import { registerIpc } from './ipc'
+import { isFileIn, isOwnPage } from './own-page'
 import { createLogger, type Logger } from './log/logger'
 import { OcrBridge } from './ocr-bridge'
 import { devPython } from './ocr-python'
@@ -70,6 +71,8 @@ const ACCEPTANCE_DIR =
     : (process.env.GSD_PLAYER_ACCEPTANCE ?? (process.argv.includes('--player-acceptance') ? join(app.getPath('desktop'), '共生岛播放器验证') : null))
 const DEV_URL = process.env.ELECTRON_RENDERER_URL
 const PRELOAD = join(__dirname, '../preload/index.js')
+/** 页面文件所在的目录；页面只能读这里面的本机文件（own-page.ts） */
+const RENDERER_DIR = join(__dirname, '../renderer')
 
 if (process.env.GSD_USER_DATA) app.setPath('userData', process.env.GSD_USER_DATA)
 // Windows 系统通知认 AppUserModelID：和安装包（electron-builder.yml 的 appId）、开始菜单快捷方式是同一个，通知才显示「共生岛」（15 号）
@@ -125,12 +128,11 @@ function prepareWindow(win: BrowserWindow, route: string) {
     return { action: 'deny' }
   })
   win.webContents.on('will-navigate', (event, url) => {
-    const own = DEV_URL ? url.startsWith(DEV_URL) : url.startsWith('file://')
-    if (!own) event.preventDefault()
+    if (!isOwnPage(RENDERER_DIR, url, DEV_URL)) event.preventDefault()
   })
   const hash = route === '/' ? '' : route
   if (DEV_URL) void win.loadURL(hash ? `${DEV_URL}#${hash}` : DEV_URL)
-  else void win.loadFile(join(__dirname, '../renderer/index.html'), hash ? { hash } : undefined)
+  else void win.loadFile(join(RENDERER_DIR, 'index.html'), hash ? { hash } : undefined)
 }
 
 /** 打开主窗口并跳到某一页（托盘、桌面卡片、全局快捷键、点系统通知都走这里） */
@@ -199,6 +201,12 @@ function boot() {
   nativeTheme.themeSource = normalizeAppearance(getSetting(db, APPEARANCE_KEY)).theme
 
   const mainLog = log
+  // 页面用 file:// 打开，Electron 默认让它读本机任意文件；这里只放行页面目录里的（own-page.ts）
+  session.defaultSession.webRequest.onBeforeRequest({ urls: ['file:///*'] }, (request, done) => {
+    const ok = isFileIn(RENDERER_DIR, request.url)
+    if (!ok) mainLog.warn('page', '拦下了页面读本机其他文件的请求', { type: request.resourceType })
+    done({ cancel: !ok })
+  })
   const bus = new EventBus((err, event) => mainLog.error('event', '订阅者处理事件时出错', { type: event.type, err }))
   // 所有事件广播给所有窗口；日志里只记是哪种事件
   bus.onAny((event) => {
@@ -575,7 +583,7 @@ function boot() {
     popupResize: (h: number) => desktop?.popup.resize(h),
     popupDone: (r: PopupClosed['result']) => desktop?.popup.done(r),
   }
-  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, chat, models, memory, memcheck, devUrl: DEV_URL, desktop: desktopIpc, player: playerIpc, dayflow: day, release: releaseIpc })
+  registerIpc({ db, dbPath, logDir, log, ocr, todo, reschedule, reminders, importer, chat, models, memory, memcheck, ownPage: (url) => isOwnPage(RENDERER_DIR, url, DEV_URL), desktop: desktopIpc, player: playerIpc, dayflow: day, release: releaseIpc })
   // 自动验收时不开主窗口：别挡住桌面窗口（被挡住会暂停）
   if (!PROBE && !ACCEPTANCE_DIR) mainWindow = createMainWindow()
 
