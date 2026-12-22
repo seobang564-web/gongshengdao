@@ -74,5 +74,5 @@
 | 编号 | 任务 | 验证 | 分支 | 状态 |
 |---|---|---|---|---|
 | T-P5-01 | Windows 安装包（electron-builder + PyInstaller）、首次启动向导 | SPEC-DL-1 | 15 release | ✅ 未签名 NSIS 安装包（`cn.gongshengdao.app`，可选安装目录，不带视频）、PyInstaller 打的识别服务带 RapidOCR 模型，bge 模型另放在安装包的 resources 里；首次启动向导（欢迎 → 视频目录 → 学期 → 作息 → 模型密钥 → 导入课表 → 完成，Q 版小魔女陪着讲）；Windows 11 测试机安装 / 启动检查 19/19 / 卸载都通过（`evidence/release/windows_20261216_install/`） |
-| T-P5-02 | 按验收规约逐条测试并补齐证据（含断网、抓包、断主模型） | SPEC-0-1～0-4 | 15 release | ✅ 38 条：37 ✅、1 🟡（DL-3 报告等模板；用户 12-21 定删掉 DS-7、DS-1 只测 Windows 11；12-22 把没测过的范围从需求和规约里拿掉，ADR-011），汇总在 `evidence/release/验收总表.md`；Windows 抓包（12-18，NetLog + 进程连接采样）、主模型密钥失效切换、拔网线断网（12-21）都通过；顺带修了资源管理器重启的崩溃 |
-| T-P5-03 | 演示流程与项目报告 | SPEC-DL-2/3 | 15 release | 🟡 完整演示 12-21 Windows 实机一次走通（导入课表 → 桌面卡勾选 → 人物欢呼，`evidence/release/windows_20261221_onsite/`）；项目报告等用户给模板 |
+| T-P5-02 | 按验收规约逐条测试并补齐证据（含断网、抓包、断主模型） | SPEC-0-1～0-4 | 15 release | ✅ 38 条全部 ✅（用户 12-21 定删掉 DS-7、DS-1 只测 Windows 11；12-22 把没测过的范围从需求和规约里拿掉，ADR-011），汇总在 `evidence/release/验收总表.md`；Windows 抓包（12-18，NetLog + 进程连接采样）、主模型密钥失效切换、拔网线断网（12-21）都通过；顺带修了资源管理器重启的崩溃 |
+| T-P5-03 | 演示流程与项目报告 | SPEC-DL-2/3 | 15 release | ✅ 完整演示 12-21 Windows 实机一次走通（导入课表 → 桌面卡勾选 → 人物欢呼，`evidence/release/windows_20261221_onsite/`）；项目报告 12-22 写完，用户确认定稿（`docs/06_报告/共生岛项目报告.docx`） |
