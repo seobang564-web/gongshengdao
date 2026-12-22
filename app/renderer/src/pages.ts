@@ -1,8 +1,7 @@
 /**
  * 窗口里有哪些页：左边栏的四个大栏目，和「设置」里面的各个分页。
  *
- * 设置里还没做的分页先显示空壳：标题 + 说明这一页由哪个分支来做（编号和名字见 docs/05_Global_Plan_Tasks/功能分支.md）。
- * 某个分支做到自己那一页时：写好组件，把这里对应一项的 component 换成它，删掉 branch / todo。
+ * 设置里要加一个分页：写好组件，在 SETTINGS_PAGES 里加一项（路由和设置页顶上的标签都从这张表来）。
  */
 import type { Component } from 'vue'
 import type { IconName } from './components/AppIcon.vue'
@@ -26,10 +25,8 @@ export interface SettingsPage {
   path: string
   title: string
   summary: string
-  /** 页面组件；不写就显示空壳 */
-  component?: () => Promise<Component>
-  branch?: string
-  todo?: string[]
+  /** 页面组件（按需加载） */
+  component: () => Promise<Component>
   /** 只在开发版 / GSD_DESKTOP_DEBUG=1 时显示（看 player:status 的 debug） */
   debugOnly?: boolean
 }
@@ -99,7 +96,7 @@ export const SETTINGS_PAGES: SettingsPage[] = [
   {
     path: 'diag',
     title: '诊断',
-    summary: '应用骨架是否正常：版本、数据库、识别服务、事件。',
+    summary: '应用是否正常：版本、数据库、识别服务、事件；导出验收记录。',
     component: () => import('./settings/DiagPage.vue'),
   },
 ]

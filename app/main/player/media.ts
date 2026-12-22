@@ -3,7 +3,7 @@
  * 页面通过 gsd-media://<场景>/<文件名> 读，主进程只给该场景目录里的文件（只认文件名，不认路径），支持 Range。
  *
  * 每个场景的目录按顺序找第一个存在的：
- *   1 设置 → 桌面视频 里选的（settings 的 media.config）
+ *   1 设置 → 资源目录 里选的（settings 的 media.config）
  *   2 环境变量 GSD_MEDIA_DIR：它下面的 island / classroom / cabin 子目录；它本身就是岛屿目录（有 clips_*.json）时当岛屿用
  *   3 默认：Windows D:\gsd_island\output\video、D:\gsd_classroom_v2\output\video、D:\gsd_cabin\output\video；
  *     Mac ~/Desktop/共生岛/视频/{island,classroom,cabin}

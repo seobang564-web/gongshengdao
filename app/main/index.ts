@@ -662,7 +662,8 @@ if (!app.requestSingleInstanceLock()) {
     .whenReady()
     .then(boot)
     .catch((e: unknown) => {
-      // 数据库打不开、迁移失败这类问题：告诉用户原因然后退出，不带着半个状态继续跑
+      // 数据库打不开、迁移失败这类问题：告诉用户原因然后退出，不带着半个状态继续跑。
+      // 这里用 app.exit 没问题：看门狗要等桌面窗口起来以后才启动（startWatchdogIfNeeded），这时还没有它，不会被当成崩溃重启
       const err = e instanceof Error ? e : new Error(String(e))
       log?.error('app', '启动失败', { err })
       if (SMOKE) console.error(err.stack ?? err.message)

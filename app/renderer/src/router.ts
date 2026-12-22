@@ -4,12 +4,10 @@ import { DEFAULT_SETTINGS_PATH, SETTINGS_PAGES } from './pages'
 import HomePage from './pages/HomePage.vue'
 import TimetablePage from './pages/TimetablePage.vue'
 import TodoPage from './pages/TodoPage.vue'
-import PlaceholderPage from './settings/PlaceholderPage.vue'
 
 const settingsChildren: RouteRecordRaw[] = SETTINGS_PAGES.map((page) => ({
   path: page.path,
-  component: page.component ?? PlaceholderPage,
-  props: page.component ? false : { page },
+  component: page.component,
 }))
 
 export const router = createRouter({

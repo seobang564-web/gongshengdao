@@ -138,13 +138,6 @@ export function registerIpc(ctx: IpcContext): void {
     return getSetting(ctx.db, key)
   })
 
-  handle('settings:set', (key, value) => {
-    checkKey(key)
-    setSetting(ctx.db, key, value)
-    // 只记是哪一项，不记值
-    ctx.log.info('settings', '设置已保存', { name: key })
-  })
-
   handle('appearance:set', (value) => {
     const appearance = normalizeAppearance(value)
     setSetting(ctx.db, APPEARANCE_KEY, appearance)

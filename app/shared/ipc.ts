@@ -91,7 +91,6 @@ export interface IpcInvokeMap {
   'diag:get': { args: []; result: DiagInfo }
   'ocr:ping': { args: []; result: OcrPingResult }
   'settings:get': { args: [key: string]; result: unknown }
-  'settings:set': { args: [key: string, value: unknown]; result: void }
   /** 保存外观设置，并让系统标题栏跟着换浅色 / 深色；返回整理后实际存下的值 */
   'appearance:set': { args: [appearance: Appearance]; result: Appearance }
   /** 课表页、设置页要的全部：学期、节次、节次设置、课程 */
@@ -252,7 +251,6 @@ export const IPC_CHANNELS = [
   'diag:get',
   'ocr:ping',
   'settings:get',
-  'settings:set',
   'appearance:set',
   'timetable:get',
   'timetable:saveCourse',

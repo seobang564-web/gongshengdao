@@ -7,7 +7,7 @@
 放哪
     默认放仓库主目录的 .models/bge-small-zh-v1.5/（worktree 共用这一份，不进 Git）；也可以给参数指定目录。
         python3 services/ocr/tools/fetch_embed_model.py [目标目录]
-    主进程按 GSD_EMBED_MODEL 环境变量或 app/main/embed-model.ts 的顺序找它。
+    主进程按 GSD_EMBED_MODEL 环境变量或 app/main/embedder.ts（devEmbedModelDir）的顺序找它。
 
 只用标准库。
 """
