@@ -1,4 +1,4 @@
-# 共生岛 · 建模 / 动画 / 渲染 交接文档（2026-11-11，12-21 更新）
+# 共生岛 · 建模 / 动画 / 渲染 交接文档（2026-11-11，12-23 更新）
 
 > 这份文档给接手**建模、动画、渲染**的新对话。功能开发（课表识别、排程、AI 聊天、桌面播放器）在另外的对话里做，不在这里——那边 1–15 号分支 12-21 已全部完成，说明在仓库根目录 `CLAUDE.md`。
 > 读完本文就能接着干。更细的规范在仓库 `gongshengdao/docs/`（见第 9 节）。
@@ -36,36 +36,51 @@
 - 伊蕾娜出自《魔女之旅》（白石定规 / SB Creative），**只用于非商业课程演示**；人物模型不进 Git，渲染成品（视频、整套渲染帧）不公开发布。仓库是公开的，里面带人物的只有检查图（抽帧、联系表、对比图）和首页夜景静帧，怎么分见 `AI操作约定.md` 第 5 节。
 
 ## 4. 文件在哪（用户 Mac：`~/Desktop/共生岛/`）
+> 12-23 按实际目录核对过。脚本找项目目录的办法：`retarget_mixamo.py`、`cabin_whitebox.py`、`gongshengdao_scene_v3.py`、`import_character.py`、`speed.py` 默认 `~/Desktop/共生岛`，放在别处时设环境变量 `GSD_ROOT`；其余旧脚本直接写的 `~/Desktop/共生岛`。
 ```
 共生岛/
 ├─ claude.md / 建模交接文档.md        本交接文档的本地副本（以仓库 docs/04_Harness/交接文档_claude.md 为准，改完同步过来）
 ├─ 共生岛_场景与动作清单.md           动作清单、一天的状态流程、制作顺序（原始规划）
 ├─ 共生岛开题报告.docx                开题报告（用户已改名，原「_Blender方案」版）
+├─ 共生岛项目报告_提交版.docx          项目报告的提交版（仓库里另有一份 docs/06_报告/共生岛项目报告.docx，两个文件不完全相同）
+├─ 共生岛-前端首页效果图.png / -深色版.png   应用首页效果图（浅色 / 深色）
 ├─ 共生岛_岛屿最终版_Windows渲染包.zip   岛屿最终版 Windows 渲染包（84MB，已渲染完成）
 ├─ 共生岛_魔法教室_Windows渲染包_v2.zip  魔法教室 Windows 渲染包 v2（已渲染完成）
-├─ 动作/                             19 个 Mixamo 动作 FBX + _probe.json（每个动作的帧数、臀部轨迹）
+├─ docs/superpowers/                 魔法教室场景的设计与计划（specs/、plans/，2026-11-07）
+├─ 动作/                             19 个 Mixamo 动作 FBX + _probe.json（每个动作的帧数、臀部轨迹，probe_mixamo.py 生成）
 ├─ 动作预览/、动作预览_衣摆/          白模预览、衣摆 v1/v2 对比视频与抽帧
 ├─ gongshengdao/                     ★ Git 仓库（文档 + 脚本 + 评测证据，见第 9 节）
-├─ 备份_20261103/                    旧版脚本备份（改脚本前先备份到这里）
+├─ 备份_20261103/                    旧版脚本和交接文档的备份（改之前先备份到这里）
 ├─ 视频/                             三个场景的成品视频（island / classroom / cabin，从 Windows 拷回来的；应用在 Mac 上的默认资源目录，不进 Git）
 └─ blender/
    ├─ gongshengdao_scene_v3.py / _v4.py      场景（v4 exec v3 后重排；GSD_ATTACH=True 时只重新绑定不重建）
+   ├─ gongshengdao_draft.py / gongshengdao_scene.py   场景的早期版本（不再用）
+   ├─ gongshengdao_scene_v4.blend            搭好的 v4 场景（preview_v4.py 生成）
    ├─ import_character.py                    人物导入（分卷 FBX 合并，md5 2397966c4927de44101da895633e3113）
    ├─ animate_loop.py                        骨骼链重建 + 站立待机 + 环境动画 → build_anim_v4.py 生成 gongshengdao_v4_anim.blend
+   ├─ build_anim.py / anim_check_v4.py       v3 时期的动画工程构建、v4 动画检查
    ├─ gongshengdao_v4_anim.blend             ★ 动画工程：v4 场景 + 人物 + 待机（所有片段构建的起点）
    ├─ retarget_mixamo.py                     Mixamo 重定向；`-- preview island` 出白模；`-- lib` 作为库被调用
-   ├─ cloth_sim.py                           斗篷弹簧摆（v2 参数）；cloth_sim_v1.py 是第一版
-   ├─ magic_classroom.py + classroom_parts/ + check_classroom.py → magic_classroom.blend
+   ├─ cloth_sim.py                           斗篷弹簧摆（v2 参数）；cloth_sim_v1.py 是第一版，留着对比
+   ├─ preview_v4.py / preview_motion.py / render_cli.py / speed.py   场景预览、动作预览、命令行渲染、省内存工具
+   ├─ probe_rig.py / probe_mixamo.py         探查人物骨架（→ render/charcheck/rig_probe.json）、Mixamo 动作（→ 动作/_probe.json）
+   ├─ probe.json / char_probe.json           早期的探测结果
+   ├─ magic_classroom.py + classroom_parts/ + check_classroom.py → magic_classroom.blend；说明在 MAGIC_CLASSROOM_README.md
    ├─ classroom_anim/                        ★ 魔法教室人物动画（详见 docs/04_Harness/魔法教室交接.md）
    │  ├─ build_classroom.py / teacher.py / board_chalk.py   构建 B5 / T1 / T2、老师、板书 → classroom_anim.blend
-   │  ├─ pack_classroom.py                   裁剪框 + 清单 + 打包 → winpkg_build/classroom.blend
-   │  ├─ scripts/render_classroom.py / compose_classroom.py   三层渲染与合成
-   │  └─ *_v1…v5.py、whitebox_v1…v10/        旧版本脚本与白模（仓库里只有最终版）
+   │  ├─ pack_classroom.py                   裁剪框 + 清单 + 打包 → winpkg_build/（classroom.blend + scripts/ + 批处理 + 说明.txt）
+   │  ├─ clips_classroom.json                片段清单
+   │  ├─ （渲染与合成脚本 scripts/render_classroom.py / compose_classroom.py 和批处理 winpkg/ 的源文件只在仓库里：
+   │  │   gongshengdao/blender/classroom_anim/；这里只有打包出来的 winpkg_build/）
+   │  └─ whitebox/、*白模*.mp4、*_log.txt、*_stdout.txt   白模预览与日志（旧版本脚本已清理，仓库里只有最终版）
    ├─ _launch.py                             后台启动器（只在没有本机终端时用，见第 6 节）
+   ├─ _launch_cloth.py                       后台启动器：出 5 个动作的衣摆白模 → 动作预览_衣摆/
    ├─ （木屋室内脚本只在仓库里：gongshengdao/blender/cabin_interior/ —— cabin_whitebox.py 场景 + 全部片段、
    │   render_window_bg.py 窗外背景板、scripts/render_cabin.py Windows 三层渲染与合成；详见 木屋室内交接.md）
    ├─ characters/elaina/                     人物模型与贴图（有版权，不进 Git）
    ├─ characters/teacher/Untitled.fbx        老师 MMD 模型（用户提供，版权素材，不进 Git）
+   ├─ ref/                                   人物设定图（character_sheet）
+   ├─ render/                                早期的预览图、检查图和日志（不进 Git）
    ├─ （旧方案的 farm_*.blend、gongshengdao_v45.blend 已清理，只剩脚本 prepare_farm*.py）
    └─ island_final/                          ★ 岛屿最终版
       ├─ build_clips.py                      构建 15 个片段 → island_{morning,noon,night}.blend + clips_*.json + closure_report.json
@@ -75,10 +90,11 @@
       ├─ scripts/compose_island.py           合成：透明 PNG、WebM、预览 MP4、背景 MP4
       ├─ winpkg/                             Windows 批处理 + 说明.txt
       ├─ whitebox.py / whitebox_all.py       场景内白模预览（Workbench）
-      ├─ probe_scene.py / probe.json / top.png   场景坐标探测、俯视图（1 米网格）
-      ├─ job.json                            后台任务参数（见第 6 节）
-      ├─ build_log.txt                       构建日志
-      └─ output/ check/ whitebox/            Mac 上的测试输出（可删）
+      ├─ probe_scene.py / probe.json         场景坐标探测；probe2.py / probe2.json 查物体的显示状态
+      ├─ topview.py / top.png                俯视图（1 米网格）
+      ├─ _ct.py                              合成自测：夜景 A1_idle、C3_fire_loop 各渲 2 帧再做一次部分合成
+      ├─ job.json / job_island_last.json     后台任务参数（见第 6 节）
+      └─ build_log.txt、*_stdout.txt、wb_*.txt   构建、渲染、白模的日志（Mac 上的测试输出 output/ check/ whitebox/ 已清理）
 ```
 
 ## 5. 岛屿最终版：片段与位置
