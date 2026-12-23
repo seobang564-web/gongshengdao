@@ -90,34 +90,36 @@
 
 所有现有预览先完整解码，生成均匀抽帧、首尾帧及相邻帧差峰值的联系表；走路、坐下、起身和小跑片段另外每三帧取一帧。人工视觉结论只覆盖注明的采样帧，不能等同于逐帧人工播放全部视频或证明遮挡后的全部几何碰撞。
 
+表里的抽帧截图在渲染用的 Windows 机器上（`D:\gsd_island\output\qa\compose_20261116\` 下面），不在仓库里，最后一列写的是相对这个目录的路径。
+
 | 片段 | 查看内容与结果 | 问题帧号 / 证据 |
 |---|---|---|
-| A1_idle_night | 待机与首尾姿态稳定，未见明显边框或大面积透明孔洞。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/night/A1_idle/overview.png) |
-| B2_wave_night | 挥手和回到中立姿态未见明显突跳，人物周边未见矩形暗框。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/night/B2_wave/overview.png) |
-| B3_cheer_night | 欢呼中段的起跳属于动作本身；首尾回到站姿，未见明显异常跳变。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/night/B3_cheer/overview.png) |
-| C3_fire_loop_night | 坐姿循环与首尾抽帧未见明显跳变或大面积破洞；火星、帽子和披风遮挡臀部接触位置，不能确认所有凳面接触。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/night/C3_fire_loop/focus.png) |
-| C3_fire_in_night | 坐下过程未见明确大块破洞或边框；F23–41 身体前倾、披风和火星遮挡凳面接触，悬空/陷入关系保留复核。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/night/C3_fire_in/focus.png) |
-| C3_fire_out_night | 起身和回到站姿未见明确突跳；凳面接触被衣物与火星部分遮挡。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/night/C3_fire_out/focus.png) |
-| W_stand_fire_night | 查看绕过栅栏左端的移动路线，另查 F45 全画面，未见明确穿过栏杆；脚部部分被披风遮挡，细微脚滑未能完全排除。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/night/W_stand_fire/overview.png) |
-| W_fire_stand_night | 返回路线和首尾抽帧未见明确穿过栅栏或突跳；不能排除细微脚滑。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/night/W_fire_stand/overview.png) |
-| B4_rush_night | 另看 F107 全图与 F118–148 密集联系表，未见明确撞入台阶；F149–160 为脚本设计的渐隐，不判作突然消失；细微脚滑保留复核。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/night/B4_rush/overview.png) |
-| A1_idle_morning | 站立待机和首尾抽帧稳定，未见明显人物暗框或破洞。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/morning/A1_idle/overview.png) |
-| B2_wave_morning | 挥手与返回站姿未见明显突跳、矩形边框或大面积透明孔洞。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/morning/B2_wave/overview.png) |
-| A3_stretch_morning | 伸展与恢复中立姿态未见明显首尾跳变，周围未见明显暗框。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/morning/A3_stretch/overview.png) |
-| C1a_yawn_morning | 打哈欠与恢复站姿未见明确穿模、周围矩形边框或首尾突跳。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/morning/C1a_yawn/overview.png) |
-| B3_cheer_morning | 欢呼、起跳和回到站姿未见明显异常；中段起跳为动作内容。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/morning/B3_cheer/overview.png) |
-| C1b_water_morning | 浇花前倾和抬手未见明确把身体穿进箱体或大面积破洞；衣物遮挡了靠箱体的一部分接触区域。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/morning/C1b_water/overview.png) |
-| W_stand_planter_morning | 移动到花箱端部，抽帧未见明确穿过箱体或台阶；不能排除细微脚滑。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/morning/W_stand_planter/overview.png) |
-| W_planter_stand_morning | 从花箱端部返回，未见明确穿过箱体或首尾突跳；不能排除细微脚滑。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/morning/W_planter_stand/overview.png) |
-| A1_idle_noon | 待机与首尾抽帧稳定，未见明显黑色颗粒、矩形暗框或大面积透明孔洞。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/noon/A1_idle/overview.png) |
-| B2_wave_noon | 挥手过程未见明显边框、破洞或首尾突跳。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/noon/B2_wave/overview.png) |
-| C2b_feed_noon | 撒食物动作与回到站姿未见明显异常，阴影随人物姿态变化，未见明确矩形暗框。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/noon/C2b_feed/overview.png) |
-| B3_cheer_noon | 欢呼中段的起跳和转身为动作内容，首尾回到站姿，未见明确异常跳变。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/noon/B3_cheer/overview.png) |
-| C3_fire_loop_noon | 另查原始 A_0001.png 与局部抽帧，白色衣饰为原始材质内容，未见大块透明孔洞；凳面接触部分仍被衣物遮挡。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/noon/C3_fire_loop/focus.png) |
-| C3_fire_in_noon | 局部抽帧显示坐下和收拢双腿，未见明确大片破洞；F23–41 臀部接触被帽檐/披风遮挡，不能证明完全无悬空或陷入。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/noon/C3_fire_in/focus.png) |
-| C3_fire_out_noon | 局部抽帧显示起身过程，未见明确大片破洞或首尾突跳；不对遮挡后的凳面碰撞作保证。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/noon/C3_fire_out/focus.png) |
-| W_stand_fire_noon | 绕过栅栏左端移动，未见明确穿过栏杆；低分辨率预览及衣物遮挡使细微脚滑无法完全排除。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/noon/W_stand_fire/overview.png) |
-| W_fire_stand_noon | 返回路线未见明确穿过栏杆或末尾突跳；细微脚滑无法完全排除。 | [抽帧截图](D:/gsd_island/output/qa/compose_20261116/review/noon/W_fire_stand/overview.png) |
+| A1_idle_night | 待机与首尾姿态稳定，未见明显边框或大面积透明孔洞。 | 抽帧截图 `review/night/A1_idle/overview.png` |
+| B2_wave_night | 挥手和回到中立姿态未见明显突跳，人物周边未见矩形暗框。 | 抽帧截图 `review/night/B2_wave/overview.png` |
+| B3_cheer_night | 欢呼中段的起跳属于动作本身；首尾回到站姿，未见明显异常跳变。 | 抽帧截图 `review/night/B3_cheer/overview.png` |
+| C3_fire_loop_night | 坐姿循环与首尾抽帧未见明显跳变或大面积破洞；火星、帽子和披风遮挡臀部接触位置，不能确认所有凳面接触。 | 抽帧截图 `review/night/C3_fire_loop/focus.png` |
+| C3_fire_in_night | 坐下过程未见明确大块破洞或边框；F23–41 身体前倾、披风和火星遮挡凳面接触，悬空/陷入关系保留复核。 | 抽帧截图 `review/night/C3_fire_in/focus.png` |
+| C3_fire_out_night | 起身和回到站姿未见明确突跳；凳面接触被衣物与火星部分遮挡。 | 抽帧截图 `review/night/C3_fire_out/focus.png` |
+| W_stand_fire_night | 查看绕过栅栏左端的移动路线，另查 F45 全画面，未见明确穿过栏杆；脚部部分被披风遮挡，细微脚滑未能完全排除。 | 抽帧截图 `review/night/W_stand_fire/overview.png` |
+| W_fire_stand_night | 返回路线和首尾抽帧未见明确穿过栅栏或突跳；不能排除细微脚滑。 | 抽帧截图 `review/night/W_fire_stand/overview.png` |
+| B4_rush_night | 另看 F107 全图与 F118–148 密集联系表，未见明确撞入台阶；F149–160 为脚本设计的渐隐，不判作突然消失；细微脚滑保留复核。 | 抽帧截图 `review/night/B4_rush/overview.png` |
+| A1_idle_morning | 站立待机和首尾抽帧稳定，未见明显人物暗框或破洞。 | 抽帧截图 `review/morning/A1_idle/overview.png` |
+| B2_wave_morning | 挥手与返回站姿未见明显突跳、矩形边框或大面积透明孔洞。 | 抽帧截图 `review/morning/B2_wave/overview.png` |
+| A3_stretch_morning | 伸展与恢复中立姿态未见明显首尾跳变，周围未见明显暗框。 | 抽帧截图 `review/morning/A3_stretch/overview.png` |
+| C1a_yawn_morning | 打哈欠与恢复站姿未见明确穿模、周围矩形边框或首尾突跳。 | 抽帧截图 `review/morning/C1a_yawn/overview.png` |
+| B3_cheer_morning | 欢呼、起跳和回到站姿未见明显异常；中段起跳为动作内容。 | 抽帧截图 `review/morning/B3_cheer/overview.png` |
+| C1b_water_morning | 浇花前倾和抬手未见明确把身体穿进箱体或大面积破洞；衣物遮挡了靠箱体的一部分接触区域。 | 抽帧截图 `review/morning/C1b_water/overview.png` |
+| W_stand_planter_morning | 移动到花箱端部，抽帧未见明确穿过箱体或台阶；不能排除细微脚滑。 | 抽帧截图 `review/morning/W_stand_planter/overview.png` |
+| W_planter_stand_morning | 从花箱端部返回，未见明确穿过箱体或首尾突跳；不能排除细微脚滑。 | 抽帧截图 `review/morning/W_planter_stand/overview.png` |
+| A1_idle_noon | 待机与首尾抽帧稳定，未见明显黑色颗粒、矩形暗框或大面积透明孔洞。 | 抽帧截图 `review/noon/A1_idle/overview.png` |
+| B2_wave_noon | 挥手过程未见明显边框、破洞或首尾突跳。 | 抽帧截图 `review/noon/B2_wave/overview.png` |
+| C2b_feed_noon | 撒食物动作与回到站姿未见明显异常，阴影随人物姿态变化，未见明确矩形暗框。 | 抽帧截图 `review/noon/C2b_feed/overview.png` |
+| B3_cheer_noon | 欢呼中段的起跳和转身为动作内容，首尾回到站姿，未见明确异常跳变。 | 抽帧截图 `review/noon/B3_cheer/overview.png` |
+| C3_fire_loop_noon | 另查原始 A_0001.png 与局部抽帧，白色衣饰为原始材质内容，未见大块透明孔洞；凳面接触部分仍被衣物遮挡。 | 抽帧截图 `review/noon/C3_fire_loop/focus.png` |
+| C3_fire_in_noon | 局部抽帧显示坐下和收拢双腿，未见明确大片破洞；F23–41 臀部接触被帽檐/披风遮挡，不能证明完全无悬空或陷入。 | 抽帧截图 `review/noon/C3_fire_in/focus.png` |
+| C3_fire_out_noon | 局部抽帧显示起身过程，未见明确大片破洞或首尾突跳；不对遮挡后的凳面碰撞作保证。 | 抽帧截图 `review/noon/C3_fire_out/focus.png` |
+| W_stand_fire_noon | 绕过栅栏左端移动，未见明确穿过栏杆；低分辨率预览及衣物遮挡使细微脚滑无法完全排除。 | 抽帧截图 `review/noon/W_stand_fire/overview.png` |
+| W_fire_stand_noon | 返回路线未见明确穿过栏杆或末尾突跳；细微脚滑无法完全排除。 | 抽帧截图 `review/noon/W_fire_stand/overview.png` |
 
 ## 错误和限制
 
