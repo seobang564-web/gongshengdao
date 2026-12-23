@@ -18,7 +18,9 @@ import math
 import hashlib
 from mathutils import Vector
 
-CHAR_DIR = "/Users/macbook/Desktop/共生岛/blender/characters/elaina"
+# 项目目录：默认 ~/Desktop/共生岛，放在别处时用环境变量 GSD_ROOT 指过去
+CHAR_DIR = os.path.join(os.environ.get("GSD_ROOT") or os.path.expanduser("~/Desktop/共生岛"),
+                        "blender", "characters", "elaina")
 FBX_NAME = "YLN_GYRemakeF3.fbx"
 FBX_MD5 = "2397966c4927de44101da895633e3113"
 CHAR_TARGET_HEIGHT = 1.55      # 不含帽子的身高（场景单位≈米）

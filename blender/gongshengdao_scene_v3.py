@@ -43,7 +43,9 @@ USE_OUTLINE = False     # 场景不描边（v3 用光影表现体积）
 CHAR_OUTLINE = True     # 人物保留描边
 GRASS_COUNT = 16000     # 草簇数量（16GB 内存的电脑别超过 2 万）
 FLOWER_COUNT = 2000     # 小花数量
-CHAR_IMPORT = "/Users/macbook/Desktop/共生岛/blender/import_character.py"
+# 项目目录：默认 ~/Desktop/共生岛，放在别处时用环境变量 GSD_ROOT 指过去
+CHAR_IMPORT = os.path.join(os.environ.get("GSD_ROOT") or os.path.expanduser("~/Desktop/共生岛"),
+                           "blender", "import_character.py")
 USE_BLOOM = True        # 后期光晕
 SEED = 7
 

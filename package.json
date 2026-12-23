@@ -4,6 +4,7 @@
   "private": true,
   "description": "共生岛：课表驱动的大学生桌面日程与 AI 人物陪伴应用",
   "author": "共生岛课程项目",
+  "license": "MIT",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",

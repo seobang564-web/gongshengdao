@@ -3,7 +3,7 @@
 共生岛 · 省内存 / 提速工具（16GB 内存的 M1/M2 笔记本用）
 
 在【刚启动、还没打开任何文件】的 Blender 里，Scripting → Python 控制台粘贴：
-    exec(open("/Users/macbook/Desktop/共生岛/blender/speed.py", encoding="utf-8").read()); gsd_q.open_v3()
+    import os; exec(open(os.path.expanduser("~/Desktop/共生岛/blender/speed.py"), encoding="utf-8").read()); gsd_q.open_v3()
 它会：不加载界面设置地打开 v3 场景（视口保持“实体”模式，不会一打开就开始算光影）→ 切到草稿质量。
 然后：
     gsd_q.preview()   用草稿质量出早/中/晚三张小预览（1/3 尺寸）
@@ -13,8 +13,10 @@
 """
 import bpy
 import builtins
+import os
 
-ROOT = "/Users/macbook/Desktop/共生岛/blender"
+# 项目目录：默认 ~/Desktop/共生岛，放在别处时用环境变量 GSD_ROOT 指过去
+ROOT = os.path.join(os.environ.get("GSD_ROOT") or os.path.expanduser("~/Desktop/共生岛"), "blender")
 V3_BLEND = ROOT + "/gongshengdao_scene_v3.blend"
 V3_SCRIPT = ROOT + "/gongshengdao_scene_v3.py"
 

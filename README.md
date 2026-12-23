@@ -72,3 +72,9 @@ blender -b -P scripts/compose_island.py -- night
 - Mixamo 动作 FBX：从 mixamo.com 下载，文件名见 `docs/04_Harness/开发规范.md`。
 - 记忆向量模型 bge-small-zh-v1.5：`services/ocr/tools/fetch_embed_model.py` 下载到 `.models/`。
 - .blend、渲染帧、压缩包：体积大，由脚本生成。
+
+## 许可
+本仓库里自己写的代码和文档按 [MIT 许可](LICENSE) 发布。下面这些不在许可范围内：
+- 带人物的图片：`evidence/` 里的美术检查图（抽帧、联系表、对比图）和应用截图、首页夜景静帧 `app/renderer/src/assets/island_night.jpg`。伊蕾娜的形象归《魔女之旅》原作者（白石定规 / SB Creative），老师的模型归其原作者，这些图只用于非商业课程演示，不能另作他用。
+- 人设卡里伊蕾娜的名字和设定（`app/shared/chat/persona.ts`）：代码按 MIT，人物本身归原作者。
+- 第三方依赖按各自的许可。
