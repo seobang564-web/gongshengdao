@@ -7,7 +7,9 @@
  *   3. 晚自习占满今晚，报告第 2 段放不下 → 方案列出放不下和截止风险
  * 另外：暂不调整（钉住、标红、以后重排不动、可以重新安排）、调课冲突（补课、撤销停课）、每日必做减量、
  * 没有冲突直接生效、放弃、方案过时、方案过期、已经开始的段挪不了、录入检查。
- * 设了 GSD_EVIDENCE_DIR 时把逐步结果写进 spec_sc_6.json（npm run evidence:reschedule）。
+ * 12-25 补（对抗组 12-21 验收报告列的三类未覆盖情形）：同时有几条方案、出方案以后只有缺口变了、跨午夜。
+ * 设了 GSD_EVIDENCE_DIR 时把逐步结果写进 spec_sc_6.json（npm run evidence:reschedule）；
+ * 里面的 passed 按这个文件每个测试的实际结果写，有一个没过就是 false。
  */
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import { proposalLines, type Change, type Proposal } from '@shared/reschedule'
@@ -26,14 +28,22 @@ function env() {
   envs.push(e)
   return e
 }
-afterEach(() => {
+/** 这个文件每个测试的实际结果，写证据时用（不能写死「通过」） */
+const outcome = { total: 0, failed: [] as string[] }
+afterEach(({ task }) => {
   for (const e of envs.splice(0)) e.close()
+  outcome.total += 1
+  if (task.result?.state !== 'pass') outcome.failed.push(task.name)
 })
 
-/** 整个库里和日程有关的表，原样倒出来（「确认前日程不变」就比它） */
+/** 库里全部的表（按 sqlite_master 列，不是手写的名单） */
+function tableNames(db: Db): string[] {
+  return db.all<{ name: string }>(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`).map((r) => r.name)
+}
+
+/** 整个库原样倒出来，每张表的行排好序（「确认前日程不变」就比它） */
 function snapshot(db: Db): string {
-  const tables = ['task', 'schedule_block', 'event', 'course_override', 'daily_reduction', 'routine', 'settings']
-  return JSON.stringify(tables.map((t) => [t, db.all(`SELECT * FROM ${t} ORDER BY 1, 2`)]))
+  return JSON.stringify(tableNames(db).map((t) => [t, db.all(`SELECT * FROM "${t}"`).map((r) => JSON.stringify(r)).sort()]))
 }
 
 /** 库里的块写成「2026-10-22 19:30–20:30 实验报告 planned」，钉住的加「钉住」 */
@@ -57,6 +67,7 @@ function settled(e: TodoEnv, clock: Date) {
 
 /** 生成方案，同时检查库一点没变 */
 function propose(e: TodoEnv, change: Change): Proposal {
+  snapshotTables = tableNames(e.db)
   const before = snapshot(e.db)
   const p = e.reschedule.propose(change)
   expect(snapshot(e.db)).toBe(before)
@@ -64,14 +75,19 @@ function propose(e: TodoEnv, change: Change): Proposal {
 }
 
 const evidence: Record<string, unknown>[] = []
+/** 快照比过哪些表（写进证据） */
+let snapshotTables: string[] = []
 function record(name: string, data: Record<string, unknown>) {
   evidence.push({ name, ...data })
 }
 afterAll(() => {
   writeEvidence('spec_sc_6.json', {
     what: 'SPEC-SC-6 临时活动插入时给出重排方案，用户确认后才生效。第 8 周周四（开题 4.3 的课表与默认作息），主进程逻辑（RescheduleService + TodoService + 内存库）里逐步操作',
-    rule: '每个场景：生成方案前后对整个库做快照比对（task、schedule_block、event、course_override、daily_reduction、routine、settings），必须一字不差；确认后再排一次，独立校验器 0 违反、和库里一致',
-    passed: true,
+    rule: '每个场景：生成方案前后对整个库做快照比对（库里全部的表，见 tables），必须一字不差；确认后再排一次，独立校验器 0 违反、和库里一致',
+    passed: outcome.total > 0 && outcome.failed.length === 0,
+    tests: outcome.total,
+    failed: outcome.failed,
+    tables: snapshotTables,
     cases: evidence,
   })
 })
@@ -455,5 +471,199 @@ describe('其他情况', () => {
     // 聊天里确认的活动记 origin = chat
     e.reschedule.confirm(a.id)
     expect(listEvents(e.db)[0].origin).toBe('chat')
+  })
+})
+
+// —— 12-25 补：对抗组 12-21 验收报告列的三类未覆盖情形 ——
+
+const LECTURE: Change = { kind: 'add_event', event: { title: '讲座', date: THU, start: '20:00', end: '21:00' } }
+
+describe('同时有几条方案', () => {
+  it('班会、讲座两条方案都按最初的安排算：确认班会以后，讲座的旧方案过时 → 不写库、带回按现在重算的新方案；确认新方案后两条活动各一条', () => {
+    const e = env()
+    report(e)
+    e.at(THU, '18:00')
+    const a = propose(e, CLASS_MEETING)
+    const b = propose(e, LECTURE)
+    const oldCard = proposalLines(b)
+    expect(oldCard.after).toEqual(['实验报告 第 2 段 → 19:30–20:00', '实验报告 排进 21:10–21:40'])
+
+    expect(e.reschedule.confirm(a.id).ok).toBe(true)
+    const mid = snapshot(e.db)
+    const r = e.reschedule.confirm(b.id)
+    if (r.ok || r.reason !== 'stale') throw new Error('应该是 stale')
+    expect(snapshot(e.db)).toBe(mid)
+    expect(listEvents(e.db).map((x) => x.title)).toEqual(['班会'])
+    const card = proposalLines(r.proposal)
+    expect(card.before).toEqual(['实验报告 第 2 段 20:10–21:10（和「讲座 20:00–21:00」冲突）'])
+    expect(card.after).toEqual(['实验报告 第 2 段 → 21:10–22:10'])
+    // 旧方案用过一次就没了，不能再拿来确认
+    expect(e.reschedule.confirm(b.id)).toEqual({ ok: false, reason: 'expired' })
+
+    expect(e.reschedule.confirm(r.proposal.id).ok).toBe(true)
+    expect(listEvents(e.db).map((x) => x.title).sort()).toEqual(['班会', '讲座'])
+    expect(lines(e)).toEqual([`${THU} 16:10–17:10 实验报告 planned`, `${THU} 21:10–22:10 实验报告 planned`])
+    const s = settled(e, new Date(`${THU}T18:00:00`))
+    expect(s).toEqual({ violations: [], stable: true })
+    record('同时有两条方案：确认班会后，讲座的旧方案过时、重出', { now: `${THU} 18:00`, oldCard, card, after: lines(e), check: s })
+  })
+
+  it('同一个班会出了两次方案（连点两次）：确认一次以后，另一条不会悄悄再加一条班会，带回的新方案提示和已有的班会重叠', () => {
+    const e = env()
+    report(e)
+    e.at(THU, '18:00')
+    const first = propose(e, CLASS_MEETING)
+    const second = propose(e, CLASS_MEETING)
+    expect(second.id).not.toBe(first.id)
+    expect(e.reschedule.confirm(first.id).ok).toBe(true)
+
+    const mid = snapshot(e.db)
+    const r = e.reschedule.confirm(second.id)
+    if (r.ok || r.reason !== 'stale') throw new Error('应该是 stale')
+    expect(snapshot(e.db)).toBe(mid)
+    expect(listEvents(e.db)).toHaveLength(1)
+    expect(r.proposal.moves).toEqual([])
+    expect(proposalLines(r.proposal).notes).toEqual(['和「班会 19:30–20:00」时间重叠'])
+    expect(lines(e)).toEqual([`${THU} 16:10–17:10 实验报告 planned`, `${THU} 20:10–21:10 实验报告 planned`])
+  })
+
+  it('放弃其中一条不影响另一条；最多留 20 条，再多就把最早的挤掉，挤掉的确认不了', () => {
+    const e = env()
+    report(e)
+    e.at(THU, '18:00')
+    const a = propose(e, CLASS_MEETING)
+    const b = propose(e, LECTURE)
+    expect(e.reschedule.discard(a.id)).toBe(true)
+    expect(e.reschedule.confirm(a.id)).toEqual({ ok: false, reason: 'expired' })
+    expect(e.reschedule.get(b.id)?.id).toBe(b.id)
+
+    const ids = Array.from({ length: 20 }, (_, i) => propose(e, { kind: 'add_event', event: { title: `活动 ${i + 1}`, date: THU, start: '19:30', end: '20:00' } }).id)
+    expect(e.reschedule.get(b.id)).toBeUndefined()
+    expect(e.reschedule.confirm(b.id)).toEqual({ ok: false, reason: 'expired' })
+    expect(e.reschedule.get(ids[0])?.id).toBe(ids[0])
+    expect(e.reschedule.get(ids[19])?.id).toBe(ids[19])
+    expect(listEvents(e.db)).toEqual([])
+    expect(lines(e)).toEqual([`${THU} 16:10–17:10 实验报告 planned`, `${THU} 19:30–20:30 实验报告 planned`])
+  })
+})
+
+describe('出方案以后只有缺口变了', () => {
+  it('今晚和明天都排满，答疑挤掉报告第 2 段（差 1 小时）；确认前报告改成 150 分钟 → 要挪的段没变、缺口变成 1 小时 30 分钟：旧方案不写库，按新缺口重出', () => {
+    const e = env()
+    const t = report(e)
+    e.at(THU, '18:00')
+    // 运动会占掉明天截止前的白天，社团占掉今晚 20:40 以后：报告的两段刚好排下，一点空闲不剩
+    for (const event of [
+      { title: '运动会', date: FRI, start: '07:00', end: '17:30' },
+      { title: '社团', date: THU, start: '20:40', end: '23:00' },
+    ]) {
+      const p0 = propose(e, { kind: 'add_event', event })
+      expect(p0.needsConfirm).toBe(false)
+      expect(e.reschedule.confirm(p0.id).ok).toBe(true)
+    }
+    const beforeLines = lines(e)
+    expect(beforeLines).toEqual([`${THU} 16:10–17:10 实验报告 planned`, `${THU} 19:30–20:30 实验报告 planned`])
+    expect(e.todo.today().risks).toEqual([])
+
+    const p = propose(e, { kind: 'add_event', event: { title: '答疑', date: THU, start: '19:30', end: '20:30' } })
+    const oldCard = proposalLines(p)
+    expect(p.moves).toEqual([])
+    expect(p.removed).toEqual([expect.objectContaining({ title: '实验报告', seg: '第 2 段' })])
+    expect(p.risks.map((r) => r.shortfall)).toEqual([60])
+    expect(oldCard.notes).toEqual(['「实验报告」截止前还差 1 小时排不进去。'])
+
+    // 出方案以后把报告改成 150 分钟：没有空闲可排，库里的段原样，只是正式风险多了 30 分钟
+    e.todo.saveTask({ title: '实验报告', kind: 'homework', deadline: { date: FRI, time: '18:00' }, estimateMin: 150, remainingMin: 150, id: t.id })
+    expect(lines(e)).toEqual(beforeLines)
+    expect(e.todo.today().risks.map((r) => r.shortfall)).toEqual([30])
+
+    const mid = snapshot(e.db)
+    const r = e.reschedule.confirm(p.id)
+    if (r.ok || r.reason !== 'stale') throw new Error('应该是 stale')
+    expect(snapshot(e.db)).toBe(mid)
+    expect(listEvents(e.db).map((x) => x.title).sort()).toEqual(['社团', '运动会'])
+    expect(e.todo.today().risks.map((x) => x.shortfall)).toEqual([30])
+    // 要挪的段和旧方案一样，变的只有缺口
+    expect(r.proposal.moves).toEqual([])
+    expect(r.proposal.removed).toEqual(p.removed)
+    expect(r.proposal.risks.map((x) => x.shortfall)).toEqual([90])
+    const card = proposalLines(r.proposal)
+    expect(card.after).toEqual(oldCard.after)
+    expect(card.notes).toEqual(['「实验报告」截止前还差 1 小时 30 分钟排不进去。'])
+
+    expect(e.reschedule.confirm(r.proposal.id).ok).toBe(true)
+    expect(lines(e)).toEqual([`${THU} 16:10–17:10 实验报告 planned`])
+    expect(e.todo.today().risks.map((x) => x.shortfall)).toEqual([90])
+    const s = settled(e, new Date(`${THU}T18:00:00`))
+    expect(s).toEqual({ violations: [], stable: true })
+    record('出方案以后只有缺口变了：旧方案过时，按新缺口重出', { now: `${THU} 18:00`, before: beforeLines, oldCard, card, after: lines(e), check: s })
+  })
+})
+
+describe('跨午夜', () => {
+  it('跨过午夜的活动加不了：报错里说明拆成两条，库不变；拆成「到 24:00」和「明天 00:00 起」两条都能加', () => {
+    const e = env()
+    report(e)
+    e.at(THU, '18:00')
+    const before = snapshot(e.db)
+    const refused: string[] = []
+    for (const [start, end] of [
+      ['23:00', '01:00'],
+      ['23:00', '00:00'],
+      ['23:30', '23:30'],
+    ]) {
+      expect(() => e.reschedule.propose({ kind: 'add_event', event: { title: '通宵排练', date: THU, start, end } })).toThrow('结束要晚于开始（不能跨过午夜，跨夜的拆成两条）')
+      refused.push(`${start}–${end}`)
+    }
+    expect(snapshot(e.db)).toBe(before)
+
+    for (const event of [
+      { title: '通宵排练', date: THU, start: '23:00', end: '24:00' },
+      { title: '通宵排练', date: FRI, start: '00:00', end: '01:00' },
+    ]) {
+      const p = propose(e, { kind: 'add_event', event })
+      expect(p.needsConfirm).toBe(false)
+      expect(e.reschedule.confirm(p.id).ok).toBe(true)
+    }
+    const events = listEvents(e.db).map((x) => `${x.date} ${x.start}–${x.end}`)
+    expect(events).toEqual([`${THU} 23:00–24:00`, `${FRI} 00:00–01:00`])
+    expect(lines(e)).toEqual([`${THU} 16:10–17:10 实验报告 planned`, `${THU} 19:30–20:30 实验报告 planned`])
+    const s = settled(e, new Date(`${THU}T18:00:00`))
+    expect(s).toEqual({ violations: [], stable: true })
+    record('跨午夜的活动：整条加不了，拆成两条可以', { now: `${THU} 18:00`, refused, events, after: lines(e), check: s })
+  })
+
+  it.each([
+    ['零点的跨天重排还没跑', false],
+    ['零点的跨天重排（todo.tick）先跑了', true],
+  ])('今晚 23:30 出方案、过了零点 00:10 才确认（%s）：卡片上的「明天」变成当天，挪到的位置没变，照常生效', (_name, tick) => {
+    const e = env()
+    report(e)
+    e.at(THU, '21:00')
+    e.todo.saveTask({ title: '背单词', kind: 'daily', estimateMin: 25, preferred: 'morning' })
+    e.todo.saveTask({ title: '数据结构作业', kind: 'homework', deadline: { date: SAT, time: '12:00' }, estimateMin: 90, splittable: true })
+    e.at(THU, '23:30')
+    const beforeLines = lines(e)
+    const p = propose(e, { kind: 'add_event', event: { title: '社团招新', date: FRI, start: '07:00', end: '10:00' } })
+    const oldCard = proposalLines(p)
+    expect(oldCard.after).toEqual(['背单词 → 明天 11:10–11:35', '数据结构作业 第 2 段 → 明天 10:10–11:10'])
+
+    e.at(FRI, '00:10')
+    if (tick) {
+      expect(e.todo.tick()).toBe(true)
+      expect(lines(e)).toEqual(beforeLines)
+    }
+    const r = e.reschedule.confirm(p.id)
+    if (!r.ok) throw new Error('应该照常生效')
+    const card = proposalLines(r.proposal)
+    expect(card.after).toEqual(['背单词 → 11:10–11:35', '数据结构作业 第 2 段 → 10:10–11:10'])
+    expect(r.proposal.moves.map((m) => [m.from.blockId, m.to])).toEqual(p.moves.map((m) => [m.from.blockId, m.to]))
+    expect(listEvents(e.db).map((x) => x.title)).toEqual(['社团招新'])
+    const friday = lines(e).filter((l) => l.startsWith(FRI))
+    expect(friday).toEqual([`${FRI} 10:10–11:10 数据结构作业 planned`, `${FRI} 11:10–11:35 背单词 planned`])
+    expect(lines(e).filter((l) => l.startsWith(THU))).toEqual(beforeLines.filter((l) => l.startsWith(THU)))
+    const s = settled(e, new Date(`${FRI}T00:10:00`))
+    expect(s).toEqual({ violations: [], stable: true })
+    record(`过了零点才确认（${_name}）`, { proposedAt: `${THU} 23:30`, confirmedAt: `${FRI} 00:10`, before: beforeLines, oldCard, card, after: lines(e), check: s })
   })
 })
