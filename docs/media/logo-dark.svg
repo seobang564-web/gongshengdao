@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 82" role="img" aria-label="共生岛">
+  <path fill="#e8b34d" d="M62 4.5a11.2 11.2 0 1 0 10.6 16.2A9.4 9.4 0 0 1 62 4.5Z"/>
+  <path fill="#e8b34d" d="M0-4.2 1.1-1.1 4.2 0 1.1 1.1 0 4.2-1.1 1.1-4.2 0-1.1-1.1Z" transform="translate(81 9) scale(0.8)"/>
+  <path fill="#e8b34d" d="M0-4.2 1.1-1.1 4.2 0 1.1 1.1 0 4.2-1.1 1.1-4.2 0-1.1-1.1Z" transform="translate(86 27)"/>
+  <path fill="#9db45c" d="M23 12 31 24.5h-4.2L35 36.5h-5L39 50H7l9-13.5h-5l8.2-12H15z"/>
+  <path fill="#0d1117" d="M39 40h30v13H39z"/>
+  <path fill="#9db45c" d="M35.5 41 47 26.5h13L49 41z"/>
+  <path fill="#0d1117" stroke="#9db45c" stroke-width="1.6" stroke-linejoin="round" d="M49.5 41 60 27l10.5 14v12h-21z"/>
+  <path fill="#9db45c" d="M57.5 44h5v9h-5zM40.5 44h2.6v5h-2.6zM44.6 44h2.6v5h-2.6z"/>
+  <path fill="#9db45c" d="M3 60c9-8.5 26-12.5 45-12.5S84 51.5 93 60c-12 3.4-28 5-45 5S15 63.4 3 60z"/>
+  <path fill="none" stroke="#9db45c" stroke-width="2.4" stroke-linecap="round" d="M15 69c10 3.2 22 4.6 35 4.6 10.5 0 20-1 28-3"/>
+  <path fill="none" stroke="#9db45c" stroke-width="2.4" stroke-linecap="round" d="M33 77c8 1.5 19 1.5 28-.4"/>
+</svg>
