@@ -29,6 +29,13 @@ RUN  v5.1.2 <仓库>
  ✓ tests/reschedule-service.test.ts > 其他情况 > 取消活动：腾出来的时间，排程会把后面的段往前提，同样先出方案
  ✓ tests/reschedule-service.test.ts > 其他情况 > 录入检查：已经结束的活动不让加，进行中的可以；结束要晚于开始；删不存在的活动报错
  ✓ tests/reschedule-service.test.ts > 其他情况 > 方案 id 是随机的（重启后旧卡片上的 id 不会撞上新方案），改动和来源原样带着
+ ✓ tests/reschedule-service.test.ts > 同时有几条方案 > 班会、讲座两条方案都按最初的安排算：确认班会以后，讲座的旧方案过时 → 不写库、带回按现在重算的新方案；确认新方案后两条活动各一条
+ ✓ tests/reschedule-service.test.ts > 同时有几条方案 > 同一个班会出了两次方案（连点两次）：确认一次以后，另一条不会悄悄再加一条班会，带回的新方案提示和已有的班会重叠
+ ✓ tests/reschedule-service.test.ts > 同时有几条方案 > 放弃其中一条不影响另一条；最多留 20 条，再多就把最早的挤掉，挤掉的确认不了
+ ✓ tests/reschedule-service.test.ts > 出方案以后只有缺口变了 > 今晚和明天都排满，答疑挤掉报告第 2 段（差 1 小时）；确认前报告改成 150 分钟 → 要挪的段没变、缺口变成 1 小时 30 分钟：旧方案不写库，按新缺口重出
+ ✓ tests/reschedule-service.test.ts > 跨午夜 > 跨过午夜的活动加不了：报错里说明拆成两条，库不变；拆成「到 24:00」和「明天 00:00 起」两条都能加
+ ✓ tests/reschedule-service.test.ts > 跨午夜 > 今晚 23:30 出方案、过了零点 00:10 才确认（零点的跨天重排还没跑）：卡片上的「明天」变成当天，挪到的位置没变，照常生效
+ ✓ tests/reschedule-service.test.ts > 跨午夜 > 今晚 23:30 出方案、过了零点 00:10 才确认（零点的跨天重排（todo.tick）先跑了）：卡片上的「明天」变成当天，挪到的位置没变，照常生效
 
  Test Files  2 passed (2)
-      Tests  29 passed (29)
+      Tests  36 passed (36)
