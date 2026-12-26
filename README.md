@@ -31,7 +31,7 @@
 
 <!-- 宣传片：GitHub 附件地址，单独占一行才会显示成播放器（上限 10 MB） -->
 
-https://github.com/user-attachments/assets/46f990fb-9be4-4f7e-a285-1394d0c6b709
+https://github.com/user-attachments/assets/7887fd53-6e26-4160-ad94-37ab01e8acc2
 
 <p align="center"><sub>90 秒宣传片。课表、任务和聊天回复是演示内容；人物伊蕾娜出自《魔女之旅》（白石定规 / SB Creative），非商业课程演示。</sub></p>
 
